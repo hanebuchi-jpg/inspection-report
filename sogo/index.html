@@ -1838,7 +1838,7 @@ VIEWS.reports=()=>{
   if(VS.repQ){ const q=VS.repQ.toLowerCase(); list=list.filter(r=>(r.body+' '+(r.title||'')+' '+(r.work||'')+' '+(r.bzPlace||'')+' '+reportTags(r).map(tagName).join(' ')+' '+staffName(r.staffId)).toLowerCase().includes(q)); }
   list.sort(by(r=>r.date+(r.time||''),-1));
   const tagOpts=[['customer',custs()],['partner',partners()]].map(([k,arr])=>`<optgroup label="${TAGK[k]}">${arr.map(x=>`<option value="${k}:${x.id}" ${VS.repTag===k+':'+x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</optgroup>`).join('');
-  let h=`<div class="vhead"><h1>${simple?'自分の報告':'日常報告'}</h1><button class="btn pri" data-act="newReport">＋ 報告を書く</button></div>
+  let h=`<div class="vhead"><h1>${simple?'自分の報告':'日常報告'}</h1><span style="display:inline-flex;gap:8px;flex-wrap:wrap">${simple?'':'<button class="btn" data-act="repExport">テキストで書き出す</button>'}<button class="btn pri" data-act="newReport">＋ 報告を書く</button></span></div>
   <div class="toolbar">
     <div class="seg" role="group" aria-label="期間">${[['d','日'],['w','週'],['m','月'],['c','期間指定'],['all','全期間']].map(([u,l])=>`<button data-act="rpU" data-u="${u}" aria-pressed="${R.u===u}">${l}</button>`).join('')}</div>
     ${['d','w','m'].includes(R.u)?`<span style="display:inline-flex;gap:4px;align-items:center"><button class="btn sm" data-act="rpShift" data-n="-1" aria-label="前へ">‹</button><b style="min-width:96px;text-align:center">${rpLabel(R)}</b><button class="btn sm" data-act="rpShift" data-n="1" aria-label="次へ">›</button>${(R.u==='d'?R.from!==today():!inRp(today(),R))?`<button class="btn sm ghost" data-act="rpU" data-u="${R.u}">${{d:'今日',w:'今週',m:'今月'}[R.u]}へ</button>`:''}</span>`:''}
@@ -4560,6 +4560,75 @@ docOn('toggle',e=>{ const d=e.target; if(d.dataset&&d.dataset.rfsec&&sheet?.kind
 #S .rcard .rf-by:hover{text-decoration-color:currentColor}
 `; const el=document.createElement('style'); el.textContent=css; document.head.appendChild(el); })();
 Object.assign(ACT_S,ACT_RF);
+/* =========================================================
+   日常報告をテキストで書き出す
+   BizLibの業務報告検索の結果（「複数の担当者の業務報告 　　業務報告 　　期間：…」）と同じ形のテキスト。
+   週次の日報評価・企業動向の定期タスクがそのまま読めるように、見出し・1件の形・ファイル名をそろえる。
+   ・1件＝「日付」行＋「開始 ～終了<TAB>顧客<TAB>担当者」行＋「[○<TAB>][作業内容<TAB>]タイトル：…(改行)本文<TAB>詳細」
+   ・担当者ごと（並び順）に、新しい日付・時刻が先。改行はCRLF、UTF-8
+   ・1年より前の分は reports_archive から読み込んでから書き出す
+   ========================================================= */
+const repExWeek=()=>{ const f=wkStart(addDays(today(),-7)); return {from:f,to:addDays(f,6)}; };
+const repExName=id=>String(staffName(id)||'（未設定）').trim().replace(/[ 　]+/g,'　');
+function repExCust(r){ const t=r.tags||[];
+  const c=t.find(x=>x.k==='customer'); if(c){ const n=custName(c.id); if(n) return n; }
+  const st=t.find(x=>x.k==='site'); if(st){ const x=get('sites',st.id); const n=x&&(custName(x.customerId)||x.name); if(n) return n; }
+  const p=t.find(x=>x.k==='partner'); if(p){ const n=staffName(p.id); if(n) return n; }
+  return r.bzPlace||'設定なし'; }
+function repExLine(r){
+  const head=[r.sales?'○':'',r.work||''].filter(Boolean);
+  const kind=r.kind&&r.kind!=='日報'?`区分：${r.kind}${r.kind==='要対応・クレーム'?(r.resolved?'（対応済み）':'（未対応）'):''}`:'';
+  const body=[kind,String(r.body||'').replace(/\r\n?/g,'\n').replace(/\t/g,' ').trim()].filter(Boolean).join('\n');
+  return [r.date, `${r.time||'00:00'} ～${r.end||''}\t${repExCust(r)}\t${repExName(r.staffId)}`,
+    (head.length?head.join('\t')+'\t':'')+'タイトル：'+String(r.title||r.work||r.kind||'日報').replace(/[\t\n]/g,' ')+(body?'\n'+body:'')+'\t詳細'].join('\n'); }
+function repExText(list,from,to){
+  const L=[`複数の担当者の業務報告 　　業務報告 　　期間：${from}～${to}　　検索結果：${list.length}件`,'日付\t顧客','受付者名\t担当者','営業\tカテゴリ\t内容\t',...list.map(repExLine)];
+  return L.join('\n').replace(/\n/g,'\r\n')+'\r\n'; }
+const repExFile=from=>`複数の担当者の業務報告 　　業務報告 　　期間：${from}～.txt`;
+function repExView(list){ // 日常報告の画面と同じ絞り込み
+  if(P.repWho&&P.repWho!=='all'){ const w=P.repWho==='me'?meId():P.repWho; list=list.filter(r=>r.staffId===w||(r.tags||[]).some(t=>t.k==='staff'&&t.id===w)); }
+  if(VS.repKind) list=list.filter(r=>VS.repKind==='need'?(r.kind==='要対応・クレーム'&&!r.resolved):r.kind===VS.repKind);
+  if(VS.repTag){ const [k,id]=VS.repTag.split(':'); list=list.filter(r=>matchesEntity(reportTags(r),k,id)); }
+  if(VS.repWork) list=list.filter(r=>(r.work||'')===VS.repWork);
+  if(VS.repDept) list=list.filter(r=>deptOf(r.staffId)===VS.repDept);
+  if(VS.repQ){ const q=VS.repQ.toLowerCase(); list=list.filter(r=>(r.body+' '+(r.title||'')+' '+(r.work||'')+' '+(r.bzPlace||'')+' '+reportTags(r).map(tagName).join(' ')+' '+staffName(r.staffId)).toLowerCase().includes(q)); }
+  return list; }
+const repExFiltered=()=>!!((P.repWho&&P.repWho!=='all')||VS.repKind||VS.repTag||VS.repWork||VS.repDept||VS.repQ);
+const repExOrder=()=>{ const o=new Map(); all('staff').slice().sort(by(x=>`${x.kind==='協力会社'?1:0}-${pad(x.order||0)}-${x.name}`)).forEach((x,i)=>o.set(x.id,i)); return o; };
+function repExSort(list){ const o=repExOrder(); return list.slice().sort((a,b)=>((o.get(a.staffId)??9999)-(o.get(b.staffId)??9999))||String(b.date).localeCompare(a.date)||String(b.time||'').localeCompare(a.time||'')); }
+async function repExCollect(x){
+  const inR=r=>r.date>=x.from&&r.date<=x.to; const m=new Map();
+  all('reports').filter(inR).forEach(r=>m.set(r.id,r));
+  if(archOn()&&x.from<archCut()){ const to=x.to<archCut()?x.to:addDays(archCut(),-1);
+    for(let off=0;off<100000;off+=1000){ const {rows}=await db.archive.query({from:x.from,to,limit:1000,offset:off}); (rows||[]).forEach(r=>{ if(inR(r)&&!m.has(r.id)) m.set(r.id,r); }); if(!rows||rows.length<1000) break; } }
+  let list=[...m.values()]; if(isSimple()) list=list.filter(r=>r.staffId===meId());
+  if(x.scope==='view') list=repExView(list);
+  return repExSort(list); }
+SHEETS.repExport=()=>{ const x=sheet; const local=all('reports').filter(r=>r.date>=x.from&&r.date<=x.to); const n=(x.scope==='view'?repExView(local):local).length;
+  const arch=archOn()&&x.from<archCut(); const W=repExWeek();
+  return {title:'日常報告をテキストで書き出す',body:`<p class="small muted" style="margin:0 0 10px">BizLibの業務報告検索と同じ形のテキストです。週次の日報評価にそのまま使えます（ファイル名も同じ形）。</p>
+  <div class="form"><label class="fld"><span>期間（開始）</span><input class="inp" type="date" id="rex-from" value="${esc(x.from)}"></label><label class="fld"><span>期間（終了）</span><input class="inp" type="date" id="rex-to" value="${esc(x.to)}"></label></div>
+  <div class="chips" style="margin:8px 0 12px">${[['先週（月〜日）',W.from,W.to],['今週',wkStart(today()),addDays(wkStart(today()),6)],['日常報告の画面の期間',rp().from,rp().to]].filter(q=>q[1]&&q[2]).map(([l,a,b])=>`<button type="button" data-act="rexRange" data-from="${a}" data-to="${b}" aria-pressed="${x.from===a&&x.to===b}">${l}</button>`).join('')}</div>
+  <div class="fld"><span>書き出す人</span><div class="chips"><button type="button" data-act="rexScope" data-v="all" aria-pressed="${x.scope==='all'}">全員</button><button type="button" data-act="rexScope" data-v="view" aria-pressed="${x.scope==='view'}" ${repExFiltered()?'':'disabled'}>日常報告の画面の絞り込みどおり</button></div>${repExFiltered()?'':'<p class="small muted" style="margin:4px 0 0;font-weight:400">画面で担当者・部署・作業内容などを絞り込むと選べます</p>'}</div>
+  <div class="callout" style="margin-top:12px"><span>${x.from&&x.to&&x.from<=x.to?`${esc(jd(x.from))}〜${esc(jd(x.to))}　<b>${n}件</b>${arch?'（1年より前の分は書き出すときに読み込みます）':''}`:'期間を入れてください'}</span></div>
+  <p class="small muted" style="margin:8px 0 0">ファイル名：${esc(repExFile(x.from||''))}</p>`,
+  foot:`<button class="btn" data-act="close">キャンセル</button><button class="btn" data-act="rexCopy">コピー</button><button class="btn pri" data-act="rexSave">ファイルに保存</button>`}; };
+document.addEventListener('change',e=>{ if(!sheet||sheet.kind!=='repExport') return; const id=e.target.id; if(id==='rex-from'||id==='rex-to'){ sheet[id==='rex-from'?'from':'to']=e.target.value; renderOverlay(); } });
+async function repExBuild(){ const x=sheet; if(!x.from||!x.to||x.from>x.to){ toast('期間を入れてください'); return null; }
+  if(archOn()&&x.from<archCut()) toast('1年より前の報告を読み込んでいます…');
+  try{ const list=await repExCollect(x); if(!list.length){ toast('この期間の報告はありません'); return null; } return {list,text:repExText(list,x.from,x.to)}; }
+  catch(e){ toast('読み込めませんでした：'+((e&&(e.message||e.code))||'通信エラー')); return null; } }
+Object.assign(ACT_S,{
+  repExport(){ const W=repExWeek(); openSheet({kind:'repExport',from:W.from,to:W.to,scope:'all'}); },
+  rexRange(el){ sheet.from=el.dataset.from; sheet.to=el.dataset.to; renderOverlay(); },
+  rexScope(el){ sheet.scope=el.dataset.v; renderOverlay(); },
+  async rexCopy(){ const r=await repExBuild(); if(!r) return; try{ await navigator.clipboard.writeText(r.text); toast(`${r.list.length}件をコピーしました`); }catch(_){ toast('コピーできませんでした。「ファイルに保存」をお使いください'); } },
+  async rexSave(){ const r=await repExBuild(); if(!r) return; const name=repExFile(sheet.from); const blob=new Blob([r.text],{type:'text/plain;charset=utf-8'});
+    const file=new File([blob],name,{type:'text/plain'});
+    if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[file]})){ try{ await navigator.share({files:[file],title:name}); toast(`${r.list.length}件を書き出しました`); return; }catch(e){ if(e&&e.name==='AbortError') return; } }
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); toast(`${r.list.length}件を書き出しました`); },
+});
+
 /* =========================================================
    日常報告：携帯で書きやすく
    ・携帯（幅700px以下）では「日付・報告者は1行 → どこで（チップ）→ 何を（チップ）→ 一緒に行った人 → 内容」の順
