@@ -842,6 +842,7 @@ const SHELL=(()=>{
       ['G','jobs','案件',I.jobs],
       ['G','schedule','日程・差配',I.sched,'差配'],
       ['S','porders','協力会社の発注確認',I.po,'発注確認'],
+      ['S','pbills','協力会社の支払','M4 6h16v12H4zM4 10h16M7 15h4M15 15h2','支払'],
       ['G','partners','協力会社別の発注',I.po],
       ['G','contracts','定期契約',I.ctr,'定期'],
       ['G','customers','顧客・現場',I.cust],
@@ -1248,7 +1249,7 @@ const SHELL=(()=>{
   function badges(){
     const out={}; if(!window.G_API||!window.S_API) return out;
     const g=G_API.badges(), s=S_API.badges();
-    out['G:jobs']=g.jobs; out['G:schedule']=g.schedule; out['S:reports']=s.reports; out['S:time']=s.time; out['S:porders']=s.porders; out['G:approvals']=apCount(); { const me=S_API.meId(); const n=noticesFor(me).length+flowMine(me).length; if(n) out['S:home']=n; }
+    out['G:jobs']=g.jobs; out['G:schedule']=g.schedule; out['S:reports']=s.reports; out['S:time']=s.time; out['S:porders']=s.porders; out['S:pbills']=s.pbills; out['G:approvals']=apCount(); { const me=S_API.meId(); const n=noticesFor(me).length+flowMine(me).length; if(n) out['S:home']=n; }
     return out;
   }
   function navMini(){ try{ const me=window.S_API&&S_API.meId?S_API.meId():''; const p=me&&window.S_API?S_API.get('prefs',me):null; if(p&&typeof p.navMini==='boolean') return p.navMini; return localStorage.getItem('nav-mini')==='1'; }catch(_){ return false; } }
@@ -1430,7 +1431,7 @@ const ROLE_L={admin:'1 管理者',lead:'2 責任者（上長）',manager:'3 営�
    予定（個人＋差配）・日常報告（タグ連動）・出退勤/タイムカード・顧客/担当別ビュー
    データ: 共有DB（db capability）。使えない環境ではメモリ上のサンプルで動作。
    ========================================================= */
-const COLS=['staff','customers','sites','jobs','events','reports','punches','wishes','fixreqs','meta','areas','patterns','shifts','bizlib','porders','resources','bookings','reslogs','prefs','leaves','wages','items','stockmoves','purchases','supplyreqs','seals','seallogs','rbundles','rbrows'];
+const COLS=['staff','customers','sites','jobs','events','reports','punches','wishes','fixreqs','meta','areas','patterns','shifts','bizlib','porders','resources','bookings','reslogs','prefs','leaves','wages','items','stockmoves','purchases','supplyreqs','seals','seallogs','rbundles','rbrows','pbills'];
 const TYPES=['作業','訪問・営業','社内・会議','休み・私用','シフト'];
 const R_KINDS=['日報','訪問報告','要対応・クレーム','その他'];
 const MODES={full:'フル機能',simple:'報告＋勤怠',report:'報告のみ',time:'勤怠のみ'};
@@ -1600,14 +1601,15 @@ const NAV_FULL=[
   ['stock','備品・物品の在庫','M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10'],
   ['bundles','まとめ報告','M4 4h16v16H4zM4 9h16M4 14h16M9 4v16'],
   ['porders','協力会社の発注確認','M6 3h9l4 4v14H6zM14 3v5h5M9 14l2 2 4-4'],
+  ['pbills','協力会社の支払','M4 6h16v12H4zM4 10h16M7 15h4M15 15h2'],
   ['reports','日常報告','M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7'],
   ['time','出退勤・勤怠','M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2'],
   ['relations','顧客・担当別','M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 20c0-3 3-5 6-5s6 2 6 5M14 15c3 0 8 1 8 5'],
   ['settings','設定','M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M16 4v4M10 10v4M18 16v4'],
 ];
-const navItems=()=>{ if(!isSimple()) return NAV_FULL; const r=[...(MODE_ROUTES[myMode()]||MODE_ROUTES.simple)]; if(isPartner(me())){ const k=r.indexOf('reports'); if(k>=0) r.splice(k,1); r.push('porders','genba'); if(!r.includes('bundles')) r.push('bundles'); }
+const navItems=()=>{ if(!isSimple()) return NAV_FULL; const r=[...(MODE_ROUTES[myMode()]||MODE_ROUTES.simple)]; if(isPartner(me())){ const k=r.indexOf('reports'); if(k>=0) r.splice(k,1); r.push('porders','genba'); if(!r.includes('bundles')) r.push('bundles'); r.push('pbills'); }
   if(!all('rbundles').length&&!['admin','lead','manager'].includes(me()?.role)){ const k=r.indexOf('bundles'); if(k>=0) r.splice(k,1); }
-  return NAV_FULL.filter(n=>r.includes(n[0])).map(n=>n[0]==='calendar'?[n[0],'自分の予定',n[2]]:n[0]==='porders'?[n[0],'発注書',n[2]]:n[0]==='time'?[n[0],'タイムカード',n[2]]:n); };
+  return NAV_FULL.filter(n=>r.includes(n[0])).map(n=>n[0]==='calendar'?[n[0],'自分の予定',n[2]]:n[0]==='porders'?[n[0],'発注書',n[2]]:n[0]==='pbills'?[n[0],'請求・支払明細',n[2]]:n[0]==='time'?[n[0],'タイムカード',n[2]]:n); };
 const VS={shCust:'',shSite:'',shArea:'',shView:'site',ssTab:'pat',ssArea:'',route:'home',calDate:today(),calSel:today(),repQ:'',repTag:'',repKind:'',repMonth:ymOf(today()),rp:null,tMonth:ymOf(today()),tStaff:'',tTab:'today',sMonth:ymAdd(ymOf(today()),1),gMonth:ymOf(today()),gStaff:'',wishMode:false,relKind:'customer',relQ:'',setTab:'users'};
 let sheet=null;
 let renderQueued=false;
@@ -4561,6 +4563,204 @@ docOn('toggle',e=>{ const d=e.target; if(d.dataset&&d.dataset.rfsec&&sheet?.kind
 `; const el=document.createElement('style'); el.textContent=css; document.head.appendChild(el); })();
 Object.assign(ACT_S,ACT_RF);
 /* =========================================================
+   協力会社の支払（pbills）
+   ・方式は2つ。協力会社ごとに選ぶ（共通の設定＋必要な会社だけ個別）
+     statement：オーアンドケーが「支払明細書（仕入明細書）」を作り、協力会社は確認するだけ
+     invoice  ：オーアンドケーが下書きを用意し、協力会社が追加分・登録番号・振込先を入れて「請求書」として提出
+   ・締め日・支払日：meta/billing の共通設定。partners[協力会社ID] に書いた項目だけ個別に上書き
+   ・明細の元：締め期間に完了した発注書（orders）と定期作業（visits）。window.PB_G.src が用意する
+   ・状態：作成中 → 確認待ち → 確認済み／差し戻し（明細書） ／ 作成中 → 請求書待ち → 提出済み → 承認済み／差し戻し（請求書） → 支払済み
+   ・協力会社が読めるのは自社あての「作成中」以外の行だけ（DBの権限で制限）
+   ========================================================= */
+const PB_DAYS=['end',5,10,15,20,25];
+const PB_MODE={statement:'支払明細書（確認だけ）',invoice:'請求書（協力会社が提出）'};
+const pbOffice=()=>['admin','lead','manager'].includes(roleS());
+const pbP2=n=>String(n).padStart(2,'0');
+const mEnd=ym=>addDays(ymAdd(ym,1)+'-01',-1);
+const dayIn=(ym,d)=>d==='end'||d===''||d==null?mEnd(ym):`${ym}-${pbP2(Math.min(+d,+mEnd(ym).slice(8)))}`;
+const dayLbl=d=>d==='end'?'末日':`${d}日`;
+const payLbl=(m,d)=>`${['当月','翌月','翌々月'][+m]||m+'か月後'}${dayLbl(d)}`;
+function pbCfg(){ return {close:'end',payMonths:1,payDay:'end',mode:'statement',confirmDays:7,regNo:'',partners:{},...(get('meta','billing')||{})}; }
+function pbRule(pid){ const c=pbCfg(), o=(c.partners||{})[pid]||{}, has=k=>o[k]!==undefined&&o[k]!=='';
+  return {close:has('close')?o.close:c.close,payMonths:has('payMonths')?+o.payMonths:+c.payMonths,payDay:has('payDay')?o.payDay:c.payDay,mode:has('mode')?o.mode:c.mode,
+    confirmDays:+c.confirmDays||7,own:['close','payMonths','payDay','mode'].filter(has),reg:o.reg||'',bank:o.bank||''}; }
+function pbPeriod(pid,ym){ const r=pbRule(pid), to=dayIn(ym,r.close), from=addDays(dayIn(ymAdd(ym,-1),r.close),1); return {from,to,pay:dayIn(ymAdd(ym,r.payMonths),r.payDay)}; }
+const pbId=(pid,ym)=>`pb_${pid}_${ym}`;
+function pbCalc(b){ const sub=(b.lines||[]).reduce((a,l)=>a+Math.round(+l.amount||0),0), tax=Math.floor(sub*(+b.rate||10)/100); return {sub,tax,total:sub+tax}; }
+const pbLog=(b,act,note)=>[...(b.log||[]),{at:new Date().toISOString(),by:meId(),act,...(note?{note}:{})}];
+const pbUsed=(pid,except)=>{ const u=new Set(); all('pbills').filter(b=>b.partnerId===pid).forEach(b=>(b.lines||[]).forEach(l=>l.key&&u.add(l.key))); return u; };
+function pbSource(pid,ym,except){ const P=pbPeriod(pid,ym); if(!window.PB_G) return {lines:[],pending:[],...P};
+  const r=PB_G.src(pid,P.from,P.to), used=pbUsed(pid,except); return {lines:r.lines.filter(l=>!used.has(l.key)),pending:r.pending.filter(l=>!used.has(l.key)),...P}; }
+async function pbCreate(pid,ym){ const id=pbId(pid,ym); if(get('pbills',id)) return id;
+  const src=pbSource(pid,ym,id), r=pbRule(pid), co=window.PB_G?PB_G.co():{name:'',addr:'',tel:'',rate:10}, c=pbCfg(), pr=get('prefs',pid)?.bill||{};
+  const b={id,partnerId:pid,partnerName:staffName(pid),ym,from:src.from,to:src.to,payDate:src.pay,mode:r.mode,status:'作成中',rate:co.rate,
+    lines:src.lines,co:{name:co.name,addr:co.addr,tel:co.tel,reg:c.regNo||''},reg:r.reg||pr.reg||'',bank:r.bank||pr.bank||'',addr:pr.addr||'',tel:pr.tel||'',
+    createdAt:new Date().toISOString(),createdBy:meId(),log:[]};
+  Object.assign(b,pbCalc(b)); b.log=pbLog(b,'作成'); await put('pbills',id,b); return id; }
+const pbTodo=b=>isPartnerUser()?((b.mode==='statement'&&b.status==='確認待ち')||(b.mode==='invoice'&&['請求書待ち','差し戻し'].includes(b.status))):
+  (b.status==='提出済み'||(b.mode==='statement'&&b.status==='差し戻し')||(b.status==='確認待ち'&&b.due&&b.due<today()));
+function pbBadge(){ if(isPartnerUser()) return all('pbills').filter(b=>b.partnerId===meId()&&b.status!=='作成中'&&pbTodo(b)).length; if(!pbOffice()) return 0; return all('pbills').filter(pbTodo).length; }
+const pbPill=b=>{ const c={'作成中':'','確認待ち':'y','請求書待ち':'y','提出済み':'y','差し戻し':'r','確認済み':'g','承認済み':'g','支払済み':'g'}[b.status]||''; return `<span class="pill ${c}">${esc(b.status)}${b.deemed?'（みなし）':''}</span>`; };
+
+/* ---------- 画面 ---------- */
+VIEWS.pbills=()=>{
+  if(isPartnerUser()) return pbPartnerView();
+  if(!pbOffice()) return `<div class="vhead"><h1>協力会社の支払</h1></div><div class="panel"><div class="pbody empty">段階1〜3（管理者・責任者・営業事務）が使う画面です</div></div>`;
+  const tab=VS.pbTab||'list', ym=VS.pbYm||(VS.pbYm=ymOf(today()));
+  let h=`<div class="vhead"><h1>協力会社の支払</h1></div><div class="tabs" role="tablist">${[['list','締めごとの明細'],['set','締め日・支払日の設定']].map(([k,l])=>`<button role="tab" data-act="pbTab" data-v="${k}" aria-selected="${tab===k}">${l}</button>`).join('')}</div>`;
+  if(tab==='set') return h+pbSetView();
+  const ps=partners();
+  h+=`<div class="toolbar"><span style="display:inline-flex;gap:4px;align-items:center"><button class="btn sm" data-act="pbYm" data-n="-1" aria-label="前の月">‹</button><b style="min-width:120px;text-align:center">${esc(ymLabel(ym))}締め</b><button class="btn sm" data-act="pbYm" data-n="1" aria-label="次の月">›</button></span>
+    <button class="btn" data-act="pbMakeAll">明細のない会社以外をまとめて作成</button></div>
+    <p class="small muted" style="margin:0 0 10px">締め期間に「完了」になった発注書と定期作業を集めます。未完了の作業は入らず、完了した後の締めに回ります。</p>`;
+  if(!ps.length) return h+'<div class="panel"><div class="pbody empty">協力会社が登録されていません</div></div>';
+  h+=`<div class="panel"><div class="pbody" style="padding:0">`+ps.map(p=>{ const id=pbId(p.id,ym), b=get('pbills',id), P=pbPeriod(p.id,ym), r=pbRule(p.id);
+    let right;
+    if(b) right=`<span class="num">${yenS(b.total)}</span>${pbPill(b)}<button class="btn sm" data-act="pbOpen" data-id="${id}">開く</button>`;
+    else { const src=pbSource(p.id,ym); const sum=src.lines.reduce((a,l)=>a+l.amount,0);
+      right=`<span class="small muted">${src.lines.length?`${src.lines.length}件 ${yenS(sum)}（税抜）`:'対象の作業なし'}${src.pending.length?`・未完了${src.pending.length}件`:''}</span><button class="btn sm ${src.lines.length?'pri':''}" data-act="pbMake" data-pid="${p.id}">作成</button>`; }
+    return `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 14px;border-bottom:1px solid var(--line)"><div style="flex:1 1 220px;min-width:0"><b>${esc(p.name)}</b><div class="small muted">${esc(jd(P.from))}〜${esc(jd(P.to))}・支払 ${esc(jd(P.pay))}・${r.mode==='invoice'?'請求書':'支払明細書'}${r.own.length?'・個別設定':''}</div></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${right}</div></div>`; }).join('')+`</div></div>`;
+  return h;
+};
+function pbSetView(){ const c=pbCfg(), ps=partners();
+  const sel=(id,v,opts,blank)=>`<select class="inp" id="${id}" ${blank?`data-pbp="${blank}"`:''}>${blank?`<option value="" ${v===''||v==null?'selected':''}>共通どおり</option>`:''}${opts.map(([k,l])=>`<option value="${k}" ${String(v)===String(k)?'selected':''}>${l}</option>`).join('')}</select>`;
+  const dOpts=PB_DAYS.map(d=>[d,dayLbl(d)]), mOpts=[[0,'当月'],[1,'翌月'],[2,'翌々月']], tOpts=Object.entries(PB_MODE);
+  let h=`<div class="panel"><div class="phead"><h2>共通の設定</h2></div><div class="pbody"><div class="form">
+    <label class="fld"><span>締め日</span>${sel('pb_close',c.close,dOpts)}</label>
+    <label class="fld"><span>支払月</span>${sel('pb_payMonths',c.payMonths,mOpts)}</label>
+    <label class="fld"><span>支払日</span>${sel('pb_payDay',c.payDay,dOpts)}</label>
+    <label class="fld"><span>方式</span>${sel('pb_mode',c.mode,tOpts)}</label>
+    <label class="fld"><span>確認の期限（送ってから○日）</span><input class="inp num" id="pb_confirmDays" inputmode="numeric" value="${esc(c.confirmDays)}"></label>
+    <label class="fld"><span>当社の登録番号（T＋13桁・任意）</span><input class="inp" id="pb_regNo" value="${esc(c.regNo||'')}" placeholder="T1234567890123"></label></div>
+    <p class="small muted" style="margin:8px 0 0">支払明細書は、期限までに返事がなければ確認したものとみなす運用ができます（取引先との取り決めが必要）。期限を過ぎた明細は「みなし確認」にできます。</p></div></div>
+  <div class="panel"><div class="phead"><h2>会社ごとの個別設定</h2><span class="small muted">変えたい項目だけ選ぶ。ほかは共通どおり</span></div><div class="pbody" style="overflow:auto"><table class="t"><thead><tr><th>協力会社</th><th>締め日</th><th>支払月</th><th>支払日</th><th>方式</th><th>相手の登録番号</th><th>振込先</th></tr></thead><tbody>`+
+    ps.map(p=>{ const o=(c.partners||{})[p.id]||{};
+      return `<tr><td><b>${esc(p.name)}</b></td><td>${sel('pbp_close_'+p.id,o.close??'',dOpts,p.id)}</td><td>${sel('pbp_payMonths_'+p.id,o.payMonths??'',mOpts,p.id)}</td><td>${sel('pbp_payDay_'+p.id,o.payDay??'',dOpts,p.id)}</td><td>${sel('pbp_mode_'+p.id,o.mode??'',tOpts,p.id)}</td>
+        <td><input class="inp" id="pbp_reg_${p.id}" value="${esc(o.reg||'')}" placeholder="T＋13桁" style="min-width:150px"></td><td><input class="inp" id="pbp_bank_${p.id}" value="${esc(o.bank||'')}" placeholder="〇〇銀行 〇〇支店 普通 1234567" style="min-width:220px"></td></tr>`; }).join('')+
+    `</tbody></table></div></div><div class="toolbar"><button class="btn pri" data-act="pbSetSave">設定を保存</button></div>`;
+  return h; }
+function pbPartnerView(){ const list=all('pbills').filter(b=>b.partnerId===meId()&&b.status!=='作成中').sort(by(b=>b.to,-1));
+  let h=`<div class="vhead"><h1>請求・支払明細</h1></div><p class="small muted" style="margin:0 0 10px">オーアンドケーへの請求の内容です。「確認待ち」「請求書待ち」のものを開いて、確認か提出をしてください。</p>`;
+  if(!list.length) return h+'<div class="panel"><div class="pbody empty">まだありません</div></div>';
+  return h+`<div class="panel"><div class="pbody" style="padding:0">`+list.map(b=>`<button class="rcard" data-act="pbOpen" data-id="${b.id}" style="width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+    <span style="flex:1 1 200px"><b>${esc(ymLabel(b.ym))}締め</b>　${b.mode==='invoice'?'請求書':'支払明細書'}<br><span class="small muted">${esc(jd(b.from))}〜${esc(jd(b.to))}・支払予定 ${esc(jd(b.payDate))}${b.status==='確認待ち'&&b.due?`・確認期限 ${esc(jd(b.due))}`:''}</span></span>
+    <span class="num">${yenS(b.total)}</span>${pbPill(b)}${pbTodo(b)?'<span class="badge">!</span>':''}</button>`).join('')+`</div></div>`; }
+
+/* ---------- 明細の画面（社内・協力会社 共通） ---------- */
+SHEETS.pbill=()=>{ const b=get('pbills',sheet.id); if(!b) return {title:'支払明細',body:'<p>見つかりません</p>'};
+  const off=pbOffice()&&!isPartnerUser(), mine=isPartnerUser()&&b.partnerId===meId();
+  const offEdit=off&&['作成中','差し戻し'].includes(b.status);
+  const ptEdit=mine&&b.mode==='invoice'&&['請求書待ち','差し戻し'].includes(b.status);
+  const d=sheet.d||(sheet.d={reg:b.reg||'',bank:b.bank||'',addr:b.addr||'',tel:b.tel||'',invNo:b.invNo||'',invDate:b.invDate||today(),note:''});
+  const title=b.mode==='invoice'?'請求書':'支払明細書';
+  let h=`<div class="callout ${pbTodo(b)?'w':''}" style="display:block"><b>${esc(b.partnerName)}</b>　${esc(ymLabel(b.ym))}締め　${pbPill(b)}<br>
+    <span class="small">対象期間 ${esc(jd(b.from))}〜${esc(jd(b.to))}・支払予定 ${esc(jd(b.payDate))}・${b.mode==='invoice'?'協力会社が請求書を提出する方式':'オーアンドケーが作る支払明細書を確認する方式'}</span>
+    ${b.status==='確認待ち'&&b.due?`<br><span class="small">確認期限 ${esc(jd(b.due))}${b.due<today()?'（過ぎています）':''}</span>`:''}</div>`;
+  if(b.backNote&&['差し戻し'].includes(b.status)) h+=`<div class="callout w"><span><b>${b.backBy==='partner'?'協力会社から':'オーアンドケーから'}の差し戻し：</b>${esc(b.backNote)}</span></div>`;
+  // 明細
+  const canDel=l=>offEdit||(ptEdit&&l.src==='partner');
+  h+=`<div style="overflow:auto"><table class="t" style="width:100%"><thead><tr><th>日付</th><th>内容</th><th>現場</th><th style="text-align:right">金額（税抜）</th>${offEdit||ptEdit?'<th></th>':''}</tr></thead><tbody>`+
+    (b.lines||[]).map((l,i)=>`<tr><td style="white-space:nowrap">${esc(l.date?jd(l.date):'')}</td><td>${esc(l.name)}${l.no?`<br><span class="small muted">${esc(l.no)}</span>`:''}${l.src==='partner'?' <span class="pill y">協力会社が追加</span>':l.src==='extra'?' <span class="pill">追加</span>':''}</td><td>${esc(l.site||'')}</td><td class="num" style="text-align:right">${yenS(l.amount)}</td>${offEdit||ptEdit?`<td>${canDel(l)?`<button class="btn sm ghost" data-act="pbLineDel" data-i="${i}" aria-label="この行を外す">×</button>`:''}</td>`:''}</tr>`).join('')+
+    `</tbody><tfoot><tr><td colspan="3" style="text-align:right">小計（10%対象）</td><td class="num" style="text-align:right">${yenS(b.sub)}</td>${offEdit||ptEdit?'<td></td>':''}</tr><tr><td colspan="3" style="text-align:right">消費税（${esc(b.rate)}%）</td><td class="num" style="text-align:right">${yenS(b.tax)}</td>${offEdit||ptEdit?'<td></td>':''}</tr><tr><td colspan="3" style="text-align:right"><b>合計</b></td><td class="num" style="text-align:right"><b>${yenS(b.total)}</b></td>${offEdit||ptEdit?'<td></td>':''}</tr></tfoot></table></div>`;
+  if(offEdit||ptEdit) h+=`<div class="form" style="margin-top:10px"><label class="fld"><span>日付</span><input class="inp" type="date" id="pb_ldate" value="${esc(b.to)}"></label><label class="fld"><span>内容（追加作業・交通費など）</span><input class="inp" id="pb_lname"></label><label class="fld"><span>現場</span><input class="inp" id="pb_lsite"></label><label class="fld"><span>金額（税抜）</span><input class="inp num" id="pb_lamt" inputmode="numeric"></label><div class="fld" style="align-self:end"><button class="btn" data-act="pbLineAdd">＋ 行を追加</button></div></div>`;
+  if(off&&b.status==='作成中'){ const src=pbSource(b.partnerId,b.ym,b.id); if(src.lines.length) h+=`<div class="callout"><span>明細に入っていない完了済みの作業が${src.lines.length}件あります</span><button class="btn sm" data-act="pbRefill">取り込む</button></div>`; if(src.pending.length) h+=`<p class="small muted">この期間の未完了の作業 ${src.pending.length}件（完了した後の締めに入ります）：${esc(src.pending.slice(0,5).map(l=>jd(l.date)+' '+l.name).join('、'))}${src.pending.length>5?' ほか':''}</p>`; }
+  // 請求書の発行者の情報（協力会社が入れる）
+  if(b.mode==='invoice'){ const ro=!ptEdit;
+    const f=(k,l,ph,t)=>`<label class="fld"><span>${l}</span>${ro?`<div>${esc(b[k]||'—')}</div>`:`<input class="inp" ${t?`type="${t}"`:''} id="pb_${k}" value="${esc(d[k])}" placeholder="${ph||''}">`}</label>`;
+    h+=`<h3 style="margin:16px 0 6px;font-size:15px">請求書の内容（${esc(b.partnerName)}が記入）</h3><div class="form">${f('invDate','請求日','', 'date')}${f('invNo','請求書番号','例：2026-11-001')}${f('reg','登録番号（インボイス）','T＋13桁（未登録なら空欄）')}${f('addr','住所','')}${f('tel','電話','')}${f('bank','振込先','〇〇銀行 〇〇支店 普通 1234567')}</div>`; }
+  else if(b.reg||off) h+=`<p class="small muted" style="margin:10px 0 0">相手の登録番号：${esc(b.reg||'未登録（設定の個別設定で入れられます）')}</p>`;
+  if((mine&&((b.mode==='statement'&&b.status==='確認待ち')||ptEdit))||(off&&b.status==='提出済み')) h+=`<label class="fld" style="margin-top:12px"><span>${mine?'オーアンドケーへの連絡（差し戻すときは理由）':'差し戻すときの理由'}</span><textarea class="inp" id="pb_note" rows="2">${esc(d.note)}</textarea></label>`;
+  if(b.confirmedAt) h+=`<p class="small muted">確認：${esc(poWhenS(b.confirmedAt))}${b.deemed?'（期限経過によるみなし確認）':''}</p>`;
+  if(b.paidAt) h+=`<p class="small muted">支払：${esc(jd(b.paidAt))}</p>`;
+  // ボタン
+  const B=(a,l,pri)=>`<button class="btn ${pri?'pri':''}" data-act="${a}">${l}</button>`; let ft=B('close','閉じる')+B('pbPdf','PDF');
+  if(off){
+    if(b.status==='作成中') ft+=B('pbDelete','削除')+(b.mode==='invoice'?B('pbSend','協力会社に請求書の作成を依頼',1):B('pbSend','協力会社に送る（確認を依頼）',1));
+    if(b.status==='差し戻し'&&b.mode==='statement') ft+=B('pbSend','直して送り直す',1);
+    if(['確認待ち','請求書待ち'].includes(b.status)) ft+=B('pbBackDraft','取り下げて作成中に戻す');
+    if(b.status==='確認待ち'&&b.due&&b.due<today()) ft+=B('pbDeem','期限が過ぎたので確認済みにする',1);
+    if(b.status==='提出済み') ft+=B('pbReturn','差し戻す')+B('pbApprove','承認する',1);
+    if(['確認済み','承認済み'].includes(b.status)) ft+=`<input class="inp auto" type="date" id="pb_paid" value="${esc(b.payDate||today())}" aria-label="支払日">`+B('pbPaid','支払済みにする',1);
+  }
+  if(mine){
+    if(b.mode==='statement'&&b.status==='確認待ち') ft+=B('pbDecline','違うところがある（差し戻す）')+B('pbConfirm','内容を確認しました',1);
+    if(ptEdit) ft+=B('pbSubmit','請求書を提出する',1);
+  }
+  return {title:`${title}　${b.partnerName}`,body:h,foot:ft}; };
+
+/* ---------- 書類（PDF） ---------- */
+function pbPages(b){ const per=22, pages=[]; const ls=b.lines||[];
+  const inv=b.mode==='invoice', ttl=inv?'請　求　書':'支払明細書';
+  const to=inv?`${esc(b.co.name||'株式会社オーアンドケー')} 御中`:`${esc(b.partnerName)} 御中`;
+  const fromBlock=inv?`<b>${esc(b.partnerName)}</b><br>${esc(b.addr||'')}<br>${b.tel?'TEL '+esc(b.tel)+'<br>':''}登録番号：${esc(b.reg||'未登録')}`:`<b>${esc(b.co.name||'')}</b><br>${esc(b.co.addr||'')}<br>${b.co.tel?'TEL '+esc(b.co.tel)+'<br>':''}${b.co.reg?'登録番号：'+esc(b.co.reg):''}`;
+  const n=Math.max(1,Math.ceil(ls.length/per));
+  for(let p=0;p<n;p++){ const rows=ls.slice(p*per,(p+1)*per);
+    let h=`<div style="width:794px;height:1123px;box-sizing:border-box;padding:56px 60px;background:#fff;color:#111;font-family:'Hiragino Sans','Yu Gothic','Noto Sans JP',sans-serif;font-size:12px;position:relative">`;
+    if(p===0){ h+=`<div style="text-align:center;font-size:24px;font-weight:700;letter-spacing:6px;margin-bottom:22px">${ttl}</div>
+      <div style="display:flex;justify-content:space-between;gap:20px"><div style="flex:1"><div style="font-size:16px;border-bottom:1px solid #111;padding-bottom:4px;margin-bottom:10px">${to}</div>
+        <div>${inv?'下記のとおりご請求申し上げます。':'下記のとおり支払いたします。内容をご確認ください。'}</div>
+        <div style="margin-top:12px">対象期間：${esc(b.from)} 〜 ${esc(b.to)}<br>${inv?'お支払期日':'支払予定日'}：${esc(b.payDate)}${!inv&&b.reg?`<br>相手方登録番号：${esc(b.reg)}`:''}</div>
+        <div style="margin-top:14px;font-size:18px;font-weight:700;border:2px solid #111;display:inline-block;padding:6px 14px">${inv?'ご請求金額':'支払金額'}　¥${Math.round(b.total).toLocaleString('ja-JP')}（税込）</div></div>
+        <div style="width:250px;font-size:11.5px;line-height:1.6">${inv?`請求日：${esc(b.invDate||'')}<br>請求書番号：${esc(b.invNo||'')}<br>`:`作成日：${esc(String(b.sentAt||b.createdAt||'').slice(0,10))}<br>`}${fromBlock}</div></div>`; }
+    h+=`<table style="width:100%;border-collapse:collapse;margin-top:${p===0?20:0}px"><thead><tr>${['日付','内容','現場','金額（税抜）'].map((t,i)=>`<th style="border:1px solid #888;background:#eef1f3;padding:6px;${i===3?'text-align:right;width:110px':i===0?'width:84px':''}">${t}</th>`).join('')}</tr></thead><tbody>`+
+      rows.map(l=>`<tr><td style="border:1px solid #888;padding:5px 6px">${esc(l.date||'')}</td><td style="border:1px solid #888;padding:5px 6px">${esc(l.name)}${l.no?` <span style="color:#555">(${esc(l.no)})</span>`:''}</td><td style="border:1px solid #888;padding:5px 6px">${esc(l.site||'')}</td><td style="border:1px solid #888;padding:5px 6px;text-align:right">¥${Math.round(l.amount).toLocaleString('ja-JP')}</td></tr>`).join('')+`</tbody></table>`;
+    if(p===n-1){ h+=`<table style="margin-left:auto;margin-top:10px;border-collapse:collapse;min-width:300px">${[['10%対象 小計',b.sub],[`消費税（${b.rate}%）`,b.tax],['合計（税込）',b.total]].map(([k,v],i)=>`<tr><td style="border:1px solid #888;padding:5px 8px;background:#eef1f3;${i===2?'font-weight:700':''}">${k}</td><td style="border:1px solid #888;padding:5px 8px;text-align:right;${i===2?'font-weight:700':''}">¥${Math.round(v).toLocaleString('ja-JP')}</td></tr>`).join('')}</table>`;
+      if(inv&&b.bank) h+=`<div style="margin-top:16px"><b>お振込先</b><br>${esc(b.bank)}</div>`;
+      if(!inv) h+=`<div style="margin-top:16px;font-size:11px;color:#333">${b.confirmedAt?`${esc(b.partnerName)}様 確認済み（${esc(String(b.confirmedAt).slice(0,10))}${b.deemed?'・期限経過によるみなし確認':''}）`:`ご確認のうえ、アプリの「内容を確認しました」を押してください。${b.due?esc(b.due)+'までにご連絡がない場合は、確認いただいたものとして扱います。':''}`}</div>`; }
+    h+=`<div style="position:absolute;bottom:28px;right:60px;font-size:10px;color:#666">${p+1} / ${n}</div></div>`; pages.push(h); }
+  return pages; }
+async function pbPdf(b){ await G_API.pdfLib(); const pages=pbPages(b);
+  const host=document.createElement('div'); host.style.cssText='position:absolute;left:-10000px;top:0'; document.body.appendChild(host);
+  try{ const {jsPDF}=window.jspdf, pdf=new jsPDF({unit:'mm',format:'a4',orientation:'p'});
+    for(let i=0;i<pages.length;i++){ host.innerHTML=pages[i]; const cv=await window.html2canvas(host.firstElementChild,{scale:1.6,backgroundColor:'#ffffff',logging:false,width:794,height:1123}); if(i) pdf.addPage(); pdf.addImage(cv.toDataURL('image/jpeg',.85),'JPEG',0,0,210,297); }
+    const nm=`${b.mode==='invoice'?'請求書':'支払明細書'}_${b.partnerName}_${b.ym}.pdf`.replace(/[\\/:*?"<>|\s]+/g,'_');
+    return new File([pdf.output('blob')],nm,{type:'application/pdf'}); } finally { host.remove(); } }
+
+/* ---------- 操作 ---------- */
+const pbGet=()=>get('pbills',sheet?.id);
+async function pbSave(b,act,note){ Object.assign(b,pbCalc(b)); b.log=pbLog(b,act,note); await put('pbills',b.id||sheet.id,b); }
+function pbReadD(){ const d=sheet.d||{}; ['reg','bank','addr','tel','invNo','invDate','note'].forEach(k=>{ const e=byId('pb_'+k); if(e) d[k]=e.value.trim(); }); sheet.d=d; return d; }
+document.addEventListener('input',e=>{ if(sheet?.kind==='pbill'&&e.target.id&&e.target.id.startsWith('pb_')) pbReadD(); });
+Object.assign(ACT_S,{
+  pbTab(el){ VS.pbTab=el.dataset.v; render(); },
+  pbYm(el){ VS.pbYm=ymAdd(VS.pbYm||ymOf(today()),+el.dataset.n); render(); },
+  async pbMake(el){ const id=await pbCreate(el.dataset.pid,VS.pbYm); render(); openSheet({kind:'pbill',id}); },
+  async pbMakeAll(){ let n=0; for(const p of partners()){ if(get('pbills',pbId(p.id,VS.pbYm))) continue; if(!pbSource(p.id,VS.pbYm).lines.length) continue; await pbCreate(p.id,VS.pbYm); n++; } toast(n?`${n}社の明細を作成しました（作成中）`:'新しく作る明細はありません'); render(); },
+  pbOpen(el){ openSheet({kind:'pbill',id:el.dataset.id}); },
+  async pbSetSave(){ const c=pbCfg(), v=id=>byId(id)?.value;
+    const nc={...c,close:v('pb_close')==='end'?'end':+v('pb_close'),payMonths:+v('pb_payMonths'),payDay:v('pb_payDay')==='end'?'end':+v('pb_payDay'),mode:v('pb_mode'),confirmDays:Math.max(1,+v('pb_confirmDays')||7),regNo:(v('pb_regNo')||'').trim(),partners:{}};
+    for(const p of partners()){ const o={}; ['close','payMonths','payDay','mode'].forEach(k=>{ const x=v(`pbp_${k}_${p.id}`); if(x!==''&&x!=null) o[k]=k==='mode'?x:x==='end'?'end':+x; }); const reg=(v('pbp_reg_'+p.id)||'').trim(), bank=(v('pbp_bank_'+p.id)||'').trim(); if(reg) o.reg=reg; if(bank) o.bank=bank; if(Object.keys(o).length) nc.partners[p.id]=o; }
+    await put('meta','billing',nc); toast('締め日・支払日の設定を保存しました'); render(); },
+  async pbLineAdd(){ const b=structuredClone(pbGet()); if(!b) return; const name=(byId('pb_lname')?.value||'').trim(), amt=Math.round(+String(byId('pb_lamt')?.value||'').replace(/[,，¥円\s]/g,'')||0);
+    if(!name||!amt) return toast('内容と金額を入れてください'); pbReadD();
+    b.lines=[...(b.lines||[]),{key:'x:'+Date.now().toString(36),date:byId('pb_ldate')?.value||b.to,name,site:(byId('pb_lsite')?.value||'').trim(),amount:amt,src:isPartnerUser()?'partner':'extra'}].sort(by(l=>(l.date||'')+l.name));
+    await pbSave(b,'行を追加',name); renderOverlay(); },
+  async pbLineDel(el){ const b=structuredClone(pbGet()); if(!b) return; const l=b.lines[+el.dataset.i]; if(!l) return; if(isPartnerUser()&&l.src!=='partner') return toast('この行は外せません'); pbReadD();
+    b.lines.splice(+el.dataset.i,1); await pbSave(b,'行を外す',l.name); renderOverlay(); },
+  async pbRefill(){ const b=structuredClone(pbGet()); if(!b) return; const src=pbSource(b.partnerId,b.ym,b.id); b.lines=[...b.lines,...src.lines].sort(by(l=>(l.date||'')+l.name)); await pbSave(b,'作業を取り込む',`${src.lines.length}件`); renderOverlay(); },
+  async pbDelete(){ const b=pbGet(); if(!b||b.status!=='作成中') return; await del('pbills',b.id); closeSheet(); toast('削除しました'); render(); },
+  async pbSend(){ const b=structuredClone(pbGet()); if(!b) return; if(!(b.lines||[]).length) return toast('明細が空です');
+    const r=pbRule(b.partnerId); b.sentAt=new Date().toISOString(); b.backNote=''; b.backBy='';
+    if(b.mode==='invoice'){ b.status='請求書待ち'; await pbSave(b,'請求書の作成を依頼'); toast('協力会社に請求書の作成を依頼しました'); }
+    else { b.status='確認待ち'; b.due=addDays(today(),r.confirmDays); await pbSave(b,'確認を依頼'); toast(`協力会社に送りました（確認期限 ${jd(b.due)}）`); }
+    renderOverlay(); render(); },
+  async pbBackDraft(){ const b=structuredClone(pbGet()); if(!b) return; b.status='作成中'; b.due=''; await pbSave(b,'取り下げ'); renderOverlay(); render(); },
+  async pbDeem(){ const b=structuredClone(pbGet()); if(!b) return; b.status='確認済み'; b.deemed=true; b.confirmedAt=new Date().toISOString(); await pbSave(b,'みなし確認'); toast('確認済み（みなし）にしました'); renderOverlay(); render(); },
+  async pbApprove(){ const b=structuredClone(pbGet()); if(!b) return; b.status='承認済み'; b.approvedAt=new Date().toISOString(); b.approvedBy=meId(); await pbSave(b,'承認'); toast('承認しました'); renderOverlay(); render(); },
+  async pbReturn(){ const d=pbReadD(); if(!d.note) return toast('差し戻す理由を入れてください'); const b=structuredClone(pbGet()); b.status='差し戻し'; b.backNote=d.note; b.backBy='office'; d.note=''; await pbSave(b,'差し戻し',b.backNote); toast('差し戻しました'); renderOverlay(); render(); },
+  async pbPaid(){ const b=structuredClone(pbGet()); if(!b) return; b.status='支払済み'; b.paidAt=byId('pb_paid')?.value||today(); await pbSave(b,'支払済み'); toast('支払済みにしました'); renderOverlay(); render(); },
+  async pbConfirm(){ const b=structuredClone(pbGet()); if(!b||b.partnerId!==meId()) return; const d=pbReadD(); b.status='確認済み'; b.deemed=false; b.confirmedAt=new Date().toISOString(); b.confirmedBy=meId(); if(d.note) b.partnerNote=d.note; await pbSave(b,'確認',d.note); toast('確認しました。ありがとうございます'); renderOverlay(); render(); },
+  async pbDecline(){ const d=pbReadD(); if(!d.note) return toast('違うところを入れてください'); const b=structuredClone(pbGet()); if(!b||b.partnerId!==meId()) return; b.status='差し戻し'; b.backNote=d.note; b.backBy='partner'; d.note=''; await pbSave(b,'差し戻し',b.backNote); toast('オーアンドケーに差し戻しました'); renderOverlay(); render(); },
+  async pbSubmit(){ const b=structuredClone(pbGet()); if(!b||b.partnerId!==meId()) return; const d=pbReadD(); if(!d.invDate) return toast('請求日を入れてください'); if(!d.bank) return toast('振込先を入れてください');
+    Object.assign(b,{reg:d.reg,bank:d.bank,addr:d.addr,tel:d.tel,invNo:d.invNo,invDate:d.invDate,status:'提出済み',submittedAt:new Date().toISOString(),backNote:'',backBy:'',...(d.note?{partnerNote:d.note}:{})});
+    await pbSave(b,'請求書を提出',d.note); const pr=get('prefs',meId())||{}; await put('prefs',meId(),{...pr,bill:{reg:d.reg,bank:d.bank,addr:d.addr,tel:d.tel}});
+    toast('請求書を提出しました'); renderOverlay(); render(); },
+  async pbPdf(){ const b=pbGet(); if(!b) return; toast('PDFを作っています…'); let f; try{ f=await pbPdf(b); }catch(e){ return toast((e&&e.message)||'PDFを作れませんでした'); }
+    if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[f]})){ try{ await navigator.share({files:[f],title:f.name}); return; }catch(e){ if(e&&e.name==='AbortError') return; } }
+    const a=document.createElement('a'); a.href=URL.createObjectURL(f); a.download=f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); },
+});
+
+/* =========================================================
    日常報告をテキストで書き出す
    BizLibの業務報告検索の結果（「複数の担当者の業務報告 　　業務報告 　　期間：…」）と同じ形のテキスト。
    週次の日報評価・企業動向の定期タスクがそのまま読めるように、見出し・1件の形・ファイル名をそろえる。
@@ -6072,7 +6272,7 @@ Object.assign(ACT_S,{
 window.S_API={
   go(r){ VS.route=r; closeSheet(); render(); },
   route:()=>VS.route,
-  badges(){ const c=counts(); return {reports:isSimple()?(usesReport(me())?c.repTodo:0):c.need, time:isSimple()?c.myFix:c.fix, porders:poBadge()}; },
+  badges(){ const c=counts(); return {reports:isSimple()?(usesReport(me())?c.repTodo:0):c.need, time:isSimple()?c.myFix:c.fix, porders:poBadge(),pbills:pbBadge()}; },
   isPartnerUser:()=>isPartnerUser(),
   navItems:()=>navItems(), isSimple:()=>isSimple(), isPartner:()=>isPartner(me()),
   staff:()=>staffList().map(x=>({id:x.id,name:x.name,tag:modeTag(x)})), meId:()=>meId(),
@@ -9958,6 +10158,18 @@ Object.assign(ACT_G,{
   async 'cl-del'(el){ const l=[...(sheet.draft.closed||[])]; l.splice(+el.dataset.i,1); await clSave(l); },
 });
 
+
+/* 協力会社の支払（S側の pbills）が使う：締め期間の作業（完了した発注書・定期作業）と会社情報 */
+window.PB_G={
+  co(){ const st=S(); return {name:st.companyName||'',addr:st.companyAddr||'',tel:st.companyTel||'',rate:num(st.taxRate)||10}; },
+  src(pid,from,to){ const ok=[], pend=[];
+    for(const o of all('orders')){ if(o.supplierId!==pid||['作成中','承認待ち','中止'].includes(o.status)) continue;
+      const d=lastDate(orderRows(o))||String(o.issuedAt||'').slice(0,10); if(!d||d<from||d>to) continue;
+      const j=get('jobs',o.jobId)||{}, c=qcalc(o);
+      (o.status==='完了'?ok:pend).push({key:'o:'+o.id,date:d,no:o.no||'',name:o.title||j.title||'発注作業',site:siteLabel(get('sites',j.siteId)||{})||'',amount:Math.round(c.sub),src:'order'}); }
+    for(const v of all('visits')){ if(!v.contractId||!v.date||v.date<from||v.date>to||v.status==='中止'||!(v.staffIds||[]).includes(pid)) continue;
+      (v.status==='完了'?ok:pend).push({key:'v:'+v.id,date:v.date,no:'',name:visitTitle(v),site:siteName(poSiteIdOfVisit(v))||'',amount:Math.round(visitCost(v)),src:'contract'}); }
+    const o=by(x=>x.date+x.name); return {lines:ok.sort(o),pending:pend.sort(o)}; } };
 window.G_API={rkOpenVisit:id=>rkOpenVisit(id),rbSource:(s,p)=>rbSource(s,p),rbSuggest:m=>rbSuggest(m),rbComplete:o=>rbComplete(o),rbSaveOrder:(s,l)=>rbSaveOrder(s,l),pdfLib:()=>loadPdfLib(),upload:(f,prefix)=>assets?assets.upload(f,prefix):Promise.reject(new Error('この画面ではファイルを保存できません')),openRsend:id=>{ if(get('visits',id)) openSheet({kind:'rsend',id}); },rkOpenPorder:(p,k)=>rkOpenPorder(p,k),
   go(r){ if(r!=='schedule') VS.multi=null; VS.route=r; VS.more=false; VS.placing=null; VS.picker=null; sheet=null; render(); },
   route:()=>VS.route,
