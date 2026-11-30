@@ -4623,9 +4623,9 @@ VIEWS.pbills=()=>{
   return h;
 };
 function pbSetView(){ const c=pbCfg(), ps=partners();
-  const sel=(id,v,opts,blank)=>`<select class="inp" id="${id}" ${blank?`data-pbp="${blank}"`:''}>${blank?`<option value="" ${v===''||v==null?'selected':''}>共通どおり</option>`:''}${opts.map(([k,l])=>`<option value="${k}" ${String(v)===String(k)?'selected':''}>${l}</option>`).join('')}</select>`;
+  const sel=(id,v,opts,blank)=>`<select class="inp" id="${id}" ${blank?`data-pbp="${blank}" style="min-width:118px"`:''}>${blank?`<option value="" ${v===''||v==null?'selected':''}>共通どおり</option>`:''}${opts.map(([k,l])=>`<option value="${k}" ${String(v)===String(k)?'selected':''}>${l}</option>`).join('')}</select>`;
   const dOpts=PB_DAYS.map(d=>[d,dayLbl(d)]), mOpts=[[0,'当月'],[1,'翌月'],[2,'翌々月']], tOpts=Object.entries(PB_MODE);
-  let h=`<div class="panel"><div class="phead"><h2>共通の設定</h2></div><div class="pbody"><div class="form">
+  let h=`<div class="panel" style="margin-bottom:14px"><h2>共通の設定</h2><div class="pbody"><div class="form">
     <label class="fld"><span>締め日</span>${sel('pb_close',c.close,dOpts)}</label>
     <label class="fld"><span>支払月</span>${sel('pb_payMonths',c.payMonths,mOpts)}</label>
     <label class="fld"><span>支払日</span>${sel('pb_payDay',c.payDay,dOpts)}</label>
@@ -4633,9 +4633,9 @@ function pbSetView(){ const c=pbCfg(), ps=partners();
     <label class="fld"><span>確認の期限（送ってから○日）</span><input class="inp num" id="pb_confirmDays" inputmode="numeric" value="${esc(c.confirmDays)}"></label>
     <label class="fld"><span>当社の登録番号（T＋13桁・任意）</span><input class="inp" id="pb_regNo" value="${esc(c.regNo||'')}" placeholder="T1234567890123"></label></div>
     <p class="small muted" style="margin:8px 0 0">支払明細書は、期限までに返事がなければ確認したものとみなす運用ができます（取引先との取り決めが必要）。期限を過ぎた明細は「みなし確認」にできます。</p></div></div>
-  <div class="panel"><div class="phead"><h2>会社ごとの個別設定</h2><span class="small muted">変えたい項目だけ選ぶ。ほかは共通どおり</span></div><div class="pbody" style="overflow:auto"><table class="t"><thead><tr><th>協力会社</th><th>締め日</th><th>支払月</th><th>支払日</th><th>方式</th><th>相手の登録番号</th><th>振込先</th></tr></thead><tbody>`+
+  <div class="panel" style="margin-bottom:14px"><h2>会社ごとの個別設定<span class="sp small muted" style="font-weight:400">変えたい項目だけ選ぶ。ほかは共通どおり</span></h2><div class="pbody" style="overflow:auto"><table class="t"><thead><tr><th>協力会社</th><th>締め日</th><th>支払月</th><th>支払日</th><th>方式</th><th>相手の登録番号</th><th>振込先</th></tr></thead><tbody>`+
     ps.map(p=>{ const o=(c.partners||{})[p.id]||{};
-      return `<tr><td><b>${esc(p.name)}</b></td><td>${sel('pbp_close_'+p.id,o.close??'',dOpts,p.id)}</td><td>${sel('pbp_payMonths_'+p.id,o.payMonths??'',mOpts,p.id)}</td><td>${sel('pbp_payDay_'+p.id,o.payDay??'',dOpts,p.id)}</td><td>${sel('pbp_mode_'+p.id,o.mode??'',tOpts,p.id)}</td>
+      return `<tr><td style="white-space:nowrap"><b>${esc(p.name)}</b></td><td>${sel('pbp_close_'+p.id,o.close??'',dOpts,p.id)}</td><td>${sel('pbp_payMonths_'+p.id,o.payMonths??'',mOpts,p.id)}</td><td>${sel('pbp_payDay_'+p.id,o.payDay??'',dOpts,p.id)}</td><td>${sel('pbp_mode_'+p.id,o.mode??'',tOpts,p.id)}</td>
         <td><input class="inp" id="pbp_reg_${p.id}" value="${esc(o.reg||'')}" placeholder="T＋13桁" style="min-width:150px"></td><td><input class="inp" id="pbp_bank_${p.id}" value="${esc(o.bank||'')}" placeholder="〇〇銀行 〇〇支店 普通 1234567" style="min-width:220px"></td></tr>`; }).join('')+
     `</tbody></table></div></div><div class="toolbar"><button class="btn pri" data-act="pbSetSave">設定を保存</button></div>`;
   return h; }
@@ -4659,7 +4659,7 @@ SHEETS.pbill=()=>{ const b=get('pbills',sheet.id); if(!b) return {title:'支払�
   if(b.backNote&&['差し戻し'].includes(b.status)) h+=`<div class="callout w"><span><b>${b.backBy==='partner'?'協力会社から':'オーアンドケーから'}の差し戻し：</b>${esc(b.backNote)}</span></div>`;
   // 明細
   const canDel=l=>offEdit||(ptEdit&&l.src==='partner');
-  h+=`<div style="overflow:auto"><table class="t" style="width:100%"><thead><tr><th>日付</th><th>内容</th><th>現場</th><th style="text-align:right">金額（税抜）</th>${offEdit||ptEdit?'<th></th>':''}</tr></thead><tbody>`+
+  h+=`<div style="overflow:auto;flex:none"><table class="t" style="width:100%"><thead><tr><th>日付</th><th>内容</th><th>現場</th><th style="text-align:right">金額（税抜）</th>${offEdit||ptEdit?'<th></th>':''}</tr></thead><tbody>`+
     (b.lines||[]).map((l,i)=>`<tr><td style="white-space:nowrap">${esc(l.date?jd(l.date):'')}</td><td>${esc(l.name)}${l.no?`<br><span class="small muted">${esc(l.no)}</span>`:''}${l.src==='partner'?' <span class="pill y">協力会社が追加</span>':l.src==='extra'?' <span class="pill">追加</span>':''}</td><td>${esc(l.site||'')}</td><td class="num" style="text-align:right">${yenS(l.amount)}</td>${offEdit||ptEdit?`<td>${canDel(l)?`<button class="btn sm ghost" data-act="pbLineDel" data-i="${i}" aria-label="この行を外す">×</button>`:''}</td>`:''}</tr>`).join('')+
     `</tbody><tfoot><tr><td colspan="3" style="text-align:right">小計（10%対象）</td><td class="num" style="text-align:right">${yenS(b.sub)}</td>${offEdit||ptEdit?'<td></td>':''}</tr><tr><td colspan="3" style="text-align:right">消費税（${esc(b.rate)}%）</td><td class="num" style="text-align:right">${yenS(b.tax)}</td>${offEdit||ptEdit?'<td></td>':''}</tr><tr><td colspan="3" style="text-align:right"><b>合計</b></td><td class="num" style="text-align:right"><b>${yenS(b.total)}</b></td>${offEdit||ptEdit?'<td></td>':''}</tr></tfoot></table></div>`;
   if(offEdit||ptEdit) h+=`<div class="form" style="margin-top:10px"><label class="fld"><span>日付</span><input class="inp" type="date" id="pb_ldate" value="${esc(b.to)}"></label><label class="fld"><span>内容（追加作業・交通費など）</span><input class="inp" id="pb_lname"></label><label class="fld"><span>現場</span><input class="inp" id="pb_lsite"></label><label class="fld"><span>金額（税抜）</span><input class="inp num" id="pb_lamt" inputmode="numeric"></label><div class="fld" style="align-self:end"><button class="btn" data-act="pbLineAdd">＋ 行を追加</button></div></div>`;
