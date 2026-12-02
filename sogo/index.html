@@ -12271,7 +12271,7 @@ window.qrcode=module.exports;})();
   async function boot(){
     for(let i=0;i<120;i++){ if(window.S_API&&window.G_API&&S_API.ready&&S_API.ready()&&S_API.meId&&S_API.meId()&&document.querySelector('#shell-nav [data-sgo="go"]')) break; await new Promise(r=>setTimeout(r,1000)); }
     if(!window.S_API||!S_API.meId||!S_API.meId()) return;
-    try{ st=await api({action:'status'}); }catch(_){ return; }
+    for(let i=0;i<30;i++){ try{ st=await api({action:'status'}); break; }catch(e){ if(/本番|使えません/.test(e&&e.message||'')) return; await new Promise(r=>setTimeout(r,4000)); } }
     if(!st||!st.ok) return;
     css(); fab=document.createElement('button'); fab.id='ai-fab'; fab.type='button'; fab.textContent='AIに聞く'; fab.onclick=()=>panel(true); document.body.appendChild(fab);
     window.AI_API={open:()=>panel(true),send:t=>{ panel(true); send(t); }};
