@@ -108,6 +108,8 @@ details.more[open] summary{margin-bottom:8px}
 .slot-cnt{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .slot-cnt.done{color:var(--ok);font-weight:700}
 .shots{display:grid;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));gap:8px}
+.rk-before .shots{--n:1!important}.rk-before .shot[data-stage]:not([data-stage="before"]){display:none}
+.rk-before .shot{max-width:420px}
 .shot{display:flex;flex-direction:column;gap:5px;min-width:0}
 .shot-label{font-size:11px;font-weight:700;letter-spacing:.12em;color:var(--muted)}
 .thumb{position:relative;aspect-ratio:4/3;width:100%;max-width:100%;border-radius:6px;background:var(--chip);border:1px dashed var(--line);overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px;padding:4px;text-align:center;line-height:1.4}
@@ -1172,7 +1174,7 @@ function renderSlots(){
     const grid=document.createElement("div");grid.className="shots";grid.style.setProperty("--n",st.length);
     st.forEach(stage=>{
       const k=pk(rep.id,s.id,stage),has=keys.has(k);
-      const sh=document.createElement("div");sh.className="shot";
+      const sh=document.createElement("div");sh.className="shot";sh.dataset.stage=stage;
       const lb=document.createElement("div");lb.className="shot-label";lb.textContent=STAGE_LABEL[stage];
       const th=document.createElement("button");th.type="button";th.className="thumb"+(has?" has":"");
       th.setAttribute("aria-label",s.name+" "+STAGE_LABEL[stage]+(has?"の写真を確認":"を撮影"));
@@ -2611,11 +2613,12 @@ async function rkInit(){
     }
     rep.link=Object.assign(rep.link||{},{col:job.col,id:job.id,key:job.key||"",t:job.t,api:job.api,kind:job.kind||"staff",type:rkType(job.type),
       title:job.title||"",site:job.site||"",date:job.date||"",back:job.back||"",exp:job.exp||0});
-    delete rep.link.err;
+    delete rep.link.err;rep.link.mode=job.mode==="before"?"before":"done";
     D.current=rep.id;dropAllThumbs();persist();renderAll();
     showTab(featsOf(rep.cfg).photo?"photo":"info",true);
   }
   rkRender();rkFlush();
+  rkPreInit();
 }
 function rkWhen(ms){const d=new Date(ms);return (d.getMonth()+1)+"/"+d.getDate()+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}
 function rkRender(){
@@ -2682,8 +2685,109 @@ async function rkFlush(manual){
     }
   }finally{rkFlush.busy=false;rkRender()}
 }
-window.addEventListener("online",()=>rkFlush());
-setInterval(()=>{if(D.reports.some(r=>r.link&&r.link.pending&&!r.link.err))rkFlush()},60000);
+window.addEventListener("online",()=>{rkFlush();rkPreFlush()});
+setInterval(()=>{if(D.reports.some(r=>r.link&&r.link.pending&&!r.link.err))rkFlush();if(D.reports.some(r=>r.link&&r.link.preQ&&Object.keys(r.link.preQ).length&&!r.link.preErr))rkPreFlush()},60000);
+
+/* ---------- 作業開始・施工前の写真の共有 ----------
+   ・OKcoreの「作業開始（施工前を撮る）」から開くと、施工前の枠だけを出す
+   ・施工前を撮る（撮り直す・消す）たびに、軽くした写真をOKcoreに共有する（電波がなければ後で送る）
+   ・どちらの開き方でも、ほかの人・ほかの端末が撮った施工前を受け取り、重ね撮りのガイドに使う */
+let rkPreSilent=false;
+{const _put=pPut,_del=pDel;
+ pPut=async(k,b)=>{await _put(k,b);if(!rkPreSilent)rkPreMark(k,"put")};
+ pDel=async k=>{await _del(k);if(!rkPreSilent)rkPreMark(k,"del")};}
+function rkPreMark(k,op){
+  const m=/^(r[^|]+)\|([^|]+)\|before$/.exec(k);if(!m)return;
+  const rep=D.reports.find(r=>r.id===m[1]);if(!rep||!rep.link)return;
+  rep.link.preQ=Object.assign(rep.link.preQ||{},{[m[2]]:op});delete rep.link.preErr;
+  try{localStorage.setItem(LS,JSON.stringify(D))}catch(e){}
+  clearTimeout(rkPreMark.t);rkPreMark.t=setTimeout(()=>rkPreFlush(),800);
+}
+async function rkShrink(blob){
+  const im=await blobImg(blob),W=im.naturalWidth,H=im.naturalHeight,s=Math.min(1,1600/Math.max(W,H));
+  const c=document.createElement("canvas");c.width=Math.round(W*s);c.height=Math.round(H*s);
+  c.getContext("2d").drawImage(im,0,0,c.width,c.height);return toBlob(c,.8);
+}
+function rkPreCount(rep){return rep.cfg.slots.filter(s=>keys.has(pk(rep.id,s.id,"before"))).length}
+async function rkPreFlush(manual){
+  if(rkPreFlush.busy)return;rkPreFlush.busy=true;
+  try{
+    for(const rep of D.reports.filter(r=>r.link&&r.link.preQ&&Object.keys(r.link.preQ).length)){
+      const L=rep.link;
+      if(navigator.onLine===false){if(manual)toast("電波がありません。電波が戻ったら施工前の写真を送ります");continue}
+      for(const [sid,op] of Object.entries(L.preQ)){
+        const base={t:L.t,col:L.col,id:L.id,key:L.key||"",sid};
+        try{
+          if(op==="del")await rkApi(L,Object.assign({action:"pre-del"},base));
+          else{
+            const b=await pGet(pk(rep.id,sid,"before"));
+            if(b){const slot=rep.cfg.slots.find(x=>x.id===sid);await rkApi(L,Object.assign({action:"pre-put",name:slot?slot.name:""},base),new File([await rkShrink(b)],sid+".jpg",{type:"image/jpeg"}))}
+          }
+          if(L.preQ[sid]===op)delete L.preQ[sid];
+          L.preInfo=Object.assign(L.preInfo||{},{n:rkPreCount(rep)});if(!L.preInfo.startedAt)L.preInfo.startedAt=new Date().toISOString();
+        }catch(e){
+          if(!e.net)L.preErr="施工前の写真を共有できませんでした："+e.message+(e.status===401||e.status===403?"（OKcoreからもう一度開いてください）":"");
+          break;
+        }
+      }
+      try{localStorage.setItem(LS,JSON.stringify(D))}catch(e){}
+    }
+  }finally{rkPreFlush.busy=false;rkRender()}
+}
+async function rkPrePull(rep){
+  const L=rep.link;if(!L||navigator.onLine===false)return;
+  let j;try{j=await rkApi(L,{action:"pre-list",t:L.t,col:L.col,id:L.id,key:L.key||""})}catch(e){return}
+  L.preInfo=Object.assign(L.preInfo||{},{startedAt:j.startedAt||"",byName:j.byName||""});
+  let n=0,who=new Set();
+  for(const x of j.slots||[]){
+    let s=rep.cfg.slots.find(y=>y.id===x.sid)||rep.cfg.slots.find(y=>x.name&&y.name===x.name);
+    if(!s){if(rep.cfg.slots.length>=MAX)continue;s={id:x.sid,name:x.name||"施工前"};rep.cfg.slots.push(s)}
+    const k=pk(rep.id,s.id,"before");if(keys.has(k))continue;
+    try{
+      const b=await (await fetch(x.url)).blob();if(!b||!b.size)continue;
+      rkPreSilent=true;try{await pPut(k,b);await pPut(k+"|t",await makeThumb(b))}finally{rkPreSilent=false}
+      n++;if(x.byName)who.add(x.byName);
+    }catch(e){}
+  }
+  L.preInfo.n=rkPreCount(rep);persist();
+  if(n){dropAllThumbs();renderSlots();toast("施工前の写真を"+n+"枚受け取りました"+(who.size?"（"+[...who].join("・")+"）":""))}
+}
+async function rkPreInit(){
+  const rep=R();if(!rep||!rep.link)return;const L=rep.link;
+  if(L.mode==="before"&&!(L.preInfo&&L.preInfo.startedAt)){
+    try{await rkApi(L,{action:"start",t:L.t,col:L.col,id:L.id,key:L.key||""});L.preInfo=Object.assign(L.preInfo||{},{startedAt:new Date().toISOString()});persist()}catch(e){}
+  }
+  await rkPrePull(rep);rkPreFlush();rkRender();
+}
+{const base=rkRender;rkRender=function(){
+  base();
+  const rep=R(),L=rep&&rep.link,card=document.getElementById("rkCard");
+  document.body.classList.toggle("rk-before",!!L&&L.mode==="before");
+  if(!L||!card||card.hidden)return;
+  const q=Object.keys(L.preQ||{}).length,info=L.preInfo||{};
+  const ps=document.createElement("p");ps.className="rk-st";
+  if(L.preErr){ps.classList.add("w");ps.textContent=L.preErr}
+  else if(q){ps.classList.add("w");ps.textContent="施工前の写真：共有待ち "+q+"枚（電波が戻ったら自動で送ります）"}
+  else if(info.n||info.startedAt){ps.classList.add("g");ps.textContent=(info.startedAt?"作業開始 "+rkWhen(Date.parse(info.startedAt))+(info.byName?"（"+info.byName+"）":"")+"　":"")+(info.n?"施工前 "+info.n+"枚 共有済み":"")}
+  const row=card.querySelector(".btnrow");
+  if(L.mode==="before"){
+    const h=card.querySelector("h2");if(h&&h.firstChild)h.firstChild.textContent="作業開始：施工前を撮る";
+    const st=card.querySelector(".rk-st");if(st){st.className="rk-st";st.textContent="作業を始める前に、各箇所の施工前を撮ってください。撮った写真は自動でOKcoreに共有され、作業後はほかの人のスマホでも重ねて撮れます。"}
+    if(row){row.innerHTML="";
+      const fin=document.createElement("button");fin.className="btn pri";fin.textContent="施工前の撮影を終える";
+      fin.onclick=async()=>{fin.disabled=true;await rkPreFlush(true);fin.disabled=false;
+        const left=Object.keys(L.preQ||{}).length;
+        if(L.preErr){toast(L.preErr);return}
+        if(left){toast("まだ送れていない写真が"+left+"枚あります。電波のある所でこの画面を開いたままにしてください");return}
+        toast("施工前の写真を共有しました");if(L.back)setTimeout(()=>{location.href=L.back},700)};
+      const go=document.createElement("button");go.className="btn";go.textContent="続けて完了報告を作る";
+      go.onclick=()=>{L.mode="done";persist();rkRender();renderSlots()};
+      row.append(fin,go);
+      if(L.back){const a=document.createElement("a");a.className="btn";a.href=L.back;a.textContent="OKcoreに戻る";row.appendChild(a)}
+    }
+  }
+  if(ps.textContent)card.insertBefore(ps,row||null);
+};}
 function rkAddSlot(){
   const inp=document.getElementById("rkSlotName"),nm=(inp.value||"").trim();
   if(!nm){toast("撮影する箇所の名前を入れてください");inp.focus();return}

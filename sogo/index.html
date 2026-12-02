@@ -5996,13 +5996,17 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 
 /* 報告書アプリ（OKcore連動）：現場の簡易画面と協力会社の発注書から開く（中身は業務側の g_renkei） */
 { const f0=SHEETS.fvisit; SHEETS.fvisit=()=>{ const r=f0(); const v=SHELL.visitInfo(sheet.id); if(!r||!v||!r.body||!v.staffIds.includes(meId())||v.status==='中止') return r;
-  const b=`<div class="callout" style="display:block;margin:0 0 8px"><button class="btn pri" data-act="fvRk" style="width:100%;font-size:16px;padding:12px">${v.attachments.some(a=>/報告/.test(a.name||''))?'報告書をもう一度作る・送る':'報告書を作る（写真・チェック）'}</button><div class="small muted" style="margin-top:4px">報告書アプリが開きます。送ると作業が「完了」になります。</div></div>`;
+  const sent=v.attachments.some(a=>/報告/.test(a.name||'')), big='width:100%;font-size:16px;padding:12px';
+  const pre=v.rtype==='doc'?'':`<button class="btn ${!v.done&&!v.startedAt?'pri':''}" data-act="fvRk" data-mode="before" style="${big}">作業開始（施工前を撮る）</button>`;
+  const b=`<div class="callout" style="display:flex;flex-direction:column;gap:8px;margin:0 0 8px">${pre}<button class="btn ${!v.done&&(v.startedAt||v.rtype==='doc')?'pri':''}" data-act="fvRk" style="${big}">${sent?'報告書をもう一度作る・送る':'作業完了（施工後を撮って報告を送る）'}</button><div class="small muted">${v.preText?esc(v.preText)+'。':''}${v.rtype==='doc'?'':'作業を始めるときに施工前を撮ると、作業後にほかの人のスマホでも重ねて撮れます。'}報告を送ると作業が「完了」になります。</div></div>`;
   r.body=r.body.replace('<div class="fld"><span>写真・報告書</span>',b+'<div class="fld"><span>写真・報告書</span>'); return r; }; }
 { const c0=poRepCell; poRepCell=function(p,r,i,self){ const h=c0(p,r,i,self); if(!self||p.cancelled||p.stopped||poRepOf(p,r,i)||r.date>today()) return h;
-  return `<button class="btn sm pri" data-act="poRk" data-k="${esc(r.vid||String(i))}">報告書アプリで作る</button> `+h; }; }
+  const k=r.vid||String(i), pr=(p.pre||{})[k], st=pr&&pr.startedAt;
+  return `<button class="btn sm ${st?'':'pri'}" data-act="poRk" data-mode="before" data-k="${esc(k)}">作業開始（施工前）</button> <button class="btn sm ${st?'pri':''}" data-act="poRk" data-k="${esc(k)}">完了報告を作る</button> `+(st?`<span class="small muted">${esc(poPreText(pr))}</span> `:'')+h; }; }
+function poPreText(p){ const d=new Date(p.startedAt), n=Object.keys(p.slots||{}).length; return isNaN(d)?'':`開始 ${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}${n?`・施工前 ${n}枚`:''}`; }
 Object.assign(ACT_S,{
-  fvRk(){ if(window.G_API&&G_API.rkOpenVisit) G_API.rkOpenVisit(sheet.id); },
-  poRk(el){ const p=get('porders',sheet.id); if(p&&window.G_API&&G_API.rkOpenPorder) G_API.rkOpenPorder(p,el.dataset.k); },
+  fvRk(el){ if(window.G_API&&G_API.rkOpenVisit) G_API.rkOpenVisit(sheet.id,el&&el.dataset.mode); },
+  poRk(el){ const p=get('porders',sheet.id); if(p&&window.G_API&&G_API.rkOpenPorder) G_API.rkOpenPorder(p,el.dataset.k,el.dataset.mode); },
 });
 
 /* =========================================================
@@ -8697,7 +8701,7 @@ async function poRepOk(pid,key){
 function visitInfo(id){
   const v=get('visits',id); if(!v) return null; const c=get('contracts',v.contractId), j=get('jobs',v.jobId);
   const sid=c?.siteId||j?.siteId||v.siteId||'', s=get('sites',sid)||{}, cid=c?.customerId||j?.customerId||v.customerId||'';
-  return {id:v.id,title:visitTitle(v),date:v.date||'',start:v.start||'',end:v.end||'',status:v.status||'予定',done:v.status==='完了',
+  return {startedAt:v.startedAt||'',preText:rkStartedText(v.pre,v.startedAt),rtype:rkOfVisit(v).type,id:v.id,title:visitTitle(v),date:v.date||'',start:v.start||'',end:v.end||'',status:v.status||'予定',done:v.status==='完了',
     site:siteLabel(s)||'',address:s.address||'',cust:custName(cid),siteNote:[s.note,s.pNote].filter(Boolean).join('\n'),key:s.keyRequired?('鍵：必要'+(s.pKey?'　'+s.pKey:'')):'',parking:s.pParking||'',entry:s.pEntry||'',hours:s.pHours||'',
     staff:(v.staffIds||[]).map(staffName),staffIds:v.staffIds||[],reportNote:v.reportNote||'',attachments:(v.attachments||[]).map(a=>({id:a.id,name:a.name})),jobTitle:j?.title||''};
 }
@@ -9732,6 +9736,8 @@ function rkChain(o){ // o: {contract, site, customer}
   return {type:type||(RK_L[cf.defType]?cf.defType:'std'),src,tpl,tsrc};
 }
 function rkOfVisit(v){ const c=get('contracts',v.contractId), j=get('jobs',v.jobId), s=get('sites',c?.siteId||j?.siteId||v.siteId), cu=get('customers',c?.customerId||j?.customerId||s?.customerId||v.customerId); return {c,j,s,cu,...rkChain({contract:c,site:s,customer:cu})}; }
+const rkHm=iso=>{ const d=new Date(iso); return isNaN(d)?'':`${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; };
+function rkStartedText(p,startedAt){ p=p||{}; const at=startedAt||p.startedAt; if(!at) return ''; const n=Object.keys(p.slots||{}).length; return `作業開始 ${rkHm(at)}${p.byName?'（'+p.byName+'）':''}${n?`・施工前 ${n}枚`:''}`; }
 const rkTplName=id=>rkCfg().templates.find(t=>t.id===id)?.name||'';
 
 /* ---- 報告書アプリを開く ---- */
@@ -9747,17 +9753,19 @@ async function rkOpen(job){
     if(w&&!w.closed) w.location.href=url; else location.href=url;
   }catch(e){ try{ w&&w.close(); }catch(_){} toast('報告書アプリを開けませんでした（'+(e?.message||'エラー')+'）'); }
 }
-function rkOpenVisit(id){
+function rkOpenVisit(id,mode){
   const v=get('visits',id); if(!v) return toast('作業予定が見つかりません');
   const r=rkOfVisit(v);
-  rkOpen({col:'visits',id,kind:'staff',type:r.type,title:visitTitle(v),site:r.s?(r.s.name||siteLabel(r.s)):'',storeNo:r.s?.storeNo||'',customer:r.cu?.name||'',date:v.date||today(),start:v.start||'',end:v.end||'',item:r.c?.service||r.j?.service||visitTitle(v),spot:!v.contractId});
+  rkOpen({col:'visits',id,kind:'staff',type:r.type,title:visitTitle(v),site:r.s?(r.s.name||siteLabel(r.s)):'',storeNo:r.s?.storeNo||'',customer:r.cu?.name||'',date:v.date||today(),start:v.start||'',end:v.end||'',item:r.c?.service||r.j?.service||visitTitle(v),spot:!v.contractId,mode:mode==='before'?'before':''});
 }
-function rkOpenPorder(p,k){ // 協力会社：発注書の予定行から
+function rkOpenPorder(p,k,mode){ // 協力会社：発注書の予定行から
   const i=(p.schedule||[]).findIndex((r,j)=>(r.vid||String(j))===k); const r=i>=0?p.schedule[i]:{};
   const sn=r.siteName||(p.sites?.[0]?.name)||p.site?.name||'';
-  rkOpen({col:'porders',id:p.id,key:k,kind:'partner',type:'',title:r.title||p.title||'',site:sn,customer:'',date:r.date||today(),start:r.start||'',end:r.end||'',item:r.title||p.title||'',spot:p.kind!=='contract'});
+  rkOpen({col:'porders',id:p.id,key:k,kind:'partner',type:'',mode:mode==='before'?'before':'',title:r.title||p.title||'',site:sn,customer:'',date:r.date||today(),start:r.start||'',end:r.end||'',item:r.title||p.title||'',spot:p.kind!=='contract'});
 }
-const rkBtn=v=>{ const r=rkOfVisit(v); return `<button class="btn pri" data-act="rk-open" data-id="${v.id}" title="報告書の形：${esc(RK_L[r.type])}（${esc(r.src)}の設定）">報告書を作る（${esc(RK_L[r.type])}）</button>`; };
+const rkBtn=v=>{ const r=rkOfVisit(v), done=v.status==='完了', st=rkStartedText(v.pre,v.startedAt), ttl=`報告書の形：${esc(RK_L[r.type])}（${esc(r.src)}の設定）`;
+  const pre=r.type==='doc'?'':`<button class="btn ${!done&&!v.startedAt?'pri':''}" data-act="rk-open" data-mode="before" data-id="${v.id}" title="${ttl}">作業開始（施工前を撮る）</button>`;
+  return pre+`<button class="btn ${!done&&(v.startedAt||r.type==='doc')?'pri':''}" data-act="rk-open" data-id="${v.id}" title="${ttl}">完了報告を作る（${esc(RK_L[r.type])}）</button>`+(st?`<span class="small muted" style="align-self:center">${esc(st)}</span>`:''); };
 
 /* ---- 作業予定の画面 ---- */
 { const v0=SHEETS.visit; if(v0) SHEETS.visit=(st)=>{ const r=v0(st); if(!r||!r.body) return r; const v=get('visits',st.id); if(!v) return r;
@@ -9862,7 +9870,7 @@ async function rkImport(obj){
   toast(`テンプレート「${t.name||''}」を取り込みました`); render();
 }
 Object.assign(ACT_G,{
-  'rk-open'(el){ rkOpenVisit(el.dataset.id); },
+  'rk-open'(el){ rkOpenVisit(el.dataset.id,el.dataset.mode); },
   async 'rk-def'(el){ if(!rkCanEdit()) return; await rkCfgPut({defType:el.dataset.v}); toast(`会社の標準を「${RK_L[el.dataset.v]}」にしました`); render(); },
   async 'rk-usage'(){ RK_ST.usage=null; render(); try{ const u=await SHELL.reportApi({action:'usage'}); RK_ST.usage=u; }catch(e){ RK_ST.usage={err:'確認できませんでした（'+(e?.message||'エラー')+'）'}; } render(); },
   'rk-tnew'(){ RK_ST.edit={id:'',name:'',stages:['before','after'],slots:[],items:[],title:'',board:{on:true}}; render(); },
@@ -10179,7 +10187,7 @@ window.PB_G={
     for(const v of all('visits')){ if(!v.contractId||!v.date||v.date<from||v.date>to||v.status==='中止'||!(v.staffIds||[]).includes(pid)) continue;
       (v.status==='完了'?ok:pend).push({key:'v:'+v.id,date:v.date,no:'',name:visitTitle(v),site:siteName(poSiteIdOfVisit(v))||'',amount:Math.round(visitCost(v)),src:'contract'}); }
     const o=by(x=>x.date+x.name); return {lines:ok.sort(o),pending:pend.sort(o)}; } };
-window.G_API={rkOpenVisit:id=>rkOpenVisit(id),rbSource:(s,p)=>rbSource(s,p),rbSuggest:m=>rbSuggest(m),rbComplete:o=>rbComplete(o),rbSaveOrder:(s,l)=>rbSaveOrder(s,l),pdfLib:()=>loadPdfLib(),upload:(f,prefix)=>assets?assets.upload(f,prefix):Promise.reject(new Error('この画面ではファイルを保存できません')),openRsend:id=>{ if(get('visits',id)) openSheet({kind:'rsend',id}); },rkOpenPorder:(p,k)=>rkOpenPorder(p,k),
+window.G_API={rkOpenVisit:(id,m)=>rkOpenVisit(id,m),rbSource:(s,p)=>rbSource(s,p),rbSuggest:m=>rbSuggest(m),rbComplete:o=>rbComplete(o),rbSaveOrder:(s,l)=>rbSaveOrder(s,l),pdfLib:()=>loadPdfLib(),upload:(f,prefix)=>assets?assets.upload(f,prefix):Promise.reject(new Error('この画面ではファイルを保存できません')),openRsend:id=>{ if(get('visits',id)) openSheet({kind:'rsend',id}); },rkOpenPorder:(p,k,m)=>rkOpenPorder(p,k,m),
   go(r){ if(r!=='schedule') VS.multi=null; VS.route=r; VS.more=false; VS.placing=null; VS.picker=null; sheet=null; render(); },
   route:()=>VS.route,
   badges(){ const c=counts(); return {jobs:c.follow+c.rec, schedule:c.unsched+c.late}; },
