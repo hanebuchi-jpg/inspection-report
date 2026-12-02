@@ -1103,6 +1103,7 @@ const SHELL=(()=>{
     const r=await fetch('/_blob/'+id); if(!r.ok) throw new Error('ファイルが見つかりません'); return await r.blob(); }
   const sPut=(c,id,d)=>S_API.put(c,id,d), sList=c=>window.S_API?S_API.list(c):[], sDel=(c,id)=>S_API.del(c,id);
   const reportApi=b=>SB?sbFnX('report-api',b):Promise.reject(new Error('本番（ログインあり）の画面で使えます'));
+  const aiApi=b=>SB?sbFnX('ai-assist',b):Promise.reject(new Error('本番（ログインあり）の画面で使えます'));
   const loginApi={ get live(){ return !!SB; }, call:(a,b)=>SB?sbFn(a,b):Promise.reject(new Error('本番（ログインあり）の画面で使えます')), kioskDemo:()=>kioskDemo() };
   function use(n){
     if(cache[n]) return cache[n];
@@ -1422,7 +1423,7 @@ const SHELL=(()=>{
     try{ Object.assign(st,JSON.parse(localStorage.getItem('shin-sogo-route')||'{}')); }catch(_){}
     go(st.m,st.r);
   }
-  return {setTabsHtml,goSet,setTabOk,setKeyOf,fileBlob,loginStaffId,sPut,sList,sDel,loginApi,reportApi,use,sync,seed,start,go,openVisit,canMakeVisits,apResults,poRepOk,visitInfo,visitDone,visitAttach,visitPatch,openEvent,flowMine,noticesFor,ackNotice,openJob,meId,canApproveFor,apCount,openApprovals,poState,poOpenQ,poMine,openOrder,moveEvent,eventToVisit,demoCountS,delDemoS,openMaster,visitsAsEvents,eventsAsVisits,get preview(){return preview;}};
+  return {setTabsHtml,goSet,setTabOk,setKeyOf,fileBlob,loginStaffId,sPut,sList,sDel,loginApi,reportApi,aiApi,use,sync,seed,start,go,openVisit,canMakeVisits,apResults,poRepOk,visitInfo,visitDone,visitAttach,visitPatch,openEvent,flowMine,noticesFor,ackNotice,openJob,meId,canApproveFor,apCount,openApprovals,poState,poOpenQ,poMine,openOrder,moveEvent,eventToVisit,demoCountS,delDemoS,openMaster,visitsAsEvents,eventsAsVisits,get preview(){return preview;}};
 })();
 
 </script>
@@ -6282,7 +6283,7 @@ Object.assign(ACT_S,{
   rbSend(){ const b=get('rbundles',RB_ST.view); if(b?.primaryVid) SHELL.openVisit(b.primaryVid); },
 });
 
-window.S_API={
+window.S_API={ newReport:o=>newReport(o),
   go(r){ VS.route=r; closeSheet(); render(); },
   route:()=>VS.route,
   badges(){ const c=counts(); return {reports:isSimple()?(usesReport(me())?c.repTodo:0):c.need, time:isSimple()?c.myFix:c.fix, porders:poBadge(),pbills:pbBadge()}; },
@@ -12093,6 +12094,189 @@ window.qrcode=module.exports;})();
   document.head.appendChild(st);
   window.INST={open,close,banner,isStd};
   if(new URLSearchParams(location.search).has('add')){ history.replaceState(null,'',location.pathname+location.hash); if(!isStd()) setTimeout(open,600); }
+})();
+
+</script>
+<script>
+/* =========================================================
+   AIに聞く（Claude）
+   ・使えるかどうかはサーバー（ai-assist）が決める（既定は管理者・責任者）
+   ・AIへの取り次ぎはサーバーで行い、キーはアプリに置かない
+   ・データを調べる道具はこの画面の中で動く＝その人が見られるデータだけ
+   ・AIは保存・送信・承認をしない。日報は入力画面に下書きを入れるところまで
+   ========================================================= */
+(function(){
+  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const p2=n=>String(n).padStart(2,'0');
+  const today=()=>{ const d=new Date(); return `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`; };
+  const S=()=>window.S_API, G=()=>window.G_API;
+  const api=b=>window.__AI_MOCK?window.__AI_MOCK(b):(window.SHELL&&SHELL.aiApi?SHELL.aiApi(b):Promise.reject(new Error('この画面では使えません')));
+  const name=id=>{ const s=S()&&S().get('staff',id); return s?s.name:''; };
+  const lc=s=>String(s||'').toLowerCase();
+  const has=(hay,q)=>!q||lc(hay).includes(lc(q).trim());
+
+  /* ---- 組み込みのマニュアル（help_search 用） ---- */
+  const HELP=[
+    ['ログイン パスワード 忘れた 社員ID','ログイン','配られたURLを開き、メールアドレスか社員IDとパスワードで入る。忘れたら管理者・責任者に再発行してもらう。メールのリンクでもログインできる。'],
+    ['ホーム画面 追加 アイコン QR インストール','ホーム画面に追加','メニュー下（スマホは「その他」）の「ホーム画面に追加・QRコード」。iPhoneは共有ボタン→「ホーム画面に追加」。QRコードを印刷して掲示もできる。'],
+    ['出勤 退勤 打刻 休憩','出退勤','ホームの「出勤」「退勤」を押す。退勤すると日報の下書きも開く。共用端末では名前→暗証番号→出勤/退勤。'],
+    ['打刻 忘れ 修正 申請 間違え','打刻を直す','「出退勤・勤怠」→打刻の修正申請。事務所（責任者）が承認すると直る。'],
+    ['有給 休暇 休み 申請','休暇の申請','「出退勤・勤怠」→「休暇・申請」（タイムカードの「＋ 休暇・勤務の申請」）。'],
+    ['勤怠 締め 月末 残業 CSV','勤怠の締め（責任者）','「出退勤・勤怠」で修正申請・休暇に未処理がないか確かめて承認→「月次集計・CSV」で時間を確認→「締める」。締めの解除は管理者だけ。'],
+    ['日報 日常報告 書く 報告','日常報告（日報）を書く','「日常報告」→「＋ 書く」、またはホームの「報告を書く」。顧客・現場は本文から自動で候補が出る。「予定から下書き」で今日の予定を入れられる。'],
+    ['日報 書き出し テキスト 週次 分析 BizLib','日報のテキスト書き出し','「日常報告」→「テキストで書き出す」。期間（先週・今週）と対象を選び「ファイルに保存」か「コピー」。BizLibと同じ形。'],
+    ['Plaud 録音 文字起こし 要約 日報','Plaudから日報','Plaudの要約をこの「AIに聞く」に貼り付けて「日報にして」と頼むと、日報の入力画面に下書きが入る。確かめて保存する。'],
+    ['シフト 希望 勤務','シフト','「シフト」で自分の予定を見る。出られない日は希望として入れる。事務所が確定・公開すると自分の予定に出る。'],
+    ['承認 見積 発注 差し戻し','承認する（責任者）','メニューの「承認」→「あなたの承認待ち」から開き、金額・原価・粗利を確かめて「承認」か「差し戻す」（理由を書く）。'],
+    ['案件 新規 見積 受注','案件を進める','「案件」→「＋ 新規案件」で顧客・現場・作業内容を入れる。カードのボタン（現地調査・見積を作る）で進める。見積は価格表・テンプレートから作る。'],
+    ['発注書 協力会社 作る 送る 了承','発注書','受注後に発注書を作り担当（社内・協力会社）に送る。協力会社の了承は「協力会社別の発注」「協力会社の発注確認」で確かめる。'],
+    ['差配 日程 担当 割り当て','日程を差配する','「日程・差配」の「担当別月」で人ごとの行に作業予定を入れる。担当は本社勤務・現場勤務・協力会社から選ぶ。'],
+    ['定期 契約 周期 毎月 隔週 第 曜日 年 回','定期作業の周期','「定期契約」を開き「周期」で決め方を選ぶ（実施する月・○か月ごと・日付/曜日・日常/月額）。「次の10回」で日付を確かめて保存。途中で変わるときは「＋ 周期の切り替えを追加」。'],
+    ['日付 ずらす 休み 1回 臨時 追加','作業予定を1回だけ変える','作業予定を開いて日付を変えるか「この回は休みにする」。「周期どおりの日に戻す」で戻る。臨時は「＋ この契約の作業を1回追加」。'],
+    ['休業日 休館日 現場','現場の休業日','「顧客・現場」→現場を開いて休業日・休館日を登録。定期作業はその日を避ける。'],
+    ['年間 作業予定表 印刷','年間作業予定表','現場の1年分の予定を「年間作業予定表」で印刷・PDFにできる。'],
+    ['作業開始 施工前 写真 撮る','作業開始（施工前）','作業予定の「作業開始（施工前を撮る）」で報告書アプリが開き、施工前の枠だけが出る。撮った写真は共有され、作業後はほかの人のスマホでも重ねて撮れる。'],
+    ['完了 報告 報告書 施工後 送る','完了報告','作業予定の「作業完了（施工後を撮って報告を送る）」→報告書アプリで撮影・チェック・サイン→「完了報告として送る」。送ると作業が「完了」。協力会社の分は事務所が確認して完了。'],
+    ['お客様 送る リンク メール LINE','報告書をお客様に送る','作業予定の「お客様に送る」で添付メールか「リンクを作る」（LINE・メールに貼れる）。'],
+    ['まとめ 報告表 空調 フィルター サイン','まとめ報告表','「まとめ報告」→「表を作る」。作業した行の「全部」を押す。最終日に検収サインをもらって提出。事務所が確認して完了。'],
+    ['協力会社 支払 締め 支払明細書 請求書','協力会社の支払','「協力会社の支払」で締め月を選び「作成」。明細を確かめて協力会社に送る（支払明細書は確認だけ、請求書は協力会社が提出）。締め日・支払日は「締め日・支払日の設定」で共通＋会社ごと。'],
+    ['顧客 現場 登録 編集','顧客・現場','「顧客・現場」で顧客を選ぶと、現場・定期契約・案件のカードが並ぶ。現場で報告書の形やまとめ報告表の単位も決める。'],
+    ['設備 車両 予約 機材','設備・車両の予約','「設備・車両の予約」で空きを見て予約する。'],
+    ['備品 在庫 補充 洗剤','備品・物品の在庫','「備品・物品の在庫」→補充依頼。'],
+    ['利用者 追加 段階 権限 退職 無効','利用者の管理（管理者）','「設定」→「利用者・権限」→「＋ 利用者を追加」。退職者は開いて「無効にする」（ログインできなくなる）。'],
+    ['分析 集計 売上 担当','分析','「分析」で担当・顧客・現場・月で絞り込む。責任者は全員分を見られる。'],
+    ['ダークモード 表示 文字 大きさ','表示の設定','メニュー下の「表示の設定」。'],
+  ].map(([k,t,b])=>({k,t,b}));
+  function helpSearch(q){
+    const ws=String(q||'').split(/[\s　、,]+/).filter(Boolean);
+    return HELP.map(h=>({h,sc:ws.reduce((a,w)=>a+((h.k+h.t).includes(w)?3:0)+(h.b.includes(w)?1:0),0)})).filter(x=>x.sc>0).sort((a,b)=>b.sc-a.sc).slice(0,4).map(x=>({title:x.h.t,how:x.h.b}));
+  }
+
+  /* ---- 画面 ---- */
+  function screens(){
+    const seen=new Set(), out=[];
+    document.querySelectorAll('#shell-nav [data-sgo="go"][data-r]').forEach(b=>{ const r=b.dataset.r; if(seen.has(r)) return; seen.add(r);
+      const bd=b.querySelector('.badge'); out.push({route:r,label:(b.textContent||'').replace(bd?bd.textContent:'','').trim(),todo:bd?bd.textContent.trim():''}); });
+    return out;
+  }
+  function go(route){ const b=document.querySelector(`#shell-nav [data-sgo="go"][data-r="${CSS.escape(route)}"]`); if(!b) return false; b.click(); return true; }
+  function hl(text){
+    if(!text) return false;
+    const roots=[...document.querySelectorAll('#S,#G,#shell-nav,#shell-more')].filter(r=>!r.hidden);
+    const cand=[]; roots.forEach(r=>r.querySelectorAll('button,a,[role="tab"],h1,h2,h3,label,summary,.btn').forEach(e=>{ if(e.closest('#ai-panel')) return; const t=(e.textContent||'').replace(/\s+/g,''); if(t&&t.includes(String(text).replace(/\s+/g,''))&&e.getClientRects().length) cand.push(e); }));
+    const e=cand.sort((a,b)=>(a.textContent||'').length-(b.textContent||'').length)[0]; if(!e) return false;
+    e.scrollIntoView({block:'center',behavior:'smooth'}); e.classList.add('ai-hl'); setTimeout(()=>e.classList.remove('ai-hl'),6000); return true;
+  }
+
+  /* ---- 道具 ---- */
+  const TAGCOL={customer:'customers',cust:'customers',site:'sites',staff:'staff',partner:'staff',job:'jobs'};
+  const tagNames=r=>(r.tags||[]).map(t=>t.label||t.name||(S().get(TAGCOL[t.k]||'',t.id)||{}).name||'').filter(Boolean);
+  const TOOLS={
+    help_search:a=>({results:helpSearch(a.q)}),
+    list_screens:()=>({screens:screens()}),
+    open_screen:async a=>{ const ok=go(a.route); if(!ok) return {ok:false,error:'その画面は開けません（list_screens で確かめる）'}; await new Promise(r=>setTimeout(r,500)); const h=a.highlight?hl(a.highlight):null; if(window.matchMedia('(max-width:760px)').matches) panel(false,true); return {ok:true,highlighted:h}; },
+    get_today:()=>{ const me=S().meId(), st=S().get('staff',me)||{}, t=today();
+      const pu=(S().list('punches')||[]).find(p=>p.staffId===me&&p.date===t)||{};
+      const ev=(S().list('events')||[]).filter(e=>e.date===t&&(e.staffIds||[]).includes(me)).map(e=>({start:e.start||'',end:e.end||'',title:e.title||''}));
+      const vs=(G().list('visits')||[]).filter(v=>v.date===t&&(v.staffIds||[]).includes(me)).map(v=>{ const i=G().visitInfo(v.id)||{}; return {title:i.title,site:i.site,start:i.start,status:i.status}; });
+      return {today:t,name:st.name||'',clockIn:pu.in||'',clockOut:pu.out||'',events:ev,visits:vs,todo:screens().filter(s=>s.todo).map(s=>s.label+' '+s.todo)}; },
+    search_reports:a=>{ const lim=Math.min(200,Math.max(1,+a.limit||50));
+      const rs=(S().list('reports')||[]).filter(r=>r.date>=a.from&&r.date<=a.to&&has(name(r.staffId),a.staff)&&(!a.text||has([r.title,r.body,tagNames(r).join(' ')].join(' '),a.text))).sort((x,y)=>(x.date+(x.time||'')).localeCompare(y.date+(y.time||'')));
+      return {count:rs.length,shown:Math.min(lim,rs.length),reports:rs.slice(-lim).map(r=>({date:r.date,time:r.time||'',staff:name(r.staffId),kind:r.kind||'',title:r.title||'',tags:tagNames(r),body:String(r.body||'').slice(0,700)}))}; },
+    list_visits:a=>{ const vs=(G().list('visits')||[]).filter(v=>v.date&&v.date>=a.from&&v.date<=a.to).map(v=>G().visitInfo(v.id)).filter(Boolean)
+        .filter(i=>(!a.staff||i.staff.some(n=>has(n,a.staff)))&&(!a.site||has(i.site+' '+i.cust+' '+i.title,a.site))&&(!a.status||i.status===a.status)).sort((x,y)=>(x.date+x.start).localeCompare(y.date+y.start));
+      return {count:vs.length,visits:vs.slice(0,150).map(i=>({date:i.date,start:i.start,end:i.end,title:i.title,site:i.site,customer:i.cust,staff:i.staff,status:i.status,started:i.preText||''}))}; },
+    find_master:a=>{ const q=a.q, f=(c,m)=>(G().list(c)||[]).filter(x=>has([x.name,x.kana,x.storeNo].join(' '),q)).slice(0,10).map(m);
+      return {customers:f('customers',x=>({name:x.name})),sites:f('sites',x=>({name:x.name,address:x.address||''})),staff:(S().list('staff')||[]).filter(x=>!x.inactive&&has([x.name,x.kana].join(' '),q)).slice(0,10).map(x=>({name:x.name,kind:x.kind||''}))}; },
+    draft_daily_report:async a=>{ go('reports'); await new Promise(r=>setTimeout(r,400)); if(!S().newReport) return {ok:false,error:'この画面では開けません'};
+      S().newReport({date:/^\d{4}-\d\d-\d\d$/.test(a.date||'')?a.date:today(),body:String(a.body||'').slice(0,4000)});
+      if(window.matchMedia('(max-width:760px)').matches) panel(false,true);
+      return {ok:true,note:'入力画面に下書きを入れました。まだ保存していません。'}; },
+  };
+  const LABEL={help_search:'使い方を確認',list_screens:'画面を確認',open_screen:'画面を開く',get_today:'今日の状況を確認',search_reports:'日報を検索',list_visits:'作業予定を検索',find_master:'顧客・現場を検索',draft_daily_report:'日報の下書きを入力'};
+
+  /* ---- 会話 ---- */
+  let msgs=[], busy=false, st=null, el=null;
+  function md(t){ let h=esc(t); h=h.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`([^`]+)`/g,'<code>$1</code>'); return h.replace(/\n/g,'<br>'); }
+  function add(kind,html){ const box=el.querySelector('.ai-log'); const d=document.createElement('div'); d.className='ai-m '+kind; d.innerHTML=html; box.appendChild(d); box.scrollTop=box.scrollHeight; return d; }
+  async function send(text){
+    text=String(text||'').trim(); if(!text||busy) return;
+    if(msgs.length>40){ let i=msgs.length-30; while(i<msgs.length&&!(msgs[i].role==='user'&&typeof msgs[i].content==='string')) i++; msgs=msgs.slice(i); }
+    busy=true; el.querySelector('.ai-in').value=''; sync(); add('u',esc(text)); const start=msgs.length;
+    const last=msgs[msgs.length-1]; if(last&&last.role==='user'&&Array.isArray(last.content)) last.content=[...last.content,{type:'text',text}]; else msgs.push({role:'user',content:text});
+    const wait=add('t','考えています…');
+    try{
+      for(let round=0;round<8;round++){
+        const r=await api({messages:msgs,ctx:{screen:curScreen()}});
+        msgs.push({role:'assistant',content:r.content});
+        const txt=(r.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('\n').trim();
+        if(txt) add('a',md(txt));
+        if(r.stop_reason!=='tool_use') break;
+        const res=[];
+        for(const c of r.content.filter(c=>c.type==='tool_use')){
+          wait.textContent=(LABEL[c.name]||c.name)+'…';
+          let out; try{ out=TOOLS[c.name]?await TOOLS[c.name](c.input||{}):{error:'その道具はありません'}; }catch(e){ out={error:String(e&&e.message||e)}; }
+          add('t',esc(LABEL[c.name]||c.name)+(out&&out.count!=null?`（${out.count}件）`:''));
+          res.push({type:'tool_result',tool_use_id:c.id,content:JSON.stringify(out).slice(0,60000)});
+        }
+        msgs.push({role:'user',content:res});
+      }
+    }catch(e){ add('e',esc(e&&e.message||'うまくいきませんでした')); msgs=msgs.slice(0,start); }
+    finally{ wait.remove(); busy=false; sync(); el.querySelector('.ai-in').focus(); }
+  }
+  function curScreen(){ const a=document.querySelector('#shell-nav [data-sgo="go"][aria-current="page"],#shell-nav [data-sgo="go"].on,#shell-nav [data-sgo="go"].active'); const h=[...document.querySelectorAll('#S h1,#G h1')].find(x=>x.getClientRects().length); return (a?a.textContent.trim():'')||(h?h.textContent.trim():''); }
+  function sync(){ if(!el) return; el.querySelector('.ai-send').disabled=busy; el.querySelector('.ai-in').disabled=busy; }
+  const CHIPS=['この画面の使い方を教えて','今日の自分の予定は？','先週の日報を要約して','Plaudの要約を貼るので日報にして','協力会社の支払の締め方は？'];
+  function build(){
+    el=document.createElement('div'); el.id='ai-panel'; el.hidden=true; el.setAttribute('role','dialog'); el.setAttribute('aria-label','AIに聞く');
+    el.innerHTML=`<div class="ai-head"><b>AIに聞く</b><span class="ai-use"></span><button class="ai-new" type="button">新しい会話</button><button class="ai-x" type="button" aria-label="閉じる">×</button></div>
+      <div class="ai-log"><div class="ai-m a">使い方の質問、日報の検索・要約、Plaudの要約からの日報の下書きなどができます。<br><span class="ai-note">AIは保存・送信・承認はしません。下書きは内容を確かめてから保存してください。答えが間違っていることもあります。</span></div>
+        <div class="ai-chips">${CHIPS.map(c=>`<button type="button" class="ai-chip">${esc(c)}</button>`).join('')}</div></div>
+      <form class="ai-form"><textarea class="ai-in" rows="2" placeholder="質問や頼みたいことを入力（Shift+Enterで改行）"></textarea><button class="ai-send" type="submit">送る</button></form>`;
+    document.body.appendChild(el);
+    el.querySelector('.ai-form').onsubmit=e=>{ e.preventDefault(); send(el.querySelector('.ai-in').value); };
+    el.querySelector('.ai-in').addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){ e.preventDefault(); send(e.target.value); } });
+    el.querySelector('.ai-x').onclick=()=>panel(false);
+    el.querySelector('.ai-new').onclick=()=>{ if(busy) return; msgs=[]; el.querySelectorAll('.ai-m:not(:first-child)').forEach(x=>x.remove()); el.querySelector('.ai-chips').hidden=false; };
+    el.querySelectorAll('.ai-chip').forEach(b=>b.onclick=()=>{ el.querySelector('.ai-chips').hidden=true; send(b.textContent); });
+    use();
+  }
+  function use(){ if(!el||!st) return; el.querySelector('.ai-use').textContent=st.limitUsd?`今月 ${Math.round((st.usedUsd||0)/st.limitUsd*100)}%`:''; }
+  let fab=null;
+  function panel(on,peek){ if(!el) build(); el.hidden=!on; if(fab) fab.hidden=!!on; if(on){ el.querySelector('.ai-in').focus(); } else if(peek&&fab){ fab.classList.add('ai-peek'); setTimeout(()=>fab.classList.remove('ai-peek'),2500); } }
+  function css(){ const s=document.createElement('style'); s.textContent=`
+    #ai-fab{position:fixed;right:18px;bottom:18px;z-index:90;border:0;border-radius:999px;background:var(--accent,#2b4aad);color:var(--accent-fg,#fff);font:700 15px/1 inherit;font-family:inherit;padding:13px 18px;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer}
+    #ai-fab.ai-peek{animation:aipk 1.2s ease 2}@keyframes aipk{50%{transform:scale(1.08)}}
+    @media (max-width:760px){#ai-fab{bottom:calc(78px + env(safe-area-inset-bottom,0px));right:12px;padding:11px 14px;font-size:14px}}
+    #ai-panel{position:fixed;right:16px;bottom:16px;z-index:95;width:400px;max-width:calc(100vw - 32px);height:min(640px,calc(100dvh - 32px));display:flex;flex-direction:column;background:var(--surface,#fff);color:var(--fg,#1a2130);border:1px solid var(--line,#d3d8e2);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.28);font-size:14px}
+    #ai-panel[hidden]{display:none}
+    @media (max-width:760px){#ai-panel{inset:0;width:auto;max-width:none;height:auto;border-radius:0;border:0;padding-top:env(safe-area-inset-top,0px)}}
+    .ai-head{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line,#d3d8e2)}.ai-head b{font-size:15px}
+    .ai-use{font-size:11px;color:var(--muted,#5a6476);margin-right:auto}
+    .ai-new,.ai-x{border:1px solid var(--line,#d3d8e2);background:none;color:inherit;border-radius:8px;padding:5px 9px;cursor:pointer;font-family:inherit;font-size:12px}.ai-x{font-size:18px;line-height:1;padding:4px 9px}
+    .ai-log{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+    .ai-m{max-width:92%;padding:8px 11px;border-radius:12px;line-height:1.65;word-break:break-word}
+    .ai-m.u{align-self:flex-end;background:var(--accent,#2b4aad);color:var(--accent-fg,#fff);white-space:pre-wrap}
+    .ai-m.a{align-self:flex-start;background:var(--bg,#f1f3f6)}
+    .ai-m.t{align-self:flex-start;background:none;color:var(--muted,#5a6476);font-size:12px;padding:0 4px}
+    .ai-m.e{align-self:flex-start;background:var(--warn-soft,#fbeed6)}
+    .ai-note{display:block;margin-top:6px;font-size:12px;color:var(--muted,#5a6476)}
+    .ai-chips{display:flex;flex-wrap:wrap;gap:6px}.ai-chips[hidden]{display:none}
+    .ai-chip{border:1px solid var(--line,#d3d8e2);background:var(--surface,#fff);color:inherit;border-radius:999px;padding:6px 10px;font-size:12.5px;cursor:pointer;font-family:inherit}
+    .ai-form{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line,#d3d8e2);padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+    .ai-in{flex:1;resize:none;border:1px solid var(--line,#d3d8e2);border-radius:10px;padding:8px 10px;font:inherit;font-size:15px;background:var(--surface,#fff);color:inherit;max-height:140px}
+    .ai-send{border:0;border-radius:10px;background:var(--accent,#2b4aad);color:var(--accent-fg,#fff);font-weight:700;padding:0 16px;cursor:pointer;font-family:inherit}
+    .ai-send:disabled{opacity:.5}
+    .ai-hl{outline:3px solid #f59e0b!important;outline-offset:3px;border-radius:8px;animation:aihl 1s ease 4}@keyframes aihl{50%{outline-color:rgba(245,158,11,.25)}}`; document.head.appendChild(s); }
+  async function boot(){
+    for(let i=0;i<120;i++){ if(window.S_API&&window.G_API&&S_API.ready&&S_API.ready()&&S_API.meId&&S_API.meId()&&document.querySelector('#shell-nav [data-sgo="go"]')) break; await new Promise(r=>setTimeout(r,1000)); }
+    if(!window.S_API||!S_API.meId||!S_API.meId()) return;
+    try{ st=await api({action:'status'}); }catch(_){ return; }
+    if(!st||!st.ok) return;
+    css(); fab=document.createElement('button'); fab.id='ai-fab'; fab.type='button'; fab.textContent='AIに聞く'; fab.onclick=()=>panel(true); document.body.appendChild(fab);
+    window.AI_API={open:()=>panel(true),send:t=>{ panel(true); send(t); }};
+  }
+  boot();
 })();
 
 </script>
