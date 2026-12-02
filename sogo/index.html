@@ -790,6 +790,7 @@ body.kiosk-on .app,body.kiosk-on #shell-tab{display:none}
 </style>
 <style>/* 長いタグがスマホで画面の外にはみ出さないように */#S .tags .tag{max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}</style>
 <style>.snav .bt-logo{display:flex;align-items:center;gap:7px;white-space:nowrap}body.nav-mini .snav .bt-logo{display:none}</style>
+<style>.wg-box{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:0 0 10px;background:var(--surface)}.wg-box summary{cursor:pointer}</style>
 </head><body>
 <div class="app">
   <nav class="nav snav" id="shell-nav" aria-label="メニュー"></nav>
@@ -5603,6 +5604,82 @@ docOn('input',e=>{ const t=e.target;
   if(t.id==='ct-q'){ VS.ctQ=t.value; const pos=t.selectionStart; render(); const n=byId('ct-q'); if(n){ n.focus(); try{ n.setSelectionRange(pos,pos); }catch(_){ } } }
   if(t.id==='wg-q'&&sheet?.kind==='wageList'){ sheet.q=t.value; const pos=t.selectionStart; renderOverlay(); const n=byId('wg-q'); if(n){ n.focus(); try{ n.setSelectionRange(pos,pos); }catch(_){ } } } });
 docOn('change',e=>{ const t=e.target; if(t.id==='wg-nw'&&sheet?.kind==='wageList'){ sheet.nw=t.checked; renderOverlay(); } });
+/* ---------- 時給：まとめて変更・まとめて保存・Excelから貼り付け ---------- */
+async function wagePutOne(id,{from,hourly,transport}){
+  const w=get('wages',id)||{hist:[]};
+  const hist=(w.hist||[]).filter(x=>(x.from||'')!==(from||'')).concat([{from:from||'',hourly:+hourly,transport:+transport||0,by:meId(),at:new Date().toISOString()}]).sort(by(x=>x.from||''));
+  await put('wages',id,{kind:'wage',staffId:id,hist});
+}
+const wgList=()=>{ const q=sheet.q||'', nw=sheet.nw, need=new Set(siteCostMonth(VS.tMonth).noWage);
+  return staffList().filter(s=>s.kind!=='協力会社'&&usesTime(s)).filter(s=>(!q||String(s.name+(s.dept||'')).includes(q))&&(!nw||need.has(s.id))); };
+const wgNow=(id,d)=>wageOf(id,d||'9999-12-31');
+function wgTargets(){ const b=sheet.bulk||{}, d=b.from||today(), sel=sheet.sel||new Set();
+  const base=b.who==='under'?staffList().filter(s=>s.kind!=='協力会社'&&usesTime(s)).filter(s=>{ const w=wgNow(s.id,d); return !!w&&w.hourly<(+b.under||0); }):staffList().filter(s=>sel.has(s.id));
+  const amt=+b.amount||0;
+  return base.map(s=>{ const w=wgNow(s.id,d); const old=w?w.hourly:0; const nv=b.how==='plus'?(old?old+amt:0):amt; return {s,old,nv,tr:w?w.transport||0:0}; }).filter(x=>x.nv>0&&x.nv!==x.old); }
+function wgParse(txt){ const rows=[]; String(txt||'').split(/\r?\n/).forEach(line=>{ const t=line.trim(); if(!t) return;
+    const c=t.split(/\t|,|\s{2,}|　+/).map(x=>x.trim()).filter(Boolean); if(c.length<2) return;
+    const nm=c[0].replace(/\s+/g,''), hr=+String(c[1]).replace(/[,，円¥￥]/g,''), tr=c[2]!=null&&/^\d/.test(c[2])?+String(c[2]).replace(/[,，円¥￥]/g,''):null, dt=(c.find(x=>/^\d{4}[-/]\d{1,2}[-/]\d{1,2}$/.test(x))||'').replace(/\//g,'-');
+    if(!(hr>0)) return; const hits=staffList().filter(s=>s.kind!=='協力会社'&&String(s.name||'').replace(/\s+/g,'')===nm);
+    rows.push({line:t,name:c[0],hourly:hr,transport:tr,from:dt?dt.replace(/-(\d)(?=-|$)/g,'-0$1'):'',staff:hits.length===1?hits[0]:null,dup:hits.length>1}); }); return rows; }
+SHEETS.wageList=()=>{ const ed=canWageEdit(), q=sheet.q||'', nw=sheet.nw; sheet.sel=sheet.sel||new Set(); sheet.dirty=sheet.dirty||new Set(); sheet.bulk=sheet.bulk||{from:today(),who:'sel',how:'set',amount:'',under:''};
+  const list=wgList(), b=sheet.bulk, sel=sheet.sel;
+  let bulk='';
+  if(ed){ const tg=sheet.preview?wgTargets():null;
+    bulk=`<details class="wg-box" style="flex:none" ${sheet.openBulk?'open':''} data-wgd="bulk"><summary><b>まとめて変更</b><span class="small muted">　最低賃金の改定や一律の昇給に</span></summary>
+      <div class="form" style="margin-top:8px">
+        <label class="fld"><span>適用開始日</span><input class="inp" type="date" data-wgb="from" value="${esc(b.from)}"></label>
+        <label class="fld"><span>対象</span><select class="inp" data-wgb="who"><option value="sel" ${b.who==='sel'?'selected':''}>下の一覧でチェックした人（${sel.size}人）</option><option value="under" ${b.who==='under'?'selected':''}>時給が○円未満の人（時給を入れてある全員から）</option></select></label>
+        ${b.who==='under'?`<label class="fld"><span>○円未満</span><input class="inp num" inputmode="numeric" data-wgb="under" value="${esc(b.under)}" placeholder="例：1140"></label>`:''}
+        <label class="fld"><span>変え方</span><select class="inp" data-wgb="how"><option value="set" ${b.how==='set'?'selected':''}>○円にする</option><option value="plus" ${b.how==='plus'?'selected':''}>○円上げる</option></select></label>
+        <label class="fld"><span>金額（円）</span><input class="inp num" inputmode="numeric" data-wgb="amount" value="${esc(b.amount)}" placeholder="${b.how==='plus'?'例：30':'例：1140'}"></label>
+      </div>
+      <div class="toolbar" style="margin-top:8px"><button class="btn" data-act="wgPreview">対象を確認</button>${tg&&tg.length?`<button class="btn pri" data-act="wgBulkSave">${tg.length}人をこの内容で保存</button>`:''}</div>
+      ${tg?(tg.length?`<div class="scroll" style="max-height:220px"><table class="t"><thead><tr><th>名前</th><th class="r">今</th><th class="r">変更後</th></tr></thead><tbody>${tg.map(x=>`<tr><td>${esc(x.s.name)}</td><td class="r num">${x.old?yenC(x.old):'未設定'}</td><td class="r num"><b>${yenC(x.nv)}</b></td></tr>`).join('')}</tbody></table></div><p class="small muted">${esc(b.from)}から適用します。交通費はそのまま引き継ぎます。${b.how==='plus'?'時給が未設定の人は対象外です。':''}</p>`:'<p class="small muted">変わる人がいません。条件を確かめてください。</p>'):''}
+    </details>
+    <details class="wg-box" style="flex:none" ${sheet.openPaste?'open':''} data-wgd="paste"><summary><b>Excelから貼り付けて入れる</b><span class="small muted">　名前・時給・交通費（任意）・適用開始日（任意）の列をコピーして貼る</span></summary>
+      <textarea class="inp" data-wgp="txt" rows="5" style="margin-top:8px;width:100%;font-family:inherit" placeholder="山田 花子	1140	300	2026-10-01
+鈴木 一郎	1200">${esc(sheet.paste||'')}</textarea>
+      <div class="toolbar" style="margin-top:6px"><label class="small">日付の列がない行の適用開始日 <input class="inp" type="date" data-wgb="pfrom" value="${esc(b.pfrom||b.from)}" style="width:150px"></label><button class="btn" data-act="wgPasteCheck">読み取る</button></div>
+      ${sheet.parsed?(()=>{ const ok=sheet.parsed.filter(r=>r.staff), ng=sheet.parsed.filter(r=>!r.staff);
+        return `${ok.length?`<div class="scroll" style="max-height:220px"><table class="t"><thead><tr><th>名前</th><th class="r">時給</th><th class="r">交通費/日</th><th>適用開始</th></tr></thead><tbody>${ok.map(r=>`<tr><td>${esc(r.staff.name)}</td><td class="r num">${yenC(r.hourly)}</td><td class="r num">${r.transport==null?'<span class="muted small">今のまま</span>':yenC(r.transport)}</td><td class="small">${esc(r.from||b.pfrom||b.from)}</td></tr>`).join('')}</tbody></table></div>`:''}
+          ${ng.length?`<div class="callout w" style="display:block;margin-top:6px"><b>${ng.length}行は名前が見つかりませんでした</b>（${ng.map(r=>esc(r.name)+(r.dup?'：同じ名前が複数':'')).join('、')}）。担当者マスタの名前と同じにしてください。</div>`:''}
+          ${ok.length?`<div class="toolbar" style="margin-top:6px"><button class="btn pri" data-act="wgPasteSave">${ok.length}人を取り込む</button></div>`:''}`; })():''}
+    </details>`; }
+  return {title:'時給の設定',body:`${bulk}<div class="toolbar"><input class="inp search" id="wg-q" placeholder="名前・所属" value="${esc(q)}"><label class="small"><input type="checkbox" id="wg-nw" ${nw?'checked':''}> 未設定で人件費に入っていない人だけ</label></div>
+    <p class="small muted" style="margin:0 0 8px">時給を変えるときは「適用開始日」を入れて追加します。過去の月は、その時点の時給で計算されます。${ed?'一覧で何人分か直してから、下の「変更した行をまとめて保存」でも保存できます。':'（変更できるのは管理者と「時給の変更」権限の人だけです）'}</p>
+    <div class="scroll" style="flex:none"><table class="t"><thead><tr>${ed?`<th><input type="checkbox" data-wgall="1" aria-label="表示中を全部選ぶ" ${list.length&&list.every(s=>sel.has(s.id))?'checked':''}></th>`:''}<th>名前</th><th>所属</th><th class="r">時給</th><th class="r">交通費/日</th><th>適用開始</th>${ed?'<th></th>':''}</tr></thead><tbody>
+    ${list.slice(0,200).map(s=>{ const w0=wgNow(s.id); const h=(get('wages',s.id)?.hist||[]).slice().sort(by(x=>x.from||'')); const cur0=h[h.length-1]; const ex=(sheet.edits||{})[s.id]||{};
+      const w=ex.hourly!=null||ex.transport!=null?{hourly:ex.hourly??(w0?w0.hourly:''),transport:ex.transport??(w0?w0.transport:'')}:w0; const cur=ex.from!=null?{from:ex.from}:cur0;
+      return `<tr>${ed?`<td><input type="checkbox" data-wgsel="${s.id}" ${sel.has(s.id)?'checked':''} aria-label="${esc(s.name)}を選ぶ"></td>`:''}<td>${esc(s.name)}</td><td class="small">${esc(s.dept||'')}</td>${ed?`<td class="r"><input class="inp num" style="width:90px;text-align:right" inputmode="numeric" data-wg="hourly" data-id="${s.id}" value="${w?w.hourly:''}"></td><td class="r"><input class="inp num" style="width:80px;text-align:right" inputmode="numeric" data-wg="transport" data-id="${s.id}" value="${w?w.transport||'':''}"></td><td><input class="inp" type="date" data-wg="from" data-id="${s.id}" value="${esc(cur?.from||'')}" style="width:150px"></td><td><button class="btn sm" data-act="wageSave" data-id="${s.id}">保存</button>${h.length>1?`<div class="small muted">${h.slice(0,-1).map(x=>`${esc(x.from||'当初')} ${yenC(x.hourly)}`).join('<br>')}</div>`:''}</td>`
+        :`<td class="r num">${w?yenC(w.hourly):'<span class="pill w">未設定</span>'}</td><td class="r num">${w&&w.transport?yenC(w.transport):''}</td><td class="small">${esc(cur?.from||'')}</td>`}</tr>`; }).join('')||`<tr><td colspan="${ed?7:5}" class="empty">該当なし</td></tr>`}
+    </tbody></table></div>${list.length>200?`<p class="small muted">200人まで表示しています。名前で絞り込んでください。</p>`:''}`,
+    foot:`<button class="btn" data-act="close">閉じる</button>${ed?`<button class="btn pri" data-act="wgDirtySave" id="wg-dirty" ${sheet.dirty.size?'':'disabled'}>変更した行をまとめて保存${sheet.dirty.size?`（${sheet.dirty.size}人）`:''}</button>`:''}`}; };
+Object.assign(ACT_S,{
+  wgPreview(){ sheet.preview=true; sheet.openBulk=true; const b=sheet.bulk; if(!(+b.amount>0)) return toast('金額を入れてください'); if(b.who==='under'&&!(+b.under>0)) return toast('「○円未満」の金額を入れてください'); if(b.who==='sel'&&!sheet.sel.size) return toast('下の一覧で対象の人にチェックを入れてください'); if(!b.from) return toast('適用開始日を入れてください'); renderOverlay(); },
+  async wgBulkSave(){ if(!canWageEdit()) return toast('権限がありません'); const tg=wgTargets(), from=sheet.bulk.from; if(!tg.length) return;
+    for(const x of tg) await wagePutOne(x.s.id,{from,hourly:x.nv,transport:x.tr});
+    sheet.preview=false; sheet.sel=new Set(); toast(`${tg.length}人の時給を保存しました（${from}から）`); renderOverlay(); },
+  wgPasteCheck(){ const t=ROOT.querySelector('[data-wgp="txt"]'); sheet.paste=t?t.value:''; sheet.parsed=wgParse(sheet.paste); sheet.openPaste=true; if(!sheet.parsed.length) toast('読み取れる行がありません（名前と時給をタブかカンマで区切ってください）'); renderOverlay(); },
+  async wgPasteSave(){ if(!canWageEdit()) return toast('権限がありません'); const ok=(sheet.parsed||[]).filter(r=>r.staff); const df=sheet.bulk.pfrom||sheet.bulk.from||today();
+    for(const r of ok){ const from=r.from||df, w=wgNow(r.staff.id,from); await wagePutOne(r.staff.id,{from,hourly:r.hourly,transport:r.transport==null?(w?w.transport||0:0):r.transport}); }
+    sheet.parsed=null; sheet.paste=''; toast(`${ok.length}人の時給を取り込みました`); renderOverlay(); },
+  async wgDirtySave(){ if(!canWageEdit()) return toast('権限がありません'); const ids=[...sheet.dirty]; let n=0, bad=[];
+    for(const id of ids){ const v=k=>ROOT.querySelector(`[data-wg="${k}"][data-id="${id}"]`)?.value||''; const hourly=+v('hourly'); if(!(hourly>0)){ bad.push(staffName(id)); continue; }
+      await wagePutOne(id,{from:v('from')||'',hourly,transport:+v('transport')||0}); n++; }
+    sheet.dirty=new Set(); sheet.edits={}; toast(`${n}人の時給を保存しました${bad.length?`（時給が空の ${bad.join('、')} は保存していません）`:''}`); renderOverlay(); },
+});
+{ const ws0=ACT_S.wageSave; ACT_S.wageSave=async el=>{ await ws0(el); sheet?.dirty?.delete(el.dataset.id); if(sheet?.edits) delete sheet.edits[el.dataset.id]; renderOverlay(); }; }
+docOn('input',e=>{ const t=e.target; if(sheet?.kind!=='wageList') return;
+  if(t.dataset.wg&&t.dataset.id){ sheet.dirty.add(t.dataset.id); sheet.edits=sheet.edits||{}; (sheet.edits[t.dataset.id]??={})[t.dataset.wg]=t.value; const b=byId('wg-dirty'); if(b){ b.disabled=false; b.textContent=`変更した行をまとめて保存（${sheet.dirty.size}人）`; } }
+  if(t.dataset.wgb){ sheet.bulk[t.dataset.wgb]=t.value; sheet.preview=false; }
+  if(t.dataset.wgp) sheet.paste=t.value; });
+docOn('change',e=>{ const t=e.target; if(sheet?.kind!=='wageList') return;
+  if(t.dataset.wgb){ sheet.bulk[t.dataset.wgb]=t.value; sheet.preview=false; sheet.openBulk=true; if(t.tagName==='SELECT') renderOverlay(); }
+  if(t.dataset.wgsel){ t.checked?sheet.sel.add(t.dataset.wgsel):sheet.sel.delete(t.dataset.wgsel); sheet.preview=false; sheet.openBulk=sheet.openBulk||sheet.sel.size>0; renderOverlay(); }
+  if(t.dataset.wgall){ const l=wgList().slice(0,200); if(t.checked) l.forEach(s=>sheet.sel.add(s.id)); else l.forEach(s=>sheet.sel.delete(s.id)); sheet.preview=false; renderOverlay(); } });
+docOn('toggle',e=>{ const d=e.target; if(sheet?.kind!=='wageList'||!d.dataset||!d.dataset.wgd) return; if(d.dataset.wgd==='bulk') sheet.openBulk=d.open; else sheet.openPaste=d.open; },true);
+
 
 /* =========================================================
    備品・物品の在庫と発注
