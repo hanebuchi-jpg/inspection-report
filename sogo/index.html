@@ -9206,7 +9206,9 @@ function dailyBlock(c){
   const b=c.billing||'flat', m=ymOf(today());
   const cost=c.id?dailyCost(c,m):null;
   return `<section class="sec"><h3>日常清掃の条件</h3>
-    <div class="seg" role="group" style="margin-bottom:10px">${[['flat','月額固定'],['hourly','時間単価×実績時間']].map(([k,l])=>`<button data-act="dc-bill" data-v="${k}" aria-pressed="${b===k}">${l}</button>`).join('')}</div>
+    <div class="small muted" style="margin:0 0 4px">お客様への請求</div>
+    <div class="seg" role="group" aria-label="お客様への請求" style="margin-bottom:6px">${[['flat','月額固定（毎月同じ金額）'],['hourly','時間単価 × 実績時間']].map(([k,l])=>`<button data-act="dc-bill" data-v="${k}" aria-pressed="${b===k}">${l}</button>`).join('')}</div>
+    <p class="small muted" style="margin:0 0 10px">${b==='hourly'?'請求額＝上の単価（1時間あたり）× その月の作業時間。単価には1時間あたりの金額を入れてください。':'請求額＝上の金額（1か月分）。'}人件費は、どちらを選んでもシフトの時間 × 各人の時給で計算します。</p>
     <div class="form">
       ${fld('人件費の予算（月・円）',`<input class="inp num" inputmode="numeric" data-dc="laborBudget" value="${esc(c.laborBudget??'')}" placeholder="例：300000">`)}
       ${fld('上限時間（月・時間）',`<input class="inp num" inputmode="decimal" data-dc="hoursCap" value="${esc(c.hoursCap??'')}" placeholder="例：260">`)}
