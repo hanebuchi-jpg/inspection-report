@@ -10190,7 +10190,35 @@ window.PB_G={
     for(const v of all('visits')){ if(!v.contractId||!v.date||v.date<from||v.date>to||v.status==='中止'||!(v.staffIds||[]).includes(pid)) continue;
       (v.status==='完了'?ok:pend).push({key:'v:'+v.id,date:v.date,no:'',name:visitTitle(v),site:siteName(poSiteIdOfVisit(v))||'',amount:Math.round(visitCost(v)),src:'contract'}); }
     const o=by(x=>x.date+x.name); return {lines:ok.sort(o),pending:pend.sort(o)}; } };
-window.G_API={rkOpenVisit:(id,m)=>rkOpenVisit(id,m),rbSource:(s,p)=>rbSource(s,p),rbSuggest:m=>rbSuggest(m),rbComplete:o=>rbComplete(o),rbSaveOrder:(s,l)=>rbSaveOrder(s,l),pdfLib:()=>loadPdfLib(),upload:(f,prefix)=>assets?assets.upload(f,prefix):Promise.reject(new Error('この画面ではファイルを保存できません')),openRsend:id=>{ if(get('visits',id)) openSheet({kind:'rsend',id}); },rkOpenPorder:(p,k,m)=>rkOpenPorder(p,k,m),
+/* AIに聞く：売上の集計（分析画面と同じ数え方・計上月ベース）。段階1〜3だけ。全員分は「全員の分析」を見られる人だけ */
+function aiSales(a){
+  if(!isOfficeMe()) return {error:'売上は段階1〜3（管理者・責任者・営業事務）の人だけが見られます'};
+  const ok=x=>/^\d{4}-\d\d$/.test(x||''); const cm=ymOf(today());
+  let from=ok(a.from)?a.from:fyStartOf(cm), to=ok(a.to)?a.to:ymAdd(from,11); if(to<from) [from,to]=[to,from];
+  const n=Math.min(36,(+to.slice(0,4)-+from.slice(0,4))*12+(+to.slice(5)-+from.slice(5))+1);
+  const by=['customer','site','contract','job','owner','month','type'].includes(a.by)?a.by:'customer';
+  const mine=canAllAna()?null:SHELL.meId(), showCost=can('cost.view');
+  const inR=m=>m>=from&&m<=ymAdd(from,n-1);
+  const G_={}; const add=(k,name,amt,cost,kind,m)=>{ if(!amt&&!cost) return; const g=G_[k]||(G_[k]={name,sales:0,rec:0,spot:0,cost:0,months:new Set()}); g.sales+=amt; g[kind]+=amt; g.cost+=cost; g.months.add(m); };
+  const keyOf=(o,kind,m)=>{ const cid=o.customerId||get('sites',o.siteId)?.customerId||''; const ow=(kind==='rec'?ctrOwners(o):jobOwners(o))[0]||'';
+    switch(by){ case 'customer': return [cid||'-',custName(cid)||'（顧客なし）']; case 'site': return [o.siteId||'-',siteLabel(get('sites',o.siteId)||{})||'（現場なし）'];
+      case 'owner': return [ow||'-',ow?staffName(ow):'（担当なし）']; case 'month': return [m,ymLabel(m)]; case 'type': return [kind,kind==='rec'?'定期':'スポット'];
+      default: return [(kind==='rec'?'c:':'j:')+o.id,(kind==='rec'?'定期：':'スポット：')+(o.title||o.service||'')+(custName(cid)?'（'+custName(cid)+'）':'')]; } };
+  const take=o=>!mine||(o.ownerIds?ctrOwners(o):jobOwners(o)).includes(mine);
+  const seen=new Set();
+  all('contracts').filter(c=>c.active!==false&&take(c)).forEach(c=>{ const sh=recogShift(c);
+    if(c.cycle?.kind==='flat'){ for(let i=0;i<n;i++){ const m=ymAdd(from,i), w=ymAdd(m,-sh); if(c.start&&w<ymOf(c.start)) continue; if(c.end&&w>ymOf(c.end)) continue; const [k,nm]=keyOf(c,'rec',m); add(k,nm,contractUnit(c,w),contractCostUnit(c,w),'rec',m); } return; }
+    all('visits').filter(v=>v.contractId===c.id).forEach(v=>{ seen.add(c.id+'|'+vMonth(v)); if(v.status==='中止') return; const m=recM(c,vMonth(v)); if(!inR(m)) return; const [k,nm]=keyOf(c,'rec',m); add(k,nm,visitAmount(v),visitCost(v),'rec',m); });
+    cycleMonths(c,ymAdd(from,-1),n+1).forEach(mm=>{ if(seen.has(c.id+'|'+mm)) return; const m=recM(c,mm); if(!inR(m)) return; const [k,nm]=keyOf(c,'rec',m); add(k,nm,contractUnit(c,mm),contractCostUnit(c,mm),'rec',m); }); });
+  all('jobs').forEach(j=>{ if(!['受注','施工','完了'].includes(j.stage)||j.contractId||j.type==='定期'||!take(j)) return; const m=ymOf(j.workDate||j.expectedDate||j.updatedAt); if(!inR(m)) return; const mo=jobMoney(j); const [k,nm]=keyOf(j,'spot',m); add(k,nm,mo.sales,mo.cost,'spot',m); });
+  const rows=Object.values(G_).sort((x,y)=>by==='month'?(x.name<y.name?-1:1):y.sales-x.sales);
+  const top=by==='month'?rows:rows.slice(0,Math.min(50,Math.max(1,+a.top||10)));
+  const total=rows.reduce((t,r)=>t+r.sales,0);
+  return {period:`${ymLabel(from)}〜${ymLabel(ymAdd(from,n-1))}（計上月）`,by,scope:mine?'自分の担当分だけ':'全員分',total:Math.round(total),count:rows.length,
+    note:`今月（${ymLabel(cm)}）以降は見込み（作業予定・契約の周期から）。定期は作業予定の金額、スポットは受注・施工・完了の案件の見積額。金額は税抜。`,
+    rows:top.map(r=>({name:r.name,sales:Math.round(r.sales),rec:Math.round(r.rec),spot:Math.round(r.spot),share:total?Math.round(r.sales/total*1000)/10:0,...(showCost&&r.cost?{grossProfit:Math.round(r.sales-r.cost)}:{})}))};
+}
+window.G_API={aiSales:a=>aiSales(a||{}),rkOpenVisit:(id,m)=>rkOpenVisit(id,m),rbSource:(s,p)=>rbSource(s,p),rbSuggest:m=>rbSuggest(m),rbComplete:o=>rbComplete(o),rbSaveOrder:(s,l)=>rbSaveOrder(s,l),pdfLib:()=>loadPdfLib(),upload:(f,prefix)=>assets?assets.upload(f,prefix):Promise.reject(new Error('この画面ではファイルを保存できません')),openRsend:id=>{ if(get('visits',id)) openSheet({kind:'rsend',id}); },rkOpenPorder:(p,k,m)=>rkOpenPorder(p,k,m),
   go(r){ if(r!=='schedule') VS.multi=null; VS.route=r; VS.more=false; VS.placing=null; VS.picker=null; sheet=null; render(); },
   route:()=>VS.route,
   badges(){ const c=counts(); return {jobs:c.follow+c.rec, schedule:c.unsched+c.late}; },
@@ -12194,16 +12222,27 @@ window.qrcode=module.exports;})();
       return {count:vs.length,visits:vs.slice(0,150).map(i=>({date:i.date,start:i.start,end:i.end,title:i.title,site:i.site,customer:i.cust,staff:i.staff,status:i.status,started:i.preText||''}))}; },
     find_master:a=>{ const q=a.q, f=(c,m)=>(G().list(c)||[]).filter(x=>has([x.name,x.kana,x.storeNo].join(' '),q)).slice(0,10).map(m);
       return {customers:f('customers',x=>({name:x.name})),sites:f('sites',x=>({name:x.name,address:x.address||''})),staff:(S().list('staff')||[]).filter(x=>!x.inactive&&has([x.name,x.kana].join(' '),q)).slice(0,10).map(x=>({name:x.name,kind:x.kind||''}))}; },
+    sales_summary:a=>{ if(!G()||!G().aiSales) return {error:'この画面では使えません'}; return G().aiSales(a||{}); },
     draft_daily_report:async a=>{ go('reports'); await new Promise(r=>setTimeout(r,400)); if(!S().newReport) return {ok:false,error:'この画面では開けません'};
       S().newReport({date:/^\d{4}-\d\d-\d\d$/.test(a.date||'')?a.date:today(),body:String(a.body||'').slice(0,4000)});
       if(window.matchMedia('(max-width:760px)').matches) panel(false,true);
       return {ok:true,note:'入力画面に下書きを入れました。まだ保存していません。'}; },
   };
-  const LABEL={help_search:'使い方を確認',list_screens:'画面を確認',open_screen:'画面を開く',get_today:'今日の状況を確認',search_reports:'日報を検索',list_visits:'作業予定を検索',find_master:'顧客・現場を検索',draft_daily_report:'日報の下書きを入力'};
+  const LABEL={help_search:'使い方を確認',list_screens:'画面を確認',open_screen:'画面を開く',get_today:'今日の状況を確認',search_reports:'日報を検索',list_visits:'作業予定を検索',find_master:'顧客・現場を検索',sales_summary:'売上を集計',draft_daily_report:'日報の下書きを入力'};
 
   /* ---- 会話 ---- */
   let msgs=[], busy=false, st=null, el=null;
-  function md(t){ let h=esc(t); h=h.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`([^`]+)`/g,'<code>$1</code>'); return h.replace(/\n/g,'<br>'); }
+  function md(t){
+    const inl=x=>esc(x).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`([^`]+)`/g,'<code>$1</code>');
+    const out=[]; const L=String(t||'').split('\n');
+    for(let i=0;i<L.length;i++){
+      if(/^\s*\|.*\|\s*$/.test(L[i])){ const rows=[]; while(i<L.length&&/^\s*\|.*\|\s*$/.test(L[i])){ rows.push(L[i]); i++; } i--;
+        const cells=r=>r.trim().replace(/^\||\|$/g,'').split('|').map(c=>c.trim()); const body=rows.filter(r=>!/^\s*\|[\s:|-]+\|\s*$/.test(r));
+        out.push('<div class="ai-tw"><table class="ai-t">'+body.map((r,k)=>'<tr>'+cells(r).map(c=>{ const tg=k===0&&rows.length>1&&/^\s*\|[\s:|-]+\|\s*$/.test(rows[1])?'th':'td'; return `<${tg}${/^[-+¥￥]?[\d,.]+(円|%|件)?$/.test(c)?' class="n"':''}>${inl(c)}</${tg}>`; }).join('')+'</tr>').join('')+'</table></div>'); continue; }
+      const h=/^#{1,4}\s+(.*)$/.exec(L[i]); out.push(h?'<b>'+inl(h[1])+'</b>':inl(L[i]));
+    }
+    return out.join('<br>').replace(/<br>(<div class="ai-tw">)/g,'$1').replace(/(<\/div>)<br>/g,'$1');
+  }
   function add(kind,html){ const box=el.querySelector('.ai-log'); const d=document.createElement('div'); d.className='ai-m '+kind; d.innerHTML=html; box.appendChild(d); box.scrollTop=box.scrollHeight; return d; }
   async function send(text){
     text=String(text||'').trim(); if(!text||busy) return;
@@ -12235,7 +12274,7 @@ window.qrcode=module.exports;})();
   const CHIPS=['この画面の使い方を教えて','今日の自分の予定は？','先週の日報を要約して','Plaudの要約を貼るので日報にして','協力会社の支払の締め方は？'];
   function build(){
     el=document.createElement('div'); el.id='ai-panel'; el.hidden=true; el.setAttribute('role','dialog'); el.setAttribute('aria-label','AIに聞く');
-    el.innerHTML=`<div class="ai-head"><b>AIに聞く</b><span class="ai-use"></span><button class="ai-new" type="button">新しい会話</button><button class="ai-x" type="button" aria-label="閉じる">×</button></div>
+    el.innerHTML=`<div class="ai-grip" title="ドラッグで幅を変える" aria-hidden="true"></div><div class="ai-head"><b>AIに聞く</b><span class="ai-use"></span><button class="ai-big" type="button" aria-label="大きくする" title="大きくする・元に戻す">⤢</button><button class="ai-new" type="button">新しい会話</button><button class="ai-x" type="button" aria-label="閉じる">×</button></div>
       <div class="ai-log"><div class="ai-m a">使い方の質問、日報の検索・要約、Plaudの要約からの日報の下書きなどができます。<br><span class="ai-note">AIは保存・送信・承認はしません。下書きは内容を確かめてから保存してください。答えが間違っていることもあります。</span></div>
         <div class="ai-chips">${CHIPS.map(c=>`<button type="button" class="ai-chip">${esc(c)}</button>`).join('')}</div></div>
       <form class="ai-form"><textarea class="ai-in" rows="2" placeholder="質問や頼みたいことを入力（Shift+Enterで改行）"></textarea><button class="ai-send" type="submit">送る</button></form>`;
@@ -12243,6 +12282,12 @@ window.qrcode=module.exports;})();
     el.querySelector('.ai-form').onsubmit=e=>{ e.preventDefault(); send(el.querySelector('.ai-in').value); };
     el.querySelector('.ai-in').addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){ e.preventDefault(); send(e.target.value); } });
     el.querySelector('.ai-x').onclick=()=>panel(false);
+    const LS_W='okcore-ai-w', setW=w=>{ if(!w){ el.style.width=''; el.style.height=''; el.classList.remove('big'); return; } w=Math.max(340,Math.min(innerWidth-32,w)); el.style.width=w+'px'; };
+    try{ const w=+localStorage.getItem(LS_W); if(w) setW(w); if(localStorage.getItem(LS_W+'-big')) el.classList.add('big'); }catch(_){}
+    el.querySelector('.ai-big').onclick=()=>{ const on=!el.classList.contains('big'); el.classList.toggle('big',on); if(on){ el.style.width=''; } try{ on?localStorage.setItem(LS_W+'-big','1'):localStorage.removeItem(LS_W+'-big'); if(on) localStorage.removeItem(LS_W); }catch(_){} };
+    const grip=el.querySelector('.ai-grip'); grip.addEventListener('pointerdown',e=>{ e.preventDefault(); grip.setPointerCapture(e.pointerId); el.classList.remove('big'); const r=el.getBoundingClientRect();
+      const mv=ev=>setW(r.right-ev.clientX); const up=()=>{ grip.removeEventListener('pointermove',mv); grip.removeEventListener('pointerup',up); try{ localStorage.setItem(LS_W,String(parseInt(el.style.width)||0)); localStorage.removeItem(LS_W+'-big'); }catch(_){} };
+      grip.addEventListener('pointermove',mv); grip.addEventListener('pointerup',up); });
     el.querySelector('.ai-new').onclick=()=>{ if(busy) return; msgs=[]; el.querySelectorAll('.ai-m:not(:first-child)').forEach(x=>x.remove()); el.querySelector('.ai-chips').hidden=false; };
     el.querySelectorAll('.ai-chip').forEach(b=>b.onclick=()=>{ el.querySelector('.ai-chips').hidden=true; send(b.textContent); });
     use();
@@ -12257,9 +12302,12 @@ window.qrcode=module.exports;})();
     #ai-panel{position:fixed;right:16px;bottom:16px;z-index:95;width:400px;max-width:calc(100vw - 32px);height:min(640px,calc(100dvh - 32px));display:flex;flex-direction:column;background:var(--surface,#fff);color:var(--fg,#1a2130);border:1px solid var(--line,#d3d8e2);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.28);font-size:14px}
     #ai-panel[hidden]{display:none}
     #ai-panel,#ai-panel *{box-sizing:border-box}.ai-log,.ai-form,.ai-head{min-width:0}.ai-chip{max-width:100%;text-align:left}
-    @media (max-width:760px){#ai-panel{inset:0;width:100%;max-width:100%;height:auto;overflow:hidden;border-radius:0;border:0;padding-top:env(safe-area-inset-top,0px)}}
+    @media (max-width:760px){.ai-grip,.ai-big{display:none}#ai-panel.big{width:100%!important;height:auto}#ai-panel{inset:0;width:100%;max-width:100%;height:auto;overflow:hidden;border-radius:0;border:0;padding-top:env(safe-area-inset-top,0px)}}
     .ai-head{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line,#d3d8e2)}.ai-head b{font-size:15px}
     .ai-use{font-size:11px;color:var(--muted,#5a6476);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ai-head b{white-space:nowrap}.ai-new,.ai-x{flex:none}
+    .ai-big{border:1px solid var(--line,#d3d8e2);background:none;color:inherit;border-radius:8px;padding:3px 8px;cursor:pointer;font-size:15px;line-height:1;flex:none}
+    .ai-grip{position:absolute;left:-4px;top:12px;bottom:12px;width:9px;cursor:ew-resize;z-index:2;border-radius:6px}.ai-grip:hover{background:var(--accent-soft,#e2e8f8)}
+    #ai-panel{resize:none}#ai-panel.big{width:min(900px,calc(100vw - 32px))!important;height:calc(100dvh - 32px)}
     .ai-new,.ai-x{border:1px solid var(--line,#d3d8e2);background:none;color:inherit;border-radius:8px;padding:5px 9px;cursor:pointer;font-family:inherit;font-size:12px}.ai-x{font-size:18px;line-height:1;padding:4px 9px}
     .ai-log{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
     .ai-m{max-width:92%;padding:8px 11px;border-radius:12px;line-height:1.65;word-break:break-word}
@@ -12267,6 +12315,7 @@ window.qrcode=module.exports;})();
     .ai-m.a{align-self:flex-start;background:var(--bg,#f1f3f6)}
     .ai-m.t{align-self:flex-start;background:none;color:var(--muted,#5a6476);font-size:12px;padding:0 4px}
     .ai-m.e{align-self:flex-start;background:var(--warn-soft,#fbeed6)}
+    .ai-tw{overflow-x:auto;margin:6px 0}.ai-t{border-collapse:collapse;font-size:13px;min-width:100%}.ai-t th,.ai-t td{border:1px solid var(--line,#d3d8e2);padding:4px 7px;text-align:left;white-space:nowrap}.ai-t th{background:var(--surface,#fff)}.ai-t td.n{text-align:right;font-variant-numeric:tabular-nums}
     .ai-note{display:block;margin-top:6px;font-size:12px;color:var(--muted,#5a6476)}
     .ai-chips{display:flex;flex-wrap:wrap;gap:6px}.ai-chips[hidden]{display:none}
     .ai-chip{border:1px solid var(--line,#d3d8e2);background:var(--surface,#fff);color:inherit;border-radius:999px;padding:6px 10px;font-size:12.5px;cursor:pointer;font-family:inherit}
