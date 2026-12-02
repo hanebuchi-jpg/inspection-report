@@ -789,6 +789,7 @@ body.kiosk-on .app,body.kiosk-on #shell-tab{display:none}
 @media (prefers-reduced-motion:reduce){#S *{transition:none!important}}
 </style>
 <style>/* 長いタグがスマホで画面の外にはみ出さないように */#S .tags .tag{max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}</style>
+<style>.snav .bt-logo{display:flex;align-items:center;gap:7px;white-space:nowrap}body.nav-mini .snav .bt-logo{display:none}</style>
 </head><body>
 <div class="app">
   <nav class="nav snav" id="shell-nav" aria-label="メニュー"></nav>
@@ -1271,7 +1272,7 @@ const SHELL=(()=>{
     const b=badges(), me=S_API.meId();
     const btn=([m,r,l,d])=>`<button data-sgo="go" data-m="${m}" data-r="${r}" title="${esc(l)}" aria-label="${esc(l)}" ${isCur(m,r)?'aria-current="page"':''}>${icon(d)}<span>${esc(l)}</span>${b[m+':'+r]?`<span class="badge">${b[m+':'+r]}</span>`:''}</button>`;
     const opts=S_API.staff().map(s=>`<option value="${esc(s.id)}" ${s.id===me?'selected':''}>${esc(s.name)}${esc(s.tag)}</option>`).join('');
-    $('#shell-nav').innerHTML=`<div class="brand"><button class="nav-tg" data-sgo="navmini" aria-label="${navMini()?'メニューを広げる':'メニューを縮める'}" title="${navMini()?'メニューを広げる':'メニューを縮める'}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><span class="bt" style="display:flex;align-items:center;gap:7px;white-space:nowrap"><img src="icons/icon-32.png?v=2" alt="" width="24" height="24" style="border-radius:5px">OKcore</span></div>
+    $('#shell-nav').innerHTML=`<div class="brand"><button class="nav-tg" data-sgo="navmini" aria-label="${navMini()?'メニューを広げる':'メニューを縮める'}" title="${navMini()?'メニューを広げる':'メニューを縮める'}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><span class="bt bt-logo"><img src="icons/icon-32.png?v=2" alt="" width="24" height="24" style="border-radius:5px">OKcore</span></div>
       ${SB&&sbRole!=='admin'?`<div class="who"><span>ログイン中</span><b>${esc(S_API.staff().find(s=>s.id===me)?.name||'')}</b></div>`:`<label class="who"><span>${SB?'表示の確認（管理者のみ）':'利用者（試作用の切替）'}</span><select class="sinp" data-sgo-chg="me">${opts||'<option>（未登録）</option>'}</select></label>`}`+
       items().map(([gname,list])=>(gname?`<div class="grp">${esc(gname)}</div>`:'')+list.map(btn).join('')).join('')+
       `<div class="foot"><button class="sbl-link" data-inst>ホーム画面に追加・QRコード</button><br><button class="sbl-link" data-sgo="settab" data-k="view">表示の設定</button><br>${SB?`${esc(sbUser?.email||'')}<br><button class="sbl-link" data-sbl="logout">ログアウト</button>`:preview?'プレビュー（保存されません）':'共有データに保存中'}</div>`;
