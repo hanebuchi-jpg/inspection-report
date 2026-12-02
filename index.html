@@ -537,6 +537,7 @@ details.more[open] summary{margin-bottom:8px}
       <div class="grid2">
         <label class="f">看板の位置<select id="bdPos"><option value="bl">左下</option><option value="br">右下</option><option value="tl">左上</option><option value="tr">右上</option></select></label>
         <label class="f">看板の大きさ<select id="bdSize"><option value="s">小</option><option value="m">中</option><option value="l">大</option><option value="xl">特大</option></select></label>
+        <label class="f">看板の色<select id="bdColor"><option value="green">緑（白い文字）</option><option value="white">白（黒い文字）</option><option value="black">黒（白い文字）</option></select></label>
       </div>
       <p class="hint">内容が空の行は看板に表示しません。次の文字は自動で置き換わります：{お客様名} {現場名} {箇所} {区分} {日付} {作業内容} {作業責任者} {会社名}</p>
       <div class="bhead"><span>項目名</span><span>連動・内容</span><span></span></div>
@@ -845,21 +846,28 @@ function boardText(g,str,x,cy,maxW,rowH,fs,center){
   if(two<=one){F(one);g.fillText(str,x,cy);return}
   F(two);const lh=two*1.08;g.fillText(str.slice(0,best),x,cy-lh/2);g.fillText(str.slice(best),x,cy+lh/2);
 }
-function drawBoard(g,W,H,rows,pos,size){
+/* 施工看板の色（緑＝白文字、白＝黒文字、黒＝白文字） */
+const BOARD_THEMES={
+  green:{frame:"#7a5a32",bg:"#24543d",fg:"#ffffff",line:"rgba(255,255,255,.85)"},
+  white:{frame:"#8d969c",bg:"#ffffff",fg:"#1a1a1a",line:"rgba(0,0,0,.65)"},
+  black:{frame:"#4a4a4a",bg:"#141414",fg:"#ffffff",line:"rgba(255,255,255,.85)"}
+};
+function drawBoard(g,W,H,rows,pos,size,color){
   if(!rows.length)return;
+  const T=BOARD_THEMES[color]||BOARD_THEMES.green;
   const frac={s:.3,m:.4,l:.52,xl:.66}[size]||.4;
   const bw=Math.round(W*frac),fr=Math.max(3,bw*.035),rowH=bw*.11,lw=bw*.25;
   const bh=rows.length*rowH+fr*2,mg=W*.025;
   const x=pos&&pos[1]==="r"?W-mg-bw:mg, y=pos&&pos[0]==="t"?mg:H-mg-bh;
   g.save();
-  g.fillStyle="#7a5a32";g.fillRect(x,y,bw,bh);
-  g.fillStyle="#24543d";g.fillRect(x+fr,y+fr,bw-2*fr,bh-2*fr);
+  g.fillStyle=T.frame;g.fillRect(x,y,bw,bh);
+  g.fillStyle=T.bg;g.fillRect(x+fr,y+fr,bw-2*fr,bh-2*fr);
   const ix=x+fr,iw=bw-2*fr;
-  g.strokeStyle="rgba(255,255,255,.85)";g.lineWidth=Math.max(1,bw*.004);
+  g.strokeStyle=T.line;g.lineWidth=Math.max(1,bw*.004);
   g.beginPath();g.moveTo(ix+lw,y+fr);g.lineTo(ix+lw,y+bh-fr);
   for(let i=1;i<rows.length;i++){const yy=y+fr+i*rowH;g.moveTo(ix,yy);g.lineTo(ix+iw,yy)}
   g.stroke();
-  g.fillStyle="#ffffff";g.textBaseline="middle";
+  g.fillStyle=T.fg;g.textBaseline="middle";
   const fs=rowH*.56;
   rows.forEach((r,i)=>{const cy=y+fr+i*rowH+rowH/2;
     // 文字は枠に収まるように縮小する（長い内容は2行に折り返してから縮小）
@@ -1182,7 +1190,7 @@ $("#onlyTodo").onchange=renderSlots;
 let stream=null,cur=null,reviewBlob=null,liveOK=null,camBoard=true,ghostUrl=null,boxAR=4/3,raw=null;
 const video=$("#video"),ghost=$("#ghost");
 function boardActive(){return R().cfg.board.on&&camBoard}
-function stampBoard(g,w,h){if(boardActive()&&cur)drawBoard(g,w,h,boardRows(R().cfg,R().meta,cur.slot.name,cur.stage),R().cfg.board.pos,R().cfg.board.size)}
+function stampBoard(g,w,h){if(boardActive()&&cur)drawBoard(g,w,h,boardRows(R().cfg,R().meta,cur.slot.name,cur.stage),R().cfg.board.pos,R().cfg.board.size,R().cfg.board.color)}
 function fitBox(){
   const st=$("#camStage").getBoundingClientRect();if(!st.width||!st.height)return;
   let w=st.width,h=w/boxAR;if(h>st.height){h=st.height;w=h*boxAR}
@@ -1193,7 +1201,7 @@ function drawOverlay(){
   cv.width=Math.max(1,Math.round(b.clientWidth*dpr));cv.height=Math.max(1,Math.round(b.clientHeight*dpr));
   const g=cv.getContext("2d");g.clearRect(0,0,cv.width,cv.height);
   if(!cur||!boardActive()||!$("#reviewImg").hidden)return;
-  drawBoard(g,cv.width,cv.height,boardRows(R().cfg,R().meta,cur.slot.name,cur.stage),R().cfg.board.pos,R().cfg.board.size);
+  drawBoard(g,cv.width,cv.height,boardRows(R().cfg,R().meta,cur.slot.name,cur.stage),R().cfg.board.pos,R().cfg.board.size,R().cfg.board.color);
 }
 window.addEventListener("resize",()=>{if(!$("#cam").hidden)requestAnimationFrame(fitBox)});
 window.addEventListener("orientationchange",()=>{if(!$("#cam").hidden)setTimeout(fitBox,300)});
@@ -1386,7 +1394,7 @@ function fillSettings(){
   STAGES.forEach(([k])=>$("#st-"+k).checked=cfg.stages.includes(k));
   $("#setSlots").value=cfg.slots.map(s=>s.name).join("\n");
   $("#setItems").value=cfg.items.map(i=>i.text).join("\n");
-  $("#bdOn").checked=!!cfg.board.on;$("#bdPos").value=cfg.board.pos||"bl";$("#bdSize").value=cfg.board.size||"m";
+  $("#bdOn").checked=!!cfg.board.on;$("#bdPos").value=cfg.board.pos||"bl";$("#bdSize").value=cfg.board.size||"m";$("#bdColor").value=cfg.board.color||"green";
   W.rows.forEach(r=>{r.src=rowSrc(r,cfg.board)});
   $("#setCompany").value=cfg.company||"";$("#setTitle").value=cfg.title||"";$("#setHideEmpty").checked=cfg.hideEmpty!==false;$("#setNotePos").value=cfg.notePos==="right"?"right":"below";
   $("#setMode").value=normMode(cfg.mode);fillFeat(normMode(cfg.mode),cfg.feat);
@@ -1429,7 +1437,7 @@ function renderBoardRows(){
   $("#bdAdd").disabled=W.rows.length>=MAX_BOARD;
 }
 $("#bdAdd").onclick=()=>{if(W.rows.length>=MAX_BOARD)return;W.rows.push({l:"",v:"",src:""});renderBoardRows();const i=W.rows.length-1;const el=$("#bdl-"+i);if(el)el.focus()};
-["bdOn","bdPos","bdSize","setCompany"].forEach(id=>$("#"+id).addEventListener("input",drawBoardPreview));
+["bdOn","bdPos","bdSize","bdColor","setCompany"].forEach(id=>$("#"+id).addEventListener("input",drawBoardPreview));
 const ORG_FIELDS={slogan:"setSlogan",address:"setAddress",tel:"setTel"};
 ["input","change"].forEach(ev=>$("#p-set").addEventListener(ev,e=>{
   const id=e.target&&e.target.id||"";
@@ -1461,7 +1469,7 @@ function drawBoardPreview(){
   const rep=R(),firstSlot=lines($("#setSlots").value)[0]||"（箇所名）";
   const stage=STAGES.map(s=>s[0]).find(s=>$("#st-"+s).checked)||"before";
   const tmp={company:$("#setCompany").value,board:{rows:W.rows}};
-  drawBoard(g,Wd,H,boardRows(tmp,rep.meta,firstSlot,stage),$("#bdPos").value,$("#bdSize").value);
+  drawBoard(g,Wd,H,boardRows(tmp,rep.meta,firstSlot,stage),$("#bdPos").value,$("#bdSize").value,$("#bdColor").value);
 }
 function readDraft(){
   const rep=R();
@@ -1482,7 +1490,7 @@ function readDraft(){
   slots.forEach(s=>STAGES.forEach(([st])=>{if(!stages.includes(st)){const k=pk(rep.id,s.id,st);if(keys.has(k))lose.push(k)}}));
   icur.forEach(it=>{for(let n=1;n<=NG_MAX;n++){const k=pk(rep.id,ngSid(it.id),"ng"+n);if(keys.has(k))lose.push(k)}});
   const ipool=icur;
-  const board={on:$("#bdOn").checked,pos:$("#bdPos").value,size:$("#bdSize").value,
+  const board={on:$("#bdOn").checked,pos:$("#bdPos").value,size:$("#bdSize").value,color:$("#bdColor").value,
     rows:W.rows.map(r=>({l:String(r.l||"").trim(),v:String(r.v||"").trim(),src:r.src||""})).filter(r=>r.l||r.v||r.src).slice(0,MAX_BOARD)};
   const cfg={stages,slots,items,board,company:$("#setCompany").value.trim(),...orgVals(),
     title:$("#setTitle").value.trim()||"点検報告書",hideEmpty:$("#setHideEmpty").checked,notePos:$("#setNotePos").value==="right"?"right":"below",...readFeat()};
@@ -1530,7 +1538,7 @@ function readTplDraft(){
   const name=$("#tplEditName").value.trim();
   if(!name)return {err:"テンプレート名を入力してください"};
   if(D.templates.some(t=>t.name===name&&t.id!==SM.id))return {err:"同じ名前のテンプレートがあります。別の名前にしてください"};
-  const board={on:$("#bdOn").checked,pos:$("#bdPos").value,size:$("#bdSize").value,
+  const board={on:$("#bdOn").checked,pos:$("#bdPos").value,size:$("#bdSize").value,color:$("#bdColor").value,
     rows:W.rows.map(r=>({l:String(r.l||"").trim(),v:String(r.v||"").trim(),src:r.src||""})).filter(r=>r.l||r.v||r.src).slice(0,MAX_BOARD)};
   const rows=lines($("#tplRows").value).slice(0,MAX).map(l=>{const p=l.split(/[｜|]/).map(x=>x.trim());const tp=p[2]==="スポット"?"スポット":(p[2]==="定期"?"定期":"");return {place:p[0]||"",content:p[1]||"",type:tp||(p.length>2?"":"定期")}});
   return {tpl:{id:SM.id,name,stages,slots:names,items:texts,board,company:$("#setCompany").value.trim(),...orgVals(),
@@ -1554,7 +1562,7 @@ $("#btnTplApply").onclick=async()=>{
   const c=cfgOfTpl(t);
   STAGES.forEach(([k])=>$("#st-"+k).checked=c.stages.includes(k));
   $("#setSlots").value=t.slots.join("\n");$("#setItems").value=t.items.join("\n");
-  $("#bdOn").checked=!!c.board.on;$("#bdPos").value=c.board.pos||"bl";$("#bdSize").value=c.board.size||"m";
+  $("#bdOn").checked=!!c.board.on;$("#bdPos").value=c.board.pos||"bl";$("#bdSize").value=c.board.size||"m";$("#bdColor").value=c.board.color||"green";
   $("#setCompany").value=c.company;fillOrg(c);$("#setTitle").value=c.title;$("#setHideEmpty").checked=c.hideEmpty;$("#setNotePos").value=c.notePos==="right"?"right":"below";$("#setMode").value=c.mode;fillFeat(c.mode,c.feat);
   W={rows:clone(c.board.rows||[])};W.rows.forEach(r=>{r.src=rowSrc(r,c.board)});renderBoardRows();updateCounters();drawBoardPreview();
   const ok=await applySettings();
@@ -1625,7 +1633,7 @@ function cleanTpl(t){
   if(!stages.length||(!slots.length&&!items.length))return null;
   const b=t.board&&typeof t.board==="object"?t.board:{};
   return {name:str(t.name).trim()||"受け取ったテンプレート",stages,slots,items,
-    board:{on:b.on!==false,link:b.link!==false,pos:["bl","br","tl","tr"].includes(b.pos)?b.pos:"bl",size:["s","m","l","xl"].includes(b.size)?b.size:"m",
+    board:{on:b.on!==false,link:b.link!==false,pos:["bl","br","tl","tr"].includes(b.pos)?b.pos:"bl",size:["s","m","l","xl"].includes(b.size)?b.size:"m",color:["green","white","black"].includes(b.color)?b.color:"green",
       rows:(Array.isArray(b.rows)?b.rows:[]).slice(0,MAX_BOARD).map(r=>({l:str(r&&r.l),v:str(r&&r.v),src:rowSrc(r,b)}))},
     company:str(t.company),slogan:str(t.slogan),address:str(t.address),tel:str(t.tel),title:str(t.title)||"点検報告書",hideEmpty:t.hideEmpty!==false,notePos:t.notePos==="right"?"right":"below",mode:normMode(t.mode),feat:normFeat(t.feat),
     rows:(Array.isArray(t.rows)?t.rows:[]).slice(0,MAX).map(r=>({place:str(r&&r.place),content:str(r&&r.content),type:["定期","スポット"].includes(r&&r.type)?r.type:""})),sales:str(t.sales),customer:str(t.customer)};
@@ -2074,7 +2082,7 @@ $("#pvRotate").onclick=async()=>{
   try{
     const m=(await pGet(k+"|m"))||{},r=rot90(await blobImg(rb));
     const c=document.createElement("canvas");c.width=r.width;c.height=r.height;const g=c.getContext("2d");g.drawImage(r,0,0);
-    if(m.board&&rep.cfg.board.on)drawBoard(g,c.width,c.height,boardRows(rep.cfg,rep.meta,PV.slot.name,PV.stage),rep.cfg.board.pos,rep.cfg.board.size);
+    if(m.board&&rep.cfg.board.on)drawBoard(g,c.width,c.height,boardRows(rep.cfg,rep.meta,PV.slot.name,PV.stage),rep.cfg.board.pos,rep.cfg.board.size,rep.cfg.board.color);
     const blob=await toBlob(c,.92),th=await makeThumb(blob);
     await pPut(k,blob);await pPut(k+"|t",th);await pPut(k+"|r",await toBlob(r,.9));dropThumb(k);dirty=true;
     URL.revokeObjectURL(PV.url);PV.blob=blob;PV.url=URL.createObjectURL(blob);pvImg.src=PV.url;

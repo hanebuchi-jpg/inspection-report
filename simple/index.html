@@ -301,6 +301,7 @@ textarea.list{width:100%;border:1px solid var(--line);border-radius:6px;padding:
       <div class="grid2">
         <label class="f">看板の位置<select id="bdPos"><option value="bl">左下</option><option value="br">右下</option><option value="tl">左上</option><option value="tr">右上</option></select></label>
         <label class="f">看板の大きさ<select id="bdSize"><option value="s">小</option><option value="m">中</option><option value="l">大</option><option value="xl">特大</option></select></label>
+        <label class="f">看板の色<select id="bdColor"><option value="green">緑（白い文字）</option><option value="white">白（黒い文字）</option><option value="black">黒（白い文字）</option></select></label>
         <label class="f">会社名<input id="setCompany"></label>
       </div>
       <p class="hint">内容が空の行は看板に出ません。次の文字は自動で置き換わります：{現場名} {箇所} {区分} {日付} {作業内容} {会社名}</p>
@@ -508,21 +509,28 @@ function boardText(g,str,x,cy,maxW,rowH,fs,center){
   if(two<=one){F(one);g.fillText(str,x,cy);return}
   F(two);const lh=two*1.08;g.fillText(str.slice(0,best),x,cy-lh/2);g.fillText(str.slice(best),x,cy+lh/2);
 }
-function drawBoard(g,W,H,rows,pos,size){
+/* 施工看板の色（緑＝白文字、白＝黒文字、黒＝白文字） */
+const BOARD_THEMES={
+  green:{frame:"#7a5a32",bg:"#24543d",fg:"#ffffff",line:"rgba(255,255,255,.85)"},
+  white:{frame:"#8d969c",bg:"#ffffff",fg:"#1a1a1a",line:"rgba(0,0,0,.65)"},
+  black:{frame:"#4a4a4a",bg:"#141414",fg:"#ffffff",line:"rgba(255,255,255,.85)"}
+};
+function drawBoard(g,W,H,rows,pos,size,color){
   if(!rows.length)return;
+  const T=BOARD_THEMES[color]||BOARD_THEMES.green;
   const frac={s:.3,m:.4,l:.52,xl:.66}[size]||.4;
   const bw=Math.round(W*frac),fr=Math.max(3,bw*.035),rowH=bw*.11,lw=bw*.25;
   const bh=rows.length*rowH+fr*2,mg=W*.025;
   const x=pos&&pos[1]==="r"?W-mg-bw:mg, y=pos&&pos[0]==="t"?mg:H-mg-bh;
   g.save();
-  g.fillStyle="#7a5a32";g.fillRect(x,y,bw,bh);
-  g.fillStyle="#24543d";g.fillRect(x+fr,y+fr,bw-2*fr,bh-2*fr);
+  g.fillStyle=T.frame;g.fillRect(x,y,bw,bh);
+  g.fillStyle=T.bg;g.fillRect(x+fr,y+fr,bw-2*fr,bh-2*fr);
   const ix=x+fr,iw=bw-2*fr;
-  g.strokeStyle="rgba(255,255,255,.85)";g.lineWidth=Math.max(1,bw*.004);
+  g.strokeStyle=T.line;g.lineWidth=Math.max(1,bw*.004);
   g.beginPath();g.moveTo(ix+lw,y+fr);g.lineTo(ix+lw,y+bh-fr);
   for(let i=1;i<rows.length;i++){const yy=y+fr+i*rowH;g.moveTo(ix,yy);g.lineTo(ix+iw,yy)}
   g.stroke();
-  g.fillStyle="#ffffff";g.textBaseline="middle";
+  g.fillStyle=T.fg;g.textBaseline="middle";
   const fs=rowH*.56;
   rows.forEach((r,i)=>{const cy=y+fr+i*rowH+rowH/2;
     // 文字は枠に収まるように縮小する（長い内容は2行に折り返してから縮小）
@@ -689,7 +697,7 @@ $("#pvRotate").onclick=async()=>{
     // 看板は撮影したときの内容・位置・大きさのまま入れ直す（その情報がない写真だけ今の設定で）
     if(m.board&&(m.rows||D.cfg.board.on)){
       const rows=Array.isArray(m.rows)?m.rows:boardRows(D.cfg,D.meta,PV.slot.name,PV.stage,new Date(m.date||Date.now()));
-      drawBoard(g,c.width,c.height,rows,m.pos||D.cfg.board.pos,m.size||D.cfg.board.size)}
+      drawBoard(g,c.width,c.height,rows,m.pos||D.cfg.board.pos,m.size||D.cfg.board.size,m.color||D.cfg.board.color)}
     const blob=await toBlob(c,.92),th=await makeThumb(blob);
     await pPut(k,blob);await pPut(k+"|t",th);await pPut(k+"|r",await toBlob(r,.9));dropThumb(k);dirty=true;
     URL.revokeObjectURL(PV.url);PV.blob=blob;PV.url=URL.createObjectURL(blob);pvImg.src=PV.url;
@@ -725,7 +733,7 @@ let stream=null,cur=null,reviewBlob=null,liveOK=null,camBoard=true,ghostUrl=null
 const video=$("#video"),ghost=$("#ghost");
 function boardActive(){return D.cfg.board.on&&camBoard}
 function curRows(){return boardRows(D.cfg,D.meta,cur.slot.name,cur.stage,cur.date||new Date())}
-function stampBoard(g,w,h){if(boardActive()&&cur)drawBoard(g,w,h,curRows(),D.cfg.board.pos,D.cfg.board.size)}
+function stampBoard(g,w,h){if(boardActive()&&cur)drawBoard(g,w,h,curRows(),D.cfg.board.pos,D.cfg.board.size,D.cfg.board.color)}
 function fitBox(){
   const st=$("#camStage").getBoundingClientRect();if(!st.width||!st.height)return;
   let w=st.width,h=w/boxAR;if(h>st.height){h=st.height;w=h*boxAR}
@@ -736,7 +744,7 @@ function drawOverlay(){
   cv.width=Math.max(1,Math.round(b.clientWidth*dpr));cv.height=Math.max(1,Math.round(b.clientHeight*dpr));
   const g=cv.getContext("2d");g.clearRect(0,0,cv.width,cv.height);
   if(!cur||!boardActive()||!$("#reviewImg").hidden)return;
-  drawBoard(g,cv.width,cv.height,curRows(),D.cfg.board.pos,D.cfg.board.size);
+  drawBoard(g,cv.width,cv.height,curRows(),D.cfg.board.pos,D.cfg.board.size,D.cfg.board.color);
 }
 window.addEventListener("resize",()=>{if(!$("#cam").hidden)requestAnimationFrame(fitBox)});
 window.addEventListener("orientationchange",()=>{if(!$("#cam").hidden)setTimeout(fitBox,300)});
@@ -816,7 +824,7 @@ $("#accept").onclick=async()=>{
   const k=pk(cur.slot.id,cur.stage),b=$("#accept");b.disabled=true;
   try{const th=await makeThumb(reviewBlob);await pPut(k,reviewBlob);await pPut(k+"|t",th);dropThumb(k);
     // 看板を入れる前の写真も残す（あとで「回転」したときに看板まで横にならないように）
-    if(raw){await pPut(k+"|r",await toBlob(raw,.9));await pPut(k+"|m",{date:+(cur.date||new Date()),board:boardActive(),rows:boardActive()?curRows():null,pos:D.cfg.board.pos,size:D.cfg.board.size})}}
+    if(raw){await pPut(k+"|r",await toBlob(raw,.9));await pPut(k+"|m",{date:+(cur.date||new Date()),board:boardActive(),rows:boardActive()?curRows():null,pos:D.cfg.board.pos,size:D.cfg.board.size,color:D.cfg.board.color})}}
   finally{b.disabled=false}
   const name=cur.slot.name,stage=cur.stage;
   closeCamera();renderSlots();
@@ -850,7 +858,7 @@ function fillSettings(){
   const c=D.cfg,box=$("#stageChks");box.innerHTML="";
   STAGES.forEach(([v,l])=>{const lb=document.createElement("label");lb.className="tg";const i=document.createElement("input");i.type="checkbox";i.value=v;i.id="stg-"+v;i.checked=c.stages.includes(v);i.onchange=drawBoardPreview;lb.append(i," "+l);box.appendChild(lb)});
   $("#setSlots").value=c.slots.map(s=>s.name).join("\n");
-  $("#bdOn").checked=c.board.on;$("#bdLink").checked=c.board.link!==false;$("#bdPos").value=c.board.pos;$("#bdSize").value=c.board.size;
+  $("#bdOn").checked=c.board.on;$("#bdLink").checked=c.board.link!==false;$("#bdPos").value=c.board.pos;$("#bdSize").value=c.board.size;$("#bdColor").value=c.board.color||"green";
   $("#setCompany").value=c.company||"";$("#setTitle").value=c.title||"";$("#setHideEmpty").checked=c.hideEmpty!==false;$("#setNotePos").value=c.notePos==="below"?"below":"right";
   draftRows=clone(c.board.rows);renderBoardRows();updateCounters();$("#setConfirm").innerHTML="";
 }
@@ -868,7 +876,7 @@ function renderBoardRows(){
   $("#bdAdd").disabled=draftRows.length>=MAX_BOARD;drawBoardPreview();
 }
 $("#bdAdd").onclick=()=>{if(draftRows.length<MAX_BOARD){draftRows.push({l:"",v:""});renderBoardRows()}};
-["bdOn","bdLink","bdPos","bdSize","setCompany"].forEach(id=>$("#"+id).addEventListener("input",drawBoardPreview));
+["bdOn","bdLink","bdPos","bdSize","bdColor","setCompany"].forEach(id=>$("#"+id).addEventListener("input",drawBoardPreview));
 function drawBoardPreview(){
   const cv=$("#boardPrev"),g=cv.getContext("2d"),W=cv.width,H=cv.height;
   const gr=g.createLinearGradient(0,0,W,H);gr.addColorStop(0,"#9fb3bd");gr.addColorStop(1,"#5d7480");g.fillStyle=gr;g.fillRect(0,0,W,H);
@@ -877,7 +885,7 @@ function drawBoardPreview(){
   const first=lines($("#setSlots").value)[0]||"エントランス床面";
   const st=[...document.querySelectorAll("#stageChks input:checked")].map(i=>i.value)[0]||"before";
   const cfg={company:$("#setCompany").value,board:{link:$("#bdLink").checked,rows:draftRows}};
-  drawBoard(g,W,H,boardRows(cfg,D.meta,first,st,new Date()),$("#bdPos").value,$("#bdSize").value);
+  drawBoard(g,W,H,boardRows(cfg,D.meta,first,st,new Date()),$("#bdPos").value,$("#bdSize").value,$("#bdColor").value);
 }
 // 設定を変えたまま別のタブへ移ろうとしたら確かめる（保存を押し忘れると変更が消えるため）
 ["input","change"].forEach(ev=>$("#p-set").addEventListener(ev,e=>{if(e.target&&e.target.closest&&e.target.closest("#setConfirm"))return;setDirty=true}));
@@ -909,7 +917,7 @@ $("#btnSaveSet").onclick=()=>{
     for(const k of lost)await delPhoto(k);
     const keep=new Set(slots.map(s=>s.id));Object.keys(D.notes).forEach(id=>{if(!keep.has(id))delete D.notes[id]});
     Object.assign(D.cfg,{stages,slots,company:$("#setCompany").value.trim(),title:$("#setTitle").value.trim()||"作業写真報告書",hideEmpty:$("#setHideEmpty").checked,notePos:$("#setNotePos").value==="below"?"below":"right",
-      board:{on:$("#bdOn").checked,link:$("#bdLink").checked,pos:$("#bdPos").value,size:$("#bdSize").value,rows:draftRows.map(r=>({l:r.l.trim(),v:r.v.trim()})).filter(r=>r.l||r.v)}});
+      board:{on:$("#bdOn").checked,link:$("#bdLink").checked,pos:$("#bdPos").value,size:$("#bdSize").value,color:$("#bdColor").value,rows:draftRows.map(r=>({l:r.l.trim(),v:r.v.trim()})).filter(r=>r.l||r.v)}});
     persist();renderSlots();box.innerHTML="";toast("設定を保存しました");
     setDirty=false;if(afterSave){const f=afterSave;afterSave=null;f()}
   };
