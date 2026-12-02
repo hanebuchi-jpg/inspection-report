@@ -1,6 +1,6 @@
 <!doctype html>
 <!--
-  O&K報告書（総合連動）
+  O&K報告書（OKcore連動）
   © 2026 株式会社オーアンドケー
   製作：羽根淵
 -->
@@ -19,7 +19,7 @@
 <link rel="apple-touch-icon" href="renkei-apple-touch-icon.png?v=1">
 <meta name="author" content="株式会社オーアンドケー 羽根淵">
 <meta name="copyright" content="© 2026 株式会社オーアンドケー">
-<title>O&amp;K報告書（総合連動）</title>
+<title>O&amp;K報告書（OKcore連動）</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
 <style>
@@ -308,7 +308,7 @@ body.rk-photo .note-in{display:none}
 <header class="top">
   <div class="top-in">
     <div class="brandrow">
-      <h1>O&amp;K報告書 <small>総合連動</small></h1>
+      <h1>O&amp;K報告書 <small>OKcore連動</small></h1>
       <span class="hdr-mode" id="hdrMode" hidden></span>
       <span class="site" id="hdrSite"></span>
     </div>
@@ -2555,11 +2555,11 @@ $("#jsonIn").onchange=async e=>{
   e.target.value="";
 };
 
-/* ---------- 総合アプリとの連動（連動版だけ） ----------
-   総合アプリの「報告書を作る」から #job=… 付きで開く。
+/* ---------- OKcoreとの連動（連動版だけ） ----------
+   OKcoreの「報告書を作る」から #job=… 付きで開く。
    ・その作業の報告を作り（2回目以降は同じ報告を開く）、店名・作業日・作業内容を入れる
-   ・報告の型（標準／簡易／写真のみ／報告書のみ）は総合アプリ側で決める
-   ・「完了報告として送る」で、軽くしたPDFを総合アプリの作業予定に送る
+   ・報告の型（標準／簡易／写真のみ／報告書のみ）はOKcore側で決める
+   ・「完了報告として送る」で、軽くしたPDFをOKcoreの作業予定に送る
    ・電波がないときは送信待ちに残し、電波が戻ったら自動で送る */
 const RK_TYPES={
   std:{label:"標準",f:{detail:1,sign:1,check:1,work:1,folder:0,photo:1}},
@@ -2572,7 +2572,7 @@ const rkType=t=>RK_TYPES[t]?t:"std";
 const rkFeat=t=>{const f=RK_TYPES[rkType(t)].f,o={};FEAT_KEYS.forEach(k=>o[k]=!!f[k]);return o};
 function rkDefaultTpl(job){
   const t=rkType(job.type);
-  return {id:"rk-def-"+t,name:"総合アプリ（"+RK_TYPES[t].label+"）",stages:["before","after"],
+  return {id:"rk-def-"+t,name:"OKcore（"+RK_TYPES[t].label+"）",stages:["before","after"],
     slots:t==="doc"?[]:["作業箇所1","作業箇所2","作業箇所3"],items:(t==="std"||t==="doc")?RK_ITEMS.slice():[],
     board:{on:t!=="photo",link:true,pos:"bl",size:"m",rows:clone(BOARD_ROWS)},company:job.company||"株式会社オーアンドケー",slogan:"",address:"",tel:"",
     title:t==="doc"?"作業報告書":t==="std"?"作業完了報告書":"作業写真報告書",hideEmpty:true,rows:[],sales:""};
@@ -2607,7 +2607,7 @@ async function rkInit(){
       rep.cfg.mode="custom";rep.cfg.feat=rkFeat(job.type);
       if(rkType(job.type)==="photo")rep.cfg.board.on=false;
       D.reports.push(rep);
-      toast("総合アプリの作業「"+(job.title||job.site||"")+"」の報告を作りました");
+      toast("OKcoreの作業「"+(job.title||job.site||"")+"」の報告を作りました");
     }
     rep.link=Object.assign(rep.link||{},{col:job.col,id:job.id,key:job.key||"",t:job.t,api:job.api,kind:job.kind||"staff",type:rkType(job.type),
       title:job.title||"",site:job.site||"",date:job.date||"",back:job.back||"",exp:job.exp||0});
@@ -2625,7 +2625,7 @@ function rkRender(){
   if(add)add.hidden=!L||!featsOf(rep.cfg).photo;
   if(!L){card.hidden=true;return}
   card.hidden=false;const hm=document.getElementById("hdrMode");if(hm&&RK_TYPES[L.type]){hm.textContent=RK_TYPES[L.type].label;hm.hidden=false}card.innerHTML="";
-  const h=document.createElement("h2");h.textContent="総合アプリの作業";
+  const h=document.createElement("h2");h.textContent="OKcoreの作業";
   const tg=document.createElement("span");tg.className="rk-tag";tg.textContent=RK_TYPES[L.type]?RK_TYPES[L.type].label:"";h.appendChild(tg);
   const p=document.createElement("p");p.className="rk-job";p.textContent=[fmtDate(L.date),L.site,L.title].filter(Boolean).join("　");
   card.append(h,p);
@@ -2640,7 +2640,7 @@ function rkRender(){
   b.textContent=L.pending?"いま送る":sent.length?"もう一度送る（追加で送ります）":"完了報告として送る";
   b.onclick=()=>L.pending?rkFlush(true):rkSend(b);
   row.appendChild(b);
-  if(L.back){const a=document.createElement("a");a.className="btn";a.href=L.back;a.textContent="総合アプリに戻る";row.appendChild(a)}
+  if(L.back){const a=document.createElement("a");a.className="btn";a.href=L.back;a.textContent="OKcoreに戻る";row.appendChild(a)}
   card.appendChild(row);
 }
 async function rkPdf(){
@@ -2677,7 +2677,7 @@ async function rkFlush(manual){
         if(manual)toast(L.kind==="partner"?"送りました。担当者が確認します":"送りました。作業は「完了」になりました");
       }catch(e){
         if(e.net){if(manual)toast("送れませんでした。電波が戻ったら自動で送ります")}
-        else{L.err=e.message+(e.status===401||e.status===403?"（総合アプリからもう一度「報告書を作る」で開くと送れます）":"");persist();if(manual)toast(L.err)}
+        else{L.err=e.message+(e.status===401||e.status===403?"（OKcoreからもう一度「報告書を作る」で開くと送れます）":"");persist();if(manual)toast(L.err)}
       }
     }
   }finally{rkFlush.busy=false;rkRender()}

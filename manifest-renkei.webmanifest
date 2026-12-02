@@ -1,7 +1,7 @@
 {
-  "name": "O&K報告書（総合連動）",
+  "name": "O&K報告書（OKcore連動）",
   "short_name": "O&K連動",
-  "description": "総合アプリの作業から開き、写真・チェック・サインの報告書を作って完了報告として送ります",
+  "description": "OKcoreの作業から開き、写真・チェック・サインの報告書を作って完了報告として送ります",
   "lang": "ja",
   "start_url": "./renkei.html",
   "scope": "./",

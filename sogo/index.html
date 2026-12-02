@@ -3,13 +3,15 @@
 <meta name="color-scheme" content="light dark">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
-<title>真総合アプリ</title>
+<title>OKcore</title>
+<link rel="icon" href="favicon.ico?v=2" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png?v=2">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=1">
-<meta name="theme-color" content="#2b4aad">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2">
+<meta name="theme-color" content="#12305B">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="真総合">
+<meta name="apple-mobile-web-app-title" content="OKcore">
 <meta name="robots" content="noindex,nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -798,7 +800,7 @@ body.kiosk-on .app,body.kiosk-on #shell-tab{display:none}
 <script>
 "use strict";
 /* =========================================================
-   真総合アプリ（試作）— シェル
+   OKcore（旧 真総合アプリ・試作）— シェル
    「O&K 業務管理」（案件・見積・日程差配・定期契約）と
    「総合管理」（日常報告・予定・出退勤・シフト）を1つにまとめたもの。
    データは1つの共有DBに入り、担当者・顧客・現場・案件は両方で共通。
@@ -973,7 +975,7 @@ const SHELL=(()=>{
   function sbToast(m){ let t=document.querySelector('.sb-toast'); if(!t){ t=document.createElement('div'); t.className='sb-toast'; document.body.appendChild(t); } t.textContent=m; clearTimeout(sbToast.t); sbToast.t=setTimeout(()=>t.remove(),4000); }
 
   /* ---------- ログイン画面 ---------- */
-  function sbScreen(html){ let el=document.getElementById('sb-login'); if(!el){ el=document.createElement('div'); el.id='sb-login'; document.body.appendChild(el); } el.innerHTML=`<div class="sbl"><div class="sbl-brand">真総合<small>株式会社オーアンドケー</small></div>${html}</div>`; el.hidden=false; }
+  function sbScreen(html){ let el=document.getElementById('sb-login'); if(!el){ el=document.createElement('div'); el.id='sb-login'; document.body.appendChild(el); } el.innerHTML=`<div class="sbl"><div class="sbl-brand" style="align-items:center;text-align:center"><img src="icons/icon-192.png?v=2" alt="" width="64" height="64" style="display:block;margin:0 0 8px;border-radius:14px">OKcore<small>株式会社オーアンドケー</small></div>${html}</div>`; el.hidden=false; }
   function sbHide(){ const el=document.getElementById('sb-login'); if(el) el.hidden=true; }
   function sbLoginForm(msg){
     sbScreen(`<h1>ログイン</h1>${msg?`<p class="sbl-msg">${esc(msg)}</p>`:''}
@@ -1266,7 +1268,7 @@ const SHELL=(()=>{
     const b=badges(), me=S_API.meId();
     const btn=([m,r,l,d])=>`<button data-sgo="go" data-m="${m}" data-r="${r}" title="${esc(l)}" aria-label="${esc(l)}" ${isCur(m,r)?'aria-current="page"':''}>${icon(d)}<span>${esc(l)}</span>${b[m+':'+r]?`<span class="badge">${b[m+':'+r]}</span>`:''}</button>`;
     const opts=S_API.staff().map(s=>`<option value="${esc(s.id)}" ${s.id===me?'selected':''}>${esc(s.name)}${esc(s.tag)}</option>`).join('');
-    $('#shell-nav').innerHTML=`<div class="brand"><button class="nav-tg" data-sgo="navmini" aria-label="${navMini()?'メニューを広げる':'メニューを縮める'}" title="${navMini()?'メニューを広げる':'メニューを縮める'}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><span class="bt">真総合<small>試作版</small></span></div>
+    $('#shell-nav').innerHTML=`<div class="brand"><button class="nav-tg" data-sgo="navmini" aria-label="${navMini()?'メニューを広げる':'メニューを縮める'}" title="${navMini()?'メニューを広げる':'メニューを縮める'}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><span class="bt" style="display:flex;align-items:center;gap:7px;white-space:nowrap"><img src="icons/icon-32.png?v=2" alt="" width="24" height="24" style="border-radius:5px">OKcore</span></div>
       ${SB&&sbRole!=='admin'?`<div class="who"><span>ログイン中</span><b>${esc(S_API.staff().find(s=>s.id===me)?.name||'')}</b></div>`:`<label class="who"><span>${SB?'表示の確認（管理者のみ）':'利用者（試作用の切替）'}</span><select class="sinp" data-sgo-chg="me">${opts||'<option>（未登録）</option>'}</select></label>`}`+
       items().map(([gname,list])=>(gname?`<div class="grp">${esc(gname)}</div>`:'')+list.map(btn).join('')).join('')+
       `<div class="foot"><button class="sbl-link" data-inst>ホーム画面に追加・QRコード</button><br><button class="sbl-link" data-sgo="settab" data-k="view">表示の設定</button><br>${SB?`${esc(sbUser?.email||'')}<br><button class="sbl-link" data-sbl="logout">ログアウト</button>`:preview?'プレビュー（保存されません）':'共有データに保存中'}</div>`;
@@ -1632,7 +1634,7 @@ function renderNav(){
   const c=counts(); const items=navItems();
   const badge={reports:isSimple()?(usesReport(me())?c.repTodo:0):c.need,time:isSimple()?c.myFix:c.fix};
   const opts=staffList().map(s=>`<option value="${s.id}" ${s.id===meId()?'selected':''}>${esc(s.name)}${modeTag(s)}</option>`).join('');
-  $('#nav').innerHTML=`<div class="brand">総合管理<small>試作版</small></div>
+  $('#nav').innerHTML=`<div class="brand">OKcore<small>試作版</small></div>
     <label class="who"><span>利用者（試作用の切替）</span><select class="inp" data-chg="me">${opts}</select></label>`+
     items.map(([k,l,d])=>`<button class="nb" data-act="go" data-r="${k}" ${VS.route===k||(k==='shift'&&VS.route==='shiftset')?'aria-current="page"':''}>${icon(d)}<span>${l}</span>${badge[k]?`<span class="badge">${badge[k]}</span>`:''}</button>`).join('')+
     `<div class="foot">${MODE==='db'?'共有データに保存中':MODE==='memory'?'プレビュー（保存されません）':'読み込み中…'}<br>業務管理アプリとは別データの試作です</div>`;
@@ -1641,7 +1643,7 @@ function renderNav(){
     (rest.length?`<button data-act="moreNav" ${rest.some(n=>n[0]===VS.route)?'aria-current="page"':''}>${icon('M5 12h.01M12 12h.01M19 12h.01')}<span>その他</span>${rest.some(n=>badge[n[0]])?'<span class="badge tb">!</span>':''}</button>`:'');
 }
 function mtop(){ const opts=staffList().map(s=>`<option value="${s.id}" ${s.id===meId()?'selected':''}>${esc(s.name)}</option>`).join('');
-  return `<div class="mtop"><div class="brand">真総合</div><select class="inp auto" data-chg="me" aria-label="利用者">${opts}</select></div>`; }
+  return `<div class="mtop"><div class="brand" style="display:flex;flex-direction:row;align-items:center;gap:6px"><img src="icons/icon-32.png?v=2" alt="" width="22" height="22" style="border-radius:5px">OKcore</div><select class="inp auto" data-chg="me" aria-label="利用者">${opts}</select></div>`; }
 const VIEWS={};
 function render(){
   if(!navItems().some(n=>n[0]===VS.route)&&!(VS.route==='shiftset'&&!isSimple())&&!(VS.route==='settings'&&VS.setTab==='view')) VS.route='home';
@@ -3436,7 +3438,7 @@ function poContractMsg(p){
   const sup=get('staff',p.partnerId)||{}, st=SHELL.poState(p)||{}, kind=st.key==='stop'?'stop':p.change?.kind==='reack'?'reack':'issue';
   const ds=(p.schedule||[]).map(r=>`${jd(r.date)}${r.start?' '+r.start+(r.end?'〜'+r.end:''):''}　${r.title||r.siteName||''}`).join('\n');
   const ask=kind==='stop'?'中止の内容をご確認のうえ、「中止を確認しました」を押してください。':`内容をご確認のうえ、${p.due?jd(p.due)+'までに':''}「了承」をお願いします。`;
-  return `${sup.company||sup.name||''} ご担当者様\nいつもお世話になっております。\n${p.title}の作業依頼を${kind==='issue'?'お送りします':'更新しました'}。\n${ds}${p.change&&kind!=='issue'?`\n変更内容：${(p.change.labels||[]).join('・')}`:''}\n真総合アプリの「発注書」から${ask}`;
+  return `${sup.company||sup.name||''} ご担当者様\nいつもお世話になっております。\n${p.title}の作業依頼を${kind==='issue'?'お送りします':'更新しました'}。\n${ds}${p.change&&kind!=='issue'?`\n変更内容：${(p.change.labels||[]).join('・')}`:''}\nOKcoreの「発注書」から${ask}`;
 }
 function poContactBox(p){
   const sup=get('staff',p.partnerId)||{}, cs=(sup.contacts||[]).filter(c=>c.name||c.email);
@@ -5991,7 +5993,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #S .cc-legend{display:flex;gap:6px 10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}#S .cc-legend .cc-d{display:inline-block;width:24px;min-height:0;padding:2px 0;cursor:default}
 </style>`);
 
-/* 報告書アプリ（総合連動）：現場の簡易画面と協力会社の発注書から開く（中身は業務側の g_renkei） */
+/* 報告書アプリ（OKcore連動）：現場の簡易画面と協力会社の発注書から開く（中身は業務側の g_renkei） */
 { const f0=SHEETS.fvisit; SHEETS.fvisit=()=>{ const r=f0(); const v=SHELL.visitInfo(sheet.id); if(!r||!v||!r.body||!v.staffIds.includes(meId())||v.status==='中止') return r;
   const b=`<div class="callout" style="display:block;margin:0 0 8px"><button class="btn pri" data-act="fvRk" style="width:100%;font-size:16px;padding:12px">${v.attachments.some(a=>/報告/.test(a.name||''))?'報告書をもう一度作る・送る':'報告書を作る（写真・チェック）'}</button><div class="small muted" style="margin-top:4px">報告書アプリが開きます。送ると作業が「完了」になります。</div></div>`;
   r.body=r.body.replace('<div class="fld"><span>写真・報告書</span>',b+'<div class="fld"><span>写真・報告書</span>'); return r; }; }
@@ -8377,7 +8379,7 @@ function poMsg(o,p,kind){
   const range=ds.length?(ds.length===1?jd(ds[0]):`${jd(ds[0])}〜${jd(ds[ds.length-1])}`):'日程未定';
   const what=kind==='stop'?'中止となりました':kind==='reack'?'変更しました':kind==='notice'?'一部更新しました':'お送りしました';
   const ask=kind==='stop'?`お手数ですが、${jd(p?.due)}までに「中止を確認しました」を押してください。`:kind==='notice'?'了承済みの内容はそのままです。念のためご確認ください。':`内容をご確認のうえ、${jd(p?.due)}までに「了承」をお願いします。`;
-  return `${sup.company||sup.name||''} ご担当者様\nいつもお世話になっております。${s.companyName||''}です。\n発注書「${o.title||''}」（${o.no||''}）を${what}。\n作業日：${range}${p?.change&&kind!=='issue'?`\n変更内容：${(p.change.labels||[]).join('・')}`:''}\n真総合アプリの「発注書」から${ask}`;
+  return `${sup.company||sup.name||''} ご担当者様\nいつもお世話になっております。${s.companyName||''}です。\n発注書「${o.title||''}」（${o.no||''}）を${what}。\n作業日：${range}${p?.change&&kind!=='issue'?`\n変更内容：${(p.change.labels||[]).join('・')}`:''}\nOKcoreの「発注書」から${ask}`;
 }
 function poBlock(o,st){
   const p=get('porders',o.id), s=poState(p), sup=get('staff',o.supplierId);
@@ -8561,7 +8563,7 @@ function orderUnsent(o){
 }
 function orderStaffIds(o){ return [...new Set(orderRows(o).map(r=>r.staffId||o.supplierId).filter(Boolean))]; }
 function intMsg(o){ const j=get('jobs',o.jobId)||{}, ds=orderRows(o).map(r=>`${jd(r.date)}${timeRange(r.start,r.end)?' '+timeRange(r.start,r.end):''}`).join('、');
-  return `作業のお願いです。\n件名：${o.title||j.title||''}\n現場：${custName(j.customerId)}　${siteName(j.siteId)}\n日程：${ds||'未定'}${o.note?`\n注意：${o.note}`:''}\n真総合アプリの「ホーム」と「自分の予定」で確認してください。`; }
+  return `作業のお願いです。\n件名：${o.title||j.title||''}\n現場：${custName(j.customerId)}　${siteName(j.siteId)}\n日程：${ds||'未定'}${o.note?`\n注意：${o.note}`:''}\nOKcoreの「ホーム」と「自分の予定」で確認してください。`; }
 function intSendBlock(o){
   if(o.status!=='発行済') return '';
   const s=o.sent;
@@ -9702,7 +9704,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 </style>`);
 
 /* =========================================================
-   報告書アプリ（O&K報告書・総合連動）との連動
+   報告書アプリ（O&K報告書・OKcore連動）との連動
    ・作業予定／現場の簡易画面／協力会社の発注書から「報告書を作る」→ 連動版が開く
    ・報告書の形（標準・簡易・写真のみ・報告書のみ）とテンプレートは
      定期契約 → 現場 → 顧客 → 会社の標準 の順に決まる（サーバー側でも同じ順で決める）
@@ -12020,7 +12022,7 @@ window.qrcode=module.exports;})();
   const qrUrl=()=>appUrl()+'?add=1';
   function qrSvg(text,px){ try{ const q=window.qrcode(0,'M'); q.addData(text); q.make(); const n=q.getModuleCount(), m=4, s=n+m*2; let p='';
       for(let r=0;r<n;r++) for(let c=0;c<n;c++) if(q.isDark(r,c)) p+=`M${c+m} ${r+m}h1v1h-1z`;
-      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${s} ${s}" width="${px}" height="${px}" shape-rendering="crispEdges" role="img" aria-label="真総合アプリのQRコード"><rect width="${s}" height="${s}" fill="#fff"/><path d="${p}" fill="#000"/></svg>`; }
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${s} ${s}" width="${px}" height="${px}" shape-rendering="crispEdges" role="img" aria-label="OKcoreのQRコード"><rect width="${s}" height="${s}" fill="#fff"/><path d="${p}" fill="#000"/></svg>`; }
     catch(e){ return '<p>QRコードを作れませんでした</p>'; } }
   const SHARE=`<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="vertical-align:-4px"><path d="M12 3v12M8 7l4-4 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 11H5v10h14V11h-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   const ADDBOX=`<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="vertical-align:-4px"><rect x="4" y="4" width="16" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
@@ -12028,9 +12030,9 @@ window.qrcode=module.exports;})();
   function stepsHtml(){
     if(isStd()) return `<p class="inst-ok">このアプリは、すでにホーム画面から開いています。</p>`;
     if(inApp) return `<p class="inst-warn">LINEなどのアプリの中の画面では追加できません。</p><ol><li>右上（または右下）のメニューから「ブラウザで開く」を押す${iOS?'（iPhoneはSafariで開く）':''}</li><li>開いた画面で、もう一度この案内を出す</li></ol>`;
-    if(deferred) return `<button class="inst-big" data-inst-go>ホーム画面に追加する</button><p class="inst-sub">押すと確認が出るので「インストール」（または「追加」）を押してください。ホーム画面に「真総合」のアイコンができます。</p>`;
-    if(iOS) return `<ol><li>${iosOther?'アドレスバーの右の':'画面の下（iPadは上）の'}共有ボタン ${SHARE} を押す</li><li>下にずらして「ホーム画面に追加」${ADDBOX} を押す</li><li>右上の「追加」を押す</li></ol><p class="inst-sub">ホーム画面に「真総合」のアイコンができます。${iosOther?'うまくいかないときはSafariで開いてください。':''}</p>`;
-    if(android) return `<ol><li>右上のメニュー ${DOTS} を押す</li><li>「ホーム画面に追加」か「アプリをインストール」を押す</li><li>「インストール」（または「追加」）を押す</li></ol><p class="inst-sub">Chromeで開いてください。ホーム画面に「真総合」のアイコンができます。</p>`;
+    if(deferred) return `<button class="inst-big" data-inst-go>ホーム画面に追加する</button><p class="inst-sub">押すと確認が出るので「インストール」（または「追加」）を押してください。ホーム画面に「OKcore」のアイコンができます。</p>`;
+    if(iOS) return `<ol><li>${iosOther?'アドレスバーの右の':'画面の下（iPadは上）の'}共有ボタン ${SHARE} を押す</li><li>下にずらして「ホーム画面に追加」${ADDBOX} を押す</li><li>右上の「追加」を押す</li></ol><p class="inst-sub">ホーム画面に「OKcore」のアイコンができます。${iosOther?'うまくいかないときはSafariで開いてください。':''}</p>`;
+    if(android) return `<ol><li>右上のメニュー ${DOTS} を押す</li><li>「ホーム画面に追加」か「アプリをインストール」を押す</li><li>「インストール」（または「追加」）を押す</li></ol><p class="inst-sub">Chromeで開いてください。ホーム画面に「OKcore」のアイコンができます。</p>`;
     return `<ol><li>Chrome・Edgeのアドレスバーの右にある「インストール」アイコンを押す（見当たらないときはメニュー ${DOTS} →「キャスト、保存、共有」→「ページをアプリとしてインストール」）</li><li>「インストール」を押す</li></ol><p class="inst-sub">デスクトップとスタートメニューから開けるようになります。</p>`;
   }
   function html(){ const showQr=!mobile||isStd();
@@ -12043,8 +12045,8 @@ window.qrcode=module.exports;})();
   function open(){ let el=document.getElementById('inst-ov'); if(!el){ el=document.createElement('div'); el.id='inst-ov'; document.body.appendChild(el); } el.innerHTML=html(); el.hidden=false; }
   function close(){ const el=document.getElementById('inst-ov'); if(el){ el.hidden=true; el.innerHTML=''; } }
   function print(){ const w=window.open('','_blank'); if(!w) return alert('ポップアップを許可してください');
-    w.document.write(`<!doctype html><html lang="ja"><head><meta charset="utf-8"><title>真総合アプリ QRコード</title><style>@page{size:A4;margin:16mm}body{font-family:'Hiragino Sans','Yu Gothic','Noto Sans JP',sans-serif;color:#111;text-align:center}h1{font-size:30px;margin:10px 0 4px}.lead{font-size:16px;margin:0 0 18px}.qr svg{width:90mm;height:90mm}.cols{display:flex;gap:10mm;text-align:left;margin-top:14px}.cols div{flex:1;border:1px solid #999;border-radius:8px;padding:10px 14px}h2{font-size:16px;margin:0 0 6px}ol{margin:0;padding-left:20px;font-size:14px;line-height:1.8}.url{font-size:12px;color:#444;margin-top:14px;word-break:break-all}</style></head><body>
-      <h1>真総合アプリ</h1><p class="lead">スマホのカメラで読み取って、ホーム画面に追加してください</p><div class="qr">${qrSvg(qrUrl(),340)}</div>
+    w.document.write(`<!doctype html><html lang="ja"><head><meta charset="utf-8"><title>OKcore QRコード</title><style>@page{size:A4;margin:16mm}body{font-family:'Hiragino Sans','Yu Gothic','Noto Sans JP',sans-serif;color:#111;text-align:center}h1{font-size:30px;margin:10px 0 4px}.lead{font-size:16px;margin:0 0 18px}.qr svg{width:90mm;height:90mm}.cols{display:flex;gap:10mm;text-align:left;margin-top:14px}.cols div{flex:1;border:1px solid #999;border-radius:8px;padding:10px 14px}h2{font-size:16px;margin:0 0 6px}ol{margin:0;padding-left:20px;font-size:14px;line-height:1.8}.url{font-size:12px;color:#444;margin-top:14px;word-break:break-all}</style></head><body>
+      <h1>OKcore</h1><p class="lead">スマホのカメラで読み取って、ホーム画面に追加してください</p><div class="qr">${qrSvg(qrUrl(),340)}</div>
       <div class="cols"><div><h2>iPhone</h2><ol><li>読み取ってSafariで開く</li><li>共有ボタン（□に↑）を押す</li><li>「ホーム画面に追加」→「追加」</li></ol></div><div><h2>Android</h2><ol><li>読み取ってChromeで開く</li><li>出てきた案内の「ホーム画面に追加する」を押す</li><li>「インストール」を押す</li></ol></div></div>
       <p class="url">${esc(appUrl())}</p><script>onload=()=>setTimeout(()=>print(),300)<\/script></body></html>`); w.document.close(); }
   function banner(){ if(!mobile||isStd()||ls.get('inst_hide')||ls.get('inst_done')) return '';
