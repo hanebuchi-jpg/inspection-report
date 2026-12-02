@@ -12180,9 +12180,13 @@ window.qrcode=module.exports;})();
       const ev=(S().list('events')||[]).filter(e=>e.date===t&&(e.staffIds||[]).includes(me)).map(e=>({start:e.start||'',end:e.end||'',title:e.title||''}));
       const vs=(G().list('visits')||[]).filter(v=>v.date===t&&(v.staffIds||[]).includes(me)).map(v=>{ const i=G().visitInfo(v.id)||{}; return {title:i.title,site:i.site,start:i.start,status:i.status}; });
       return {today:t,name:st.name||'',clockIn:pu.in||'',clockOut:pu.out||'',events:ev,visits:vs,todo:screens().filter(s=>s.todo).map(s=>s.label+' '+s.todo)}; },
-    search_reports:a=>{ const lim=Math.min(200,Math.max(1,+a.limit||50));
+    search_reports:a=>{ const lim=Math.min(80,Math.max(1,+a.limit||40));
       const rs=(S().list('reports')||[]).filter(r=>r.date>=a.from&&r.date<=a.to&&has(name(r.staffId),a.staff)&&(!a.text||has([r.title,r.body,tagNames(r).join(' ')].join(' '),a.text))).sort((x,y)=>(x.date+(x.time||'')).localeCompare(y.date+(y.time||'')));
-      return {count:rs.length,shown:Math.min(lim,rs.length),reports:rs.slice(-lim).map(r=>({date:r.date,time:r.time||'',staff:name(r.staffId),kind:r.kind||'',title:r.title||'',tags:tagNames(r),body:String(r.body||'').slice(0,700)}))}; },
+      const byStaff={}, byDay={}; rs.forEach(r=>{ const n=name(r.staffId)||'不明'; byStaff[n]=(byStaff[n]||0)+1; byDay[r.date]=(byDay[r.date]||0)+1; });
+      const top=Object.entries(byStaff).sort((x,y)=>y[1]-x[1]).map(([n,c])=>({staff:n,count:c}));
+      const cut=rs.length>lim?Math.max(120,Math.floor(24000/lim)):400;
+      return {count:rs.length,byStaff:top,byDay,shown:Math.min(lim,rs.length),note:rs.length>lim?`件数が多いので新しい${lim}件だけ本文を載せています（件数と担当者別の数は全件）。話題を詳しく見るときは担当者や言葉で絞る`:'',
+        reports:rs.slice(-lim).map(r=>({date:r.date,staff:name(r.staffId),title:r.title||'',tags:tagNames(r).slice(0,4),body:String(r.body||'').replace(/\s+/g,' ').slice(0,cut)}))}; },
     list_visits:a=>{ const vs=(G().list('visits')||[]).filter(v=>v.date&&v.date>=a.from&&v.date<=a.to).map(v=>G().visitInfo(v.id)).filter(Boolean)
         .filter(i=>(!a.staff||i.staff.some(n=>has(n,a.staff)))&&(!a.site||has(i.site+' '+i.cust+' '+i.title,a.site))&&(!a.status||i.status===a.status)).sort((x,y)=>(x.date+x.start).localeCompare(y.date+y.start));
       return {count:vs.length,visits:vs.slice(0,150).map(i=>({date:i.date,start:i.start,end:i.end,title:i.title,site:i.site,customer:i.cust,staff:i.staff,status:i.status,started:i.preText||''}))}; },
@@ -12207,7 +12211,7 @@ window.qrcode=module.exports;})();
     const wait=add('t','考えています…');
     try{
       for(let round=0;round<8;round++){
-        const r=await api({messages:msgs,ctx:{screen:curScreen()}});
+        const r=await Promise.race([api({messages:msgs,ctx:{screen:curScreen()}}),new Promise((_,ng)=>setTimeout(()=>ng(new Error('時間がかかりすぎたので止めました。期間や対象を絞ってもう一度聞いてください')),130000))]);
         msgs.push({role:'assistant',content:r.content});
         const txt=(r.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('\n').trim();
         if(txt) add('a',md(txt));
@@ -12217,7 +12221,7 @@ window.qrcode=module.exports;})();
           wait.textContent=(LABEL[c.name]||c.name)+'…';
           let out; try{ out=TOOLS[c.name]?await TOOLS[c.name](c.input||{}):{error:'その道具はありません'}; }catch(e){ out={error:String(e&&e.message||e)}; }
           add('t',esc(LABEL[c.name]||c.name)+(out&&out.count!=null?`（${out.count}件）`:''));
-          res.push({type:'tool_result',tool_use_id:c.id,content:JSON.stringify(out).slice(0,60000)});
+          res.push({type:'tool_result',tool_use_id:c.id,content:JSON.stringify(out).slice(0,30000)});
         }
         msgs.push({role:'user',content:res});
       }
