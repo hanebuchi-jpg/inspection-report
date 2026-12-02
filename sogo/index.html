@@ -12110,7 +12110,7 @@ window.qrcode=module.exports;})();
   const p2=n=>String(n).padStart(2,'0');
   const today=()=>{ const d=new Date(); return `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`; };
   const S=()=>window.S_API, G=()=>window.G_API;
-  const api=b=>window.__AI_MOCK?window.__AI_MOCK(b):(window.SHELL&&SHELL.aiApi?SHELL.aiApi(b):Promise.reject(new Error('この画面では使えません')));
+  const api=b=>window.__AI_MOCK?window.__AI_MOCK(b):(typeof SHELL!=='undefined'&&SHELL.aiApi?SHELL.aiApi(b):Promise.reject(new Error('この画面では使えません')));
   const name=id=>{ const s=S()&&S().get('staff',id); return s?s.name:''; };
   const lc=s=>String(s||'').toLowerCase();
   const has=(hay,q)=>!q||lc(hay).includes(lc(q).trim());
