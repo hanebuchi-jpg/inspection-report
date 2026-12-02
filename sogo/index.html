@@ -12219,6 +12219,15 @@ window.qrcode=module.exports;})();
   const p2=n=>String(n).padStart(2,'0');
   const today=()=>{ const d=new Date(); return `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`; };
   const S=()=>window.S_API, G=()=>window.G_API;
+  /* 英語のエラーを日本語の説明にする */
+  function aiErr(m){ m=String(m||''); if(!m) return 'うまくいきませんでした。もう一度送ってください';
+    if(/[ぁ-んァ-ン一-龥]/.test(m)) return m;
+    if(/fetch|network|load failed|timed? ?out/i.test(m)) return '通信が切れてAIに届きませんでした。電波のよい所でもう一度送ってください';
+    if(/too long|too many tokens|context/i.test(m)) return '会話が長くなりすぎました。「新しい会話」で始め直してください';
+    if(/overload|rate limit|529|429/i.test(m)) return 'AIが混み合っています。少し待ってからもう一度送ってください';
+    if(/signature|thinking|block/i.test(m)) return 'AIとのやり取りがうまくつながりませんでした。「新しい会話」で始め直してください';
+    if(/non-2xx|status code|5\d\d/i.test(m)) return 'AIの中継サーバーでエラーが起きました。少し待ってもう一度送ってください';
+    return 'うまくいきませんでした。「新しい会話」で始め直してください（詳細：'+m.slice(0,120)+'）'; }
   const api=b=>window.__AI_MOCK?window.__AI_MOCK(b):(typeof SHELL!=='undefined'&&SHELL.aiApi?SHELL.aiApi(b):Promise.reject(new Error('この画面では使えません')));
   const name=id=>{ const s=S()&&S().get('staff',id); return s?s.name:''; };
   const lc=s=>String(s||'').toLowerCase();
@@ -12305,11 +12314,11 @@ window.qrcode=module.exports;})();
     text=String(text||'').trim(); if(!text||busy) return;
     if(msgs.length>40){ let i=msgs.length-30; while(i<msgs.length&&!(msgs[i].role==='user'&&typeof msgs[i].content==='string')) i++; msgs=msgs.slice(i); }
     busy=true; el.querySelector('.ai-in').value=''; sync(); add('u',esc(text)); const start=msgs.length;
-    const last=msgs[msgs.length-1]; if(last&&last.role==='user'&&Array.isArray(last.content)) last.content=[...last.content,{type:'text',text}]; else msgs.push({role:'user',content:text});
+    const last=msgs[msgs.length-1]; if(last&&last.role==='user'&&Array.isArray(last.content)) last.content=[...last.content,{type:'text',text}]; else msgs.push({role:'user',content:[{type:'text',text},{type:'text',text:'（いま開いている画面：'+curScreen()+'）'}]});
     const wait=add('t','考えています…');
     try{
       for(let round=0;round<8;round++){
-        const r=await Promise.race([api({messages:msgs,ctx:{screen:curScreen()}}),new Promise((_,ng)=>setTimeout(()=>ng(new Error('時間がかかりすぎたので止めました。期間や対象を絞ってもう一度聞いてください')),130000))]);
+        const r=await Promise.race([api({messages:msgs}),new Promise((_,ng)=>setTimeout(()=>ng(new Error('時間がかかりすぎたので止めました。期間や対象を絞ってもう一度聞いてください')),130000))]);
         msgs.push({role:'assistant',content:r.content});
         const txt=(r.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('\n').trim();
         if(txt) add('a',md(txt));
@@ -12323,7 +12332,7 @@ window.qrcode=module.exports;})();
         }
         msgs.push({role:'user',content:res});
       }
-    }catch(e){ add('e',esc(e&&e.message||'うまくいきませんでした')); msgs=msgs.slice(0,start); }
+    }catch(e){ add('e',esc(aiErr(e&&e.message))); msgs=msgs.slice(0,start); }
     finally{ wait.remove(); busy=false; sync(); el.querySelector('.ai-in').focus(); }
   }
   function curScreen(){ const a=document.querySelector('#shell-nav [data-sgo="go"][aria-current="page"],#shell-nav [data-sgo="go"].on,#shell-nav [data-sgo="go"].active'); const h=[...document.querySelectorAll('#S h1,#G h1')].find(x=>x.getClientRects().length); return (a?a.textContent.trim():'')||(h?h.textContent.trim():''); }
