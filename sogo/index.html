@@ -80,6 +80,10 @@ body.nav-mini .snav .badge{position:absolute;top:2px;right:0;font-size:9.5px;min
 @media (max-width:900px){body.nav-mini .app{grid-template-columns:minmax(0,1fr)}}
 /* シェル独自 */
 html,body{margin:0;padding:0}
+/* スマホで左右に動き回らないように：横へのはみ出しを切る・入力時の自動ズームを止める（iPhoneは16px未満の入力欄で拡大する） */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html,body{overflow-x:clip;overscroll-behavior-x:none}
+@media (pointer:coarse){ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{font-size:16px!important} }
 .mod{min-width:0}
 .snav{overflow-y:auto;gap:2px}
 .snav .grp{font-size:11px;color:var(--muted);padding:12px 10px 3px;letter-spacing:.04em}
