@@ -12256,21 +12256,80 @@ window.qrcode=module.exports;})();
     return out;
   }
   function go(route){ const b=document.querySelector(`#shell-nav [data-sgo="go"][data-r="${CSS.escape(route)}"]`); if(!b) return false; b.click(); return true; }
-  function hl(text){
-    if(!text) return false;
-    const roots=[...document.querySelectorAll('#S,#G,#shell-nav,#shell-more')].filter(r=>!r.hidden);
-    const cand=[]; roots.forEach(r=>r.querySelectorAll('button,a,[role="tab"],h1,h2,h3,label,summary,.btn').forEach(e=>{ if(e.closest('#ai-panel')) return; const t=(e.textContent||'').replace(/\s+/g,''); if(t&&t.includes(String(text).replace(/\s+/g,''))&&e.getClientRects().length) cand.push(e); }));
-    const e=cand.sort((a,b)=>(a.textContent||'').length-(b.textContent||'').length)[0]; if(!e) return false;
-    e.scrollIntoView({block:'center',behavior:'smooth'}); e.classList.add('ai-hl'); setTimeout(()=>e.classList.remove('ai-hl'),6000); return true;
+  /* ---- 画面の案内（押す場所を順に光らせる） ---- */
+  const norm=s=>String(s||'').replace(/[\s「」『』"“”]/g,'');
+  function findTarget(text){
+    const q=norm(text); if(!q) return null;
+    const roots=[...document.querySelectorAll('#S,#G,#shell-nav,#shell-tab,#shell-more,#overlay,.sheet,.fitpop,.sg-box')].filter(r=>!r.hidden&&r.getClientRects().length);
+    const cand=[], seen=new Set();
+    const ok=e=>!seen.has(e)&&!e.closest('#ai-panel,#ai-guide,#ai-spot')&&e.getClientRects().length&&(seen.add(e),true);
+    roots.forEach(r=>{
+      r.querySelectorAll('button,a,[role="tab"],[data-act],summary,.btn,.tab,label,h1,h2,h3,legend').forEach(e=>{ if(!ok(e)) return; const t=norm(e.textContent); if(t&&(t===q||t.includes(q))) cand.push({e,t,sc:(t===q?0:1)*1000+t.length+(e.matches('button,a,[role="tab"],summary,.btn,.tab,[data-act]')?0:300)}); });
+      r.querySelectorAll('input,select,textarea').forEach(e=>{ if(!ok(e)) return; const t=norm((e.placeholder||'')+(e.getAttribute('aria-label')||'')); if(t&&t.includes(q)) cand.push({e,t,sc:500+t.length}); });
+    });
+    cand.sort((a,b)=>a.sc-b.sc); let e=cand[0]&&cand[0].e; if(!e) return null;
+    if(e.matches('label,legend')){ const f=e.closest('.fld')||e; e=f; }
+    return e;
   }
-
+  let GD=null, spot=null, bar=null;
+  function guideUi(){
+    if(!spot){ spot=document.createElement('div'); spot.id='ai-spot'; spot.innerHTML='<span class="ai-spot-l">ここを押す</span>'; spot.hidden=true; document.body.appendChild(spot); }
+    if(!bar){ bar=document.createElement('div'); bar.id='ai-guide'; bar.setAttribute('role','status'); bar.hidden=true;
+      bar.innerHTML=`<div class="ai-g-main"><span class="ai-g-n"></span><span class="ai-g-t"></span><span class="ai-g-w"></span></div>
+        <div class="ai-g-b"><button type="button" class="ai-g-prev" aria-label="前の手順">◀</button><button type="button" class="ai-g-next">次へ ▶</button><button type="button" class="ai-g-chat">チャット</button><button type="button" class="ai-g-x" aria-label="案内を終える">×</button></div>`;
+      document.body.appendChild(bar);
+      bar.querySelector('.ai-g-prev').onclick=()=>guideGo(-1);
+      bar.querySelector('.ai-g-next').onclick=()=>guideGo(1);
+      bar.querySelector('.ai-g-chat').onclick=()=>{ guideStop(); panel(true); };
+      bar.querySelector('.ai-g-x').onclick=()=>guideStop(); }
+  }
+  function guideStart(steps){
+    steps=(steps||[]).map(s=>typeof s==='string'?{text:s}:s).filter(s=>s&&(s.text||s.target)).slice(0,10).map(s=>({text:String(s.text||('「'+s.target+'」を押す')).slice(0,120),target:s.target?String(s.target).slice(0,40):''}));
+    if(!steps.length) return false;
+    guideStop(true); guideUi();
+    GD={steps,i:0,el:null,since:Date.now(),done:false};
+    if(el&&!el.hidden){ GD.wasOpen=true; panel(false); }
+    bar.hidden=false; document.documentElement.classList.add('ai-guiding');
+    GD.timer=setInterval(guideTick,200); guideRender(); return true;
+  }
+  function guideStop(keep){ if(!GD) return; clearInterval(GD.timer); GD=null; if(spot) spot.hidden=true; if(bar) bar.hidden=true; document.documentElement.classList.remove('ai-guiding'); }
+  function guideGo(d){ if(!GD) return; if(GD.done&&d>0){ guideStop(); return; }
+    const n=GD.i+d; if(n<0) return; if(n>=GD.steps.length){ GD.done=true; GD.el=null; spot.hidden=true; guideRender(); return; }
+    GD.i=n; GD.el=null; GD.since=Date.now(); GD.done=false; guideRender(); }
+  function guideRender(){ if(!GD) return; const s=GD.steps[GD.i];
+    bar.querySelector('.ai-g-n').textContent=GD.done?'✓':`手順 ${GD.i+1}/${GD.steps.length}`;
+    bar.querySelector('.ai-g-t').textContent=GD.done?'案内はここまでです':s.text;
+    bar.querySelector('.ai-g-prev').disabled=GD.i===0&&!GD.done;
+    bar.querySelector('.ai-g-next').textContent=GD.done?'閉じる':(GD.i===GD.steps.length-1?'終わり ✓':'次へ ▶');
+    guideTick(); }
+  function guideTick(){ if(!GD) return; const s=GD.steps[GD.i], w=bar.querySelector('.ai-g-w');
+    if(GD.done||!s.target){ spot.hidden=true; w.textContent=''; return; }
+    let e=GD.el; if(!e||!e.isConnected||!e.getClientRects().length){ e=findTarget(s.target); if(e){ GD.el=e; GD.since=Date.now(); const r=e.getBoundingClientRect(); if(r.top<60||r.bottom>innerHeight-130||r.left<0||r.right>innerWidth) e.scrollIntoView({block:'center',inline:'center',behavior:'smooth'}); } }
+    if(!e){ spot.hidden=true; w.textContent=Date.now()-GD.since>2500?'（この画面に見当たりません。前の手順が済んでいるか確かめてください。済んでいれば「次へ」）':''; return; }
+    w.textContent=''; const r=e.getBoundingClientRect(), pad=4;
+    spot.hidden=false; spot.style.left=(r.left-pad)+'px'; spot.style.top=(r.top-pad)+'px'; spot.style.width=(r.width+pad*2)+'px'; spot.style.height=(r.height+pad*2)+'px';
+    const lab=spot.querySelector('.ai-spot-l'); lab.textContent=e.matches('input,select,textarea,.fld')?'ここに入れる':'ここを押す'; spot.classList.toggle('below',r.top<44);
+  }
+  const onAct=ev=>{ if(!GD||GD.done||!GD.el) return; const t=ev.target; if(!(t instanceof Element)||t.closest('#ai-guide')) return;
+    if(GD.el.contains(t)||t.contains(GD.el)){ if(ev.type==='click'&&GD.el.matches('input,textarea,.fld')) return; setTimeout(()=>guideGo(1),ev.type==='change'?150:450); } };
+  document.addEventListener('click',onAct,true); document.addEventListener('change',onAct,true);
+  document.addEventListener('keydown',e=>{ if(GD&&e.key==='Escape') guideStop(); });
+  const waitTarget=async(t,ms)=>{ for(let k=0;k<ms/200;k++){ const e=findTarget(t); if(e) return e; await new Promise(r=>setTimeout(r,200)); } return null; };
   /* ---- 道具 ---- */
   const TAGCOL={customer:'customers',cust:'customers',site:'sites',staff:'staff',partner:'staff',job:'jobs'};
   const tagNames=r=>(r.tags||[]).map(t=>t.label||t.name||(S().get(TAGCOL[t.k]||'',t.id)||{}).name||'').filter(Boolean);
   const TOOLS={
     help_search:a=>({results:helpSearch(a.q)}),
     list_screens:()=>({screens:screens()}),
-    open_screen:async a=>{ const ok=go(a.route); if(!ok) return {ok:false,error:'その画面は開けません（list_screens で確かめる）'}; await new Promise(r=>setTimeout(r,500)); const h=a.highlight?hl(a.highlight):null; if(window.matchMedia('(max-width:760px)').matches) panel(false,true); return {ok:true,highlighted:h}; },
+    open_screen:async a=>{ const ok=go(a.route); if(!ok) return {ok:false,error:'その画面は開けません（list_screens で確かめる）'}; await new Promise(r=>setTimeout(r,500));
+      if(!a.highlight) return {ok:true};
+      const e=await waitTarget(a.highlight,2500); guideStart([{text:'「'+a.highlight+'」を押す',target:a.highlight}]);
+      return e?{ok:true,highlighted:true}:{ok:true,highlighted:false,note:'その文字のボタン・見出しが画面に見つからず、光らせられませんでした。光らせたとは言わないこと。'}; },
+    guide_steps:async a=>{ if(a.route){ const ok=go(a.route); if(!ok) return {ok:false,error:'その画面は開けません（list_screens で確かめる）'}; await new Promise(r=>setTimeout(r,500)); }
+      const steps=(a.steps||[]).filter(x=>x&&(x.text||x.target)); if(!steps.length) return {ok:false,error:'steps が空です'};
+      const first=steps.find(x=>x.target); const e=first?await waitTarget(first.target,2500):null;
+      guideStart(steps); lastGuide=steps;
+      return {ok:true,started:true,steps:steps.length,firstFound:!!e,note:first&&!e?'最初の場所が画面に見つかりませんでした。案内の帯は出していますが、光らせられていません。そのことを正直に伝える。':'画面の下の帯で一歩ずつ案内しています。押すと次の場所が光ります。'}; },
     get_today:()=>{ const me=S().meId(), st=S().get('staff',me)||{}, t=today();
       const pu=(S().list('punches')||[]).find(p=>p.staffId===me&&p.date===t)||{};
       const ev=(S().list('events')||[]).filter(e=>e.date===t&&(e.staffIds||[]).includes(me)).map(e=>({start:e.start||'',end:e.end||'',title:e.title||''}));
@@ -12294,10 +12353,10 @@ window.qrcode=module.exports;})();
       if(window.matchMedia('(max-width:760px)').matches) panel(false,true);
       return {ok:true,note:'入力画面に下書きを入れました。まだ保存していません。'}; },
   };
-  const LABEL={help_search:'使い方を確認',list_screens:'画面を確認',open_screen:'画面を開く',get_today:'今日の状況を確認',search_reports:'日報を検索',list_visits:'作業予定を検索',find_master:'顧客・現場を検索',sales_summary:'売上を集計',draft_daily_report:'日報の下書きを入力'};
+  const LABEL={guide_steps:'画面で案内',help_search:'使い方を確認',list_screens:'画面を確認',open_screen:'画面を開く',get_today:'今日の状況を確認',search_reports:'日報を検索',list_visits:'作業予定を検索',find_master:'顧客・現場を検索',sales_summary:'売上を集計',draft_daily_report:'日報の下書きを入力'};
 
   /* ---- 会話 ---- */
-  let msgs=[], busy=false, st=null, el=null;
+  let msgs=[], busy=false, st=null, el=null, lastGuide=null;
   function md(t){
     const inl=x=>esc(x).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`([^`]+)`/g,'<code>$1</code>');
     const out=[]; const L=String(t||'').split('\n');
@@ -12309,7 +12368,7 @@ window.qrcode=module.exports;})();
     }
     return out.join('<br>').replace(/<br>(<div class="ai-tw">)/g,'$1').replace(/(<\/div>)<br>/g,'$1');
   }
-  function add(kind,html){ const box=el.querySelector('.ai-log'); const d=document.createElement('div'); d.className='ai-m '+kind; d.innerHTML=html; box.appendChild(d); box.scrollTop=box.scrollHeight; return d; }
+  function add(kind,html){ if(el.hidden&&(kind==='a'||kind==='e')) unread(true); const box=el.querySelector('.ai-log'); const d=document.createElement('div'); d.className='ai-m '+kind; d.innerHTML=html; box.appendChild(d); box.scrollTop=box.scrollHeight; return d; }
   async function send(text){
     text=String(text||'').trim(); if(!text||busy) return;
     if(msgs.length>40){ let i=msgs.length-30; while(i<msgs.length&&!(msgs[i].role==='user'&&typeof msgs[i].content==='string')) i++; msgs=msgs.slice(i); }
@@ -12328,6 +12387,7 @@ window.qrcode=module.exports;})();
           wait.textContent=(LABEL[c.name]||c.name)+'…';
           let out; try{ out=TOOLS[c.name]?await TOOLS[c.name](c.input||{}):{error:'その道具はありません'}; }catch(e){ out={error:String(e&&e.message||e)}; }
           add('t',esc(LABEL[c.name]||c.name)+(out&&out.count!=null?`（${out.count}件）`:''));
+          if(c.name==='guide_steps'&&out&&out.ok){ const b=add('t','<button type="button" class="ai-replay">▶ 画面でもう一度案内する</button>'); const sv=(c.input||{}).steps; b.querySelector('button').onclick=()=>guideStart(sv); }
           res.push({type:'tool_result',tool_use_id:c.id,content:JSON.stringify(out).slice(0,30000)});
         }
         msgs.push({role:'user',content:res});
@@ -12340,7 +12400,7 @@ window.qrcode=module.exports;})();
   const CHIPS=['この画面の使い方を教えて','今日の自分の予定は？','先週の日報を要約して','Plaudの要約を貼るので日報にして','協力会社の支払の締め方は？'];
   function build(){
     el=document.createElement('div'); el.id='ai-panel'; el.hidden=true; el.setAttribute('role','dialog'); el.setAttribute('aria-label','AIに聞く');
-    el.innerHTML=`<div class="ai-grip" title="ドラッグで幅を変える" aria-hidden="true"></div><div class="ai-head"><b>AIに聞く</b><span class="ai-use"></span><button class="ai-big" type="button" aria-label="大きくする" title="大きくする・元に戻す">⤢</button><button class="ai-new" type="button">新しい会話</button><button class="ai-x" type="button" aria-label="閉じる">×</button></div>
+    el.innerHTML=`<div class="ai-grip" title="ドラッグで幅を変える" aria-hidden="true"></div><div class="ai-hgrip" title="上下に動かして高さを変える" aria-hidden="true"><i></i></div><div class="ai-head"><b>AIに聞く</b><span class="ai-use"></span><button class="ai-min" type="button" title="畳んで画面を見る">画面を見る</button><button class="ai-dockb" type="button" title="画面の横に並べる／画面に重ねる" aria-label="並べ方を切り替える">⇥</button><button class="ai-big" type="button" aria-label="大きくする" title="大きくする・元に戻す">⤢</button><button class="ai-new" type="button">新しい会話</button><button class="ai-x" type="button" aria-label="閉じる">×</button></div>
       <div class="ai-log"><div class="ai-m a">使い方の質問、日報の検索・要約、Plaudの要約からの日報の下書きなどができます。<br><span class="ai-note">AIは保存・送信・承認はしません。下書きは内容を確かめてから保存してください。答えが間違っていることもあります。</span></div>
         <div class="ai-chips">${CHIPS.map(c=>`<button type="button" class="ai-chip">${esc(c)}</button>`).join('')}</div></div>
       <form class="ai-form"><textarea class="ai-in" rows="2" placeholder="質問や頼みたいことを入力（Shift+Enterで改行）"></textarea><button class="ai-send" type="submit">送る</button></form>`;
@@ -12348,11 +12408,19 @@ window.qrcode=module.exports;})();
     el.querySelector('.ai-form').onsubmit=e=>{ e.preventDefault(); send(el.querySelector('.ai-in').value); };
     el.querySelector('.ai-in').addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){ e.preventDefault(); send(e.target.value); } });
     el.querySelector('.ai-x').onclick=()=>panel(false);
+    el.querySelector('.ai-min').onclick=()=>panel(false,true);
+    const dockLabel=()=>{ const b=el.querySelector('.ai-dockb'); const d=dockPref(); b.textContent=d?'⧉':'⇥'; b.title=d?'画面に重ねて表示する':'画面の横に並べて表示する'; };
+    el.querySelector('.ai-dockb').onclick=()=>{ try{ localStorage.setItem('okcore-ai-dock',dockPref()?'0':'1'); }catch(_){} dockLabel(); layout(); }; dockLabel();
+    const LS_H='okcore-ai-h', setH=v=>{ v=Math.max(30,Math.min(94,v)); el.style.setProperty('--aih',v+'dvh'); return v; };
+    try{ const v=+localStorage.getItem(LS_H); if(v) setH(v); }catch(_){}
+    const hg=el.querySelector('.ai-hgrip'); hg.addEventListener('pointerdown',e=>{ e.preventDefault(); hg.setPointerCapture(e.pointerId); let last=0;
+      const mv=ev=>{ last=setH((innerHeight-ev.clientY)/innerHeight*100); }; const up=()=>{ hg.removeEventListener('pointermove',mv); hg.removeEventListener('pointerup',up); if(last) try{ localStorage.setItem(LS_H,String(Math.round(last))); }catch(_){} };
+      hg.addEventListener('pointermove',mv); hg.addEventListener('pointerup',up); });
     const LS_W='okcore-ai-w', setW=w=>{ if(!w){ el.style.width=''; el.style.height=''; el.classList.remove('big'); return; } w=Math.max(340,Math.min(innerWidth-32,w)); el.style.width=w+'px'; };
     try{ const w=+localStorage.getItem(LS_W); if(w) setW(w); if(localStorage.getItem(LS_W+'-big')) el.classList.add('big'); }catch(_){}
-    el.querySelector('.ai-big').onclick=()=>{ const on=!el.classList.contains('big'); el.classList.toggle('big',on); if(on){ el.style.width=''; } try{ on?localStorage.setItem(LS_W+'-big','1'):localStorage.removeItem(LS_W+'-big'); if(on) localStorage.removeItem(LS_W); }catch(_){} };
+    el.querySelector('.ai-big').onclick=()=>{ if(isMob()){ el.classList.toggle('full'); return; } const on=!el.classList.contains('big'); el.classList.toggle('big',on); if(on){ el.style.width=''; } try{ on?localStorage.setItem(LS_W+'-big','1'):localStorage.removeItem(LS_W+'-big'); if(on) localStorage.removeItem(LS_W); }catch(_){} };
     const grip=el.querySelector('.ai-grip'); grip.addEventListener('pointerdown',e=>{ e.preventDefault(); grip.setPointerCapture(e.pointerId); el.classList.remove('big'); const r=el.getBoundingClientRect();
-      const mv=ev=>setW(r.right-ev.clientX); const up=()=>{ grip.removeEventListener('pointermove',mv); grip.removeEventListener('pointerup',up); try{ localStorage.setItem(LS_W,String(parseInt(el.style.width)||0)); localStorage.removeItem(LS_W+'-big'); }catch(_){} };
+      const mv=ev=>{ setW(r.right-ev.clientX); layout(); }; const up=()=>{ grip.removeEventListener('pointermove',mv); grip.removeEventListener('pointerup',up); try{ localStorage.setItem(LS_W,String(parseInt(el.style.width)||0)); localStorage.removeItem(LS_W+'-big'); }catch(_){} };
       grip.addEventListener('pointermove',mv); grip.addEventListener('pointerup',up); });
     el.querySelector('.ai-new').onclick=()=>{ if(busy) return; msgs=[]; el.querySelectorAll('.ai-m:not(:first-child)').forEach(x=>x.remove()); el.querySelector('.ai-chips').hidden=false; };
     el.querySelectorAll('.ai-chip').forEach(b=>b.onclick=()=>{ el.querySelector('.ai-chips').hidden=true; send(b.textContent); });
@@ -12361,7 +12429,13 @@ window.qrcode=module.exports;})();
   function use(){ if(!el||!st) return; el.querySelector('.ai-use').textContent=st.limitUsd?`今月 ${Math.round((st.usedUsd||0)/st.limitUsd*100)}%`:''; }
   let fab=null;
   const AI_ICON='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.6L12 15l-1.8-4.4L5.5 9l4.7-1.4z"/><path d="M18.5 14.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>';
-  function panel(on,peek){ if(!el) build(); el.hidden=!on; if(fab) fab.hidden=!!on; if(on){ el.querySelector('.ai-in').focus(); } else if(peek&&fab){ fab.classList.add('ai-peek'); setTimeout(()=>fab.classList.remove('ai-peek'),2500); } }
+  const isPc=()=>innerWidth>=1100, isMob=()=>matchMedia('(max-width:760px)').matches;
+  const dockPref=()=>{ try{ return localStorage.getItem('okcore-ai-dock')!=='0'; }catch(_){ return true; } };
+  function layout(){ const h=document.documentElement; const on=!!(el&&!el.hidden&&isPc()&&dockPref());
+    h.classList.toggle('ai-dock',on); if(el){ el.classList.toggle('dock',on); if(on) h.style.setProperty('--aiw',(parseInt(el.style.width)||400)+'px'); } }
+  function unread(on){ document.querySelectorAll('.ai-nav,.ai-tab,#ai-fab').forEach(b=>b.classList.toggle('ai-unread',!!on)); }
+  function panel(on,peek){ if(!el) build(); if(on&&GD) guideStop(); el.hidden=!on; if(fab) fab.hidden=!!on; if(on){ unread(false); if(!isMob()) el.querySelector('.ai-in').focus(); } else if(peek&&fab){ fab.classList.add('ai-peek'); setTimeout(()=>fab.classList.remove('ai-peek'),2500); } layout(); }
+  addEventListener('resize',()=>layout());
   function css(){ const s=document.createElement('style'); s.textContent=`
     #ai-fab{display:none!important}
     .ai-tab{color:var(--accent,#2b4aad)!important}.ai-tab span{font-weight:700}
@@ -12379,7 +12453,7 @@ window.qrcode=module.exports;})();
     #ai-panel{position:fixed;right:16px;bottom:16px;z-index:95;width:400px;max-width:calc(100vw - 32px);height:min(640px,calc(100dvh - 32px));display:flex;flex-direction:column;background:var(--surface,#fff);color:var(--fg,#1a2130);border:1px solid var(--line,#d3d8e2);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.28);font-size:14px}
     #ai-panel[hidden]{display:none}
     #ai-panel,#ai-panel *{box-sizing:border-box}.ai-log,.ai-form,.ai-head{min-width:0}.ai-chip{max-width:100%;text-align:left}
-    @media (max-width:760px){.ai-grip,.ai-big{display:none}#ai-panel.big{width:100%!important;height:auto}#ai-panel{inset:0;width:100%;max-width:100%;height:auto;overflow:hidden;border-radius:0;border:0;padding-top:env(safe-area-inset-top,0px)}}
+    @media (max-width:760px){.ai-grip,.ai-dockb{display:none}#ai-panel.big{width:100%!important}#ai-panel,#ai-panel.big{left:0;right:0;bottom:0;top:auto;width:100%!important;max-width:100%;height:var(--aih,58dvh)!important;overflow:hidden;border-radius:16px 16px 0 0;border:0;border-top:1px solid var(--line,#d3d8e2);box-shadow:0 -10px 30px rgba(0,0,0,.22)}#ai-panel.full{height:calc(100dvh - env(safe-area-inset-top,0px))!important}.ai-hgrip{display:flex!important}.ai-min{font-size:12px}}
     .ai-head{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line,#d3d8e2)}.ai-head b{font-size:15px}
     .ai-use{font-size:11px;color:var(--muted,#5a6476);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ai-head b{white-space:nowrap}.ai-new,.ai-x{flex:none}
     .ai-big{border:1px solid var(--line,#d3d8e2);background:none;color:inherit;border-radius:8px;padding:3px 8px;cursor:pointer;font-size:15px;line-height:1;flex:none}
@@ -12400,7 +12474,30 @@ window.qrcode=module.exports;})();
     .ai-in{flex:1;min-width:0;width:100%;box-sizing:border-box;resize:none;border:1px solid var(--line,#d3d8e2);border-radius:10px;padding:8px 10px;font:inherit;font-size:15px;background:var(--surface,#fff);color:inherit;max-height:140px}
     .ai-send{border:0;border-radius:10px;background:var(--accent,#2b4aad);color:var(--accent-fg,#fff);font-weight:700;padding:0 16px;cursor:pointer;font-family:inherit}
     .ai-send:disabled{opacity:.5}
-    .ai-hl{outline:3px solid #f59e0b!important;outline-offset:3px;border-radius:8px;animation:aihl 1s ease 4}@keyframes aihl{50%{outline-color:rgba(245,158,11,.25)}}`; document.head.appendChild(s); }
+    .ai-hl{outline:3px solid #f59e0b!important;outline-offset:3px;border-radius:8px;animation:aihl 1s ease 4}@keyframes aihl{50%{outline-color:rgba(245,158,11,.25)}}
+    .ai-hgrip{display:none;justify-content:center;align-items:center;height:18px;cursor:ns-resize;touch-action:none;flex:none}.ai-hgrip i{display:block;width:44px;height:5px;border-radius:3px;background:var(--line,#c9cfda)}
+    .ai-min,.ai-dockb{border:1px solid var(--line,#d3d8e2);background:none;color:inherit;border-radius:8px;padding:5px 9px;cursor:pointer;font-family:inherit;font-size:12px;flex:none;line-height:1.1}
+    .ai-dockb{font-size:15px;padding:3px 8px}
+    @media (min-width:1100px){
+      html.ai-dock body{padding-right:var(--aiw,400px)}
+      html.ai-dock #S .sheet,html.ai-dock #G .sheet{right:var(--aiw,400px)}
+      html.ai-dock #S .scrim,html.ai-dock #G .scrim{right:var(--aiw,400px)}
+      html.ai-dock .sb-toast,html.ai-dock #S .toast,html.ai-dock #G .toast,html.ai-dock #G .placebar{left:calc((100vw - var(--aiw,400px))/2)}
+      #ai-panel.dock{top:0;right:0;bottom:0;height:100dvh!important;max-width:60vw;border-radius:0;border:0;border-left:1px solid var(--line,#d3d8e2);box-shadow:-6px 0 24px rgba(0,0,0,.10)}
+      #ai-panel.dock .ai-grip{left:-5px;top:0;bottom:0}#ai-panel.dock .ai-big{display:none}
+    }
+    @media (max-width:1099px){.ai-dockb{display:none}}
+    .ai-unread{position:relative}.ai-unread::after{content:'';position:absolute;top:5px;right:6px;width:10px;height:10px;border-radius:50%;background:#e5484d;box-shadow:0 0 0 2px var(--surface,#fff)}
+    .ai-replay{border:1px solid var(--accent,#2b4aad);background:var(--accent-soft,#e2e8f8);color:var(--accent,#2b4aad);border-radius:999px;padding:6px 12px;font:600 12.5px inherit;font-family:inherit;cursor:pointer}
+    #ai-spot{position:fixed;z-index:9990;pointer-events:none;border:3px solid #f59e0b;border-radius:10px;box-shadow:0 0 0 9999px rgba(15,23,42,.38),0 0 0 6px rgba(245,158,11,.35);transition:left .2s,top .2s,width .2s,height .2s;animation:aisp 1.2s ease-in-out infinite}
+    #ai-spot[hidden]{display:none}@keyframes aisp{50%{box-shadow:0 0 0 9999px rgba(15,23,42,.38),0 0 0 12px rgba(245,158,11,.12)}}
+    .ai-spot-l{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);white-space:nowrap;background:#f59e0b;color:#1a1300;font:700 13px/1 inherit;font-family:inherit;padding:6px 10px;border-radius:999px;box-shadow:0 3px 10px rgba(0,0,0,.25)}
+    #ai-spot.below .ai-spot-l{bottom:auto;top:calc(100% + 8px)}
+    #ai-guide{position:fixed;z-index:9991;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));width:min(680px,calc(100vw - 24px));display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--fg,#1a2130);color:var(--bg,#fff);border-radius:14px;padding:10px 12px;box-shadow:0 10px 30px rgba(0,0,0,.35);font-size:14px;box-sizing:border-box}
+    #ai-guide[hidden]{display:none}
+    .ai-g-main{flex:1;min-width:200px;line-height:1.5}.ai-g-n{display:inline-block;background:#f59e0b;color:#1a1300;font-weight:700;font-size:12px;border-radius:999px;padding:2px 8px;margin-right:8px}.ai-g-t{font-weight:600}.ai-g-w{display:block;font-size:12px;opacity:.8}
+    .ai-g-b{display:flex;gap:6px;flex:none}.ai-g-b button{border:1px solid rgba(255,255,255,.35);background:none;color:inherit;border-radius:8px;padding:6px 10px;font:600 13px inherit;font-family:inherit;cursor:pointer}.ai-g-b button:disabled{opacity:.35}.ai-g-next{background:#f59e0b!important;color:#1a1300!important;border-color:#f59e0b!important}
+    @media (max-width:760px){#ai-guide{bottom:calc(64px + env(safe-area-inset-bottom,0px))}.ai-g-b{width:100%;justify-content:flex-end}}`; document.head.appendChild(s); }
   async function boot(){
     for(let i=0;i<120;i++){ if(window.S_API&&window.G_API&&S_API.ready&&S_API.ready()&&S_API.meId&&S_API.meId()&&document.querySelector('#shell-nav [data-sgo="go"]')) break; await new Promise(r=>setTimeout(r,1000)); }
     if(!window.S_API||!S_API.meId||!S_API.meId()) return;
