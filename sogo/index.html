@@ -721,6 +721,29 @@ body.kiosk-on .app,body.kiosk-on #shell-tab{display:none}
 #S .evs-pf .inp{max-width:100%}
 #S .evs-row{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
 #S #ev-staff{max-height:min(40vh,320px);overflow:auto}
+/* 複数選択の部品（SP）：選択中を上に、下に絞り込み・検索つきの一覧 */
+.sp [hidden]{display:none!important}
+.sp-sel{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--surface-2);margin-bottom:8px}
+.sp-h{font-size:12px;color:var(--muted);margin-bottom:6px}
+.sp-h b{color:var(--accent);font-size:14px}
+.sp-chosen,.sp-list{display:flex;flex-wrap:wrap;gap:6px}
+.sp-chosen{max-height:min(26vh,190px);overflow:auto}
+.sp-list{max-height:min(34vh,260px);overflow:auto}
+.sp-none{font-size:12px;color:var(--muted)}
+.sp-it{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--fg);font-size:13px;font-weight:400;cursor:pointer;margin:0;white-space:nowrap}
+.sp-it:hover{border-color:var(--accent)}
+.sp-it input{margin:0}
+.sp-it small{color:var(--muted);font-size:11px}
+.sp-it.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:700}
+.sp-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px}
+.sp-tools .sp-q{flex:1;min-width:140px}
+.sp-seg{display:inline-flex;max-width:100%;overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.sp-seg button{border:0;background:none;padding:6px 11px;cursor:pointer;color:var(--muted);white-space:nowrap;font-size:13px}
+.sp-seg button+button{border-left:1px solid var(--line)}
+.sp-seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);font-weight:700}
+.sp-lh{font-size:12px;color:var(--muted);margin:2px 0 6px}
+.sp-lh:empty{display:none}
+.sp-empty{font-size:12px;color:var(--muted);padding:4px 2px}
 #S .rprng{display:inline-flex;gap:6px;align-items:center}
 #S .cs-sel{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 #S .inp.ro{background:var(--bg);display:flex;align-items:center;color:var(--muted)}
@@ -7197,7 +7220,7 @@ const MTABS={
       <label class="fld"><span>発行から（日）</span><input class="inp num" id="set_poDueDays" inputmode="numeric" value="${esc(s.poDueDays)}"></label>
       <label class="fld"><span>初日の何日前まで</span><input class="inp num" id="set_poDueBefore" inputmode="numeric" value="${esc(s.poDueBefore)}"></label>
       <label class="fld"><span>質問に回答がないとき上長に回すまで（時間）</span><input class="inp num" id="set_poEscHours" inputmode="numeric" value="${esc(s.poEscHours)}"></label>
-      <div class="fld wide"><span>上長（複数可。回答待ちが長いときと期限切れのときに表示）</span><div style="display:flex;flex-wrap:wrap;gap:6px">${employees().map(x=>`<label class="pill" style="cursor:pointer;padding:4px 10px;font-weight:400"><input type="checkbox" data-esc value="${x.id}" ${(s.poEscTo||[]).includes(x.id)?'checked':''}> ${esc(x.name)}</label>`).join('')}</div></div>
+      <div class="fld wide"><span>上長（複数可。回答待ちが長いときと期限切れのときに表示）</span>${SP.html({key:'esc',items:SP.staff(employees()),sel:s.poEscTo||[],attrs:x=>`data-esc value="${x.id}"`})}</div>
     </div><p class="small muted" style="margin:8px 0 0">発注書ごとに了承期限を変えることもできます（発注書の「協力会社の了承」）。質問はまず案件の営業担当に表示されます。</p></section>
     <section class="sec"><h3>完了報告書アプリとの連携</h3>
       <label class="fld"><span>O&amp;K完了報告書のURL</span><input class="inp" id="set_kanryoUrl" value="${esc(s.kanryoUrl)}"></label>
@@ -7412,6 +7435,12 @@ SHEETS.worker=({id})=>{
 SHEETS.quotePreview=(st)=>({title:'見積書',body:quotePaperHtml(st.draft)+`<p class="small muted">「ファイルに保存」でHTMLとして保存できます。ブラウザで開いて印刷すれば紙やPDFになります。</p>`,
   foot:`<button class="btn" data-act="quote-back">編集に戻る</button><button class="btn pri" data-act="quote-dl">ファイルに保存</button>`});
 
+/* 担当選択の「この現場」候補：現場に紐づくスタッフ、同じ契約・現場の他の作業予定の担当 */
+const staffRelated=(siteId,contractId,selfId)=>{ const set=new Set();
+  if(siteId) staffList().forEach(s=>{ if([...(s.shiftSites||[]),...(s.mySites||[])].includes(siteId)) set.add(s.id); });
+  const c=contractId?get('contracts',contractId):null; (c?.staffIds||[]).forEach(i=>set.add(i));
+  all('visits').forEach(x=>{ if(x.id!==selfId&&x.id!==contractId&&((contractId&&x.contractId===contractId)||(siteId&&x.siteId===siteId))) (x.staffIds||[]).forEach(i=>set.add(i)); });
+  return set; };
 /* 作業予定（自動保存） */
 SHEETS.visit=({id})=>{
   const v=get('visits',id); if(!v) return {title:'作業予定',body:'<p class="empty">削除されました。</p>'};
@@ -7431,7 +7460,7 @@ SHEETS.visit=({id})=>{
     ${v.contractId?fld('対象月',`<input class="inp" type="month" data-vf="month" value="${esc(v.month)}">`):''}
     ${v.contractId?fld('数量（台数など）',`<input class="inp num" inputmode="decimal" data-vf="qty" value="${esc(v.qty)}">`):''}
   </div>
-  <div class="fld" style="margin-top:10px"><span>担当（複数可）</span><div style="display:flex;flex-wrap:wrap;gap:6px">${staffList().map(s=>`<label class="pill" style="cursor:pointer;padding:4px 10px;font-weight:400"><input type="checkbox" data-vstaff value="${s.id}" ${(v.staffIds||[]).includes(s.id)?'checked':''}> ${esc(s.name)}</label>`).join('')}</div></div></section>
+  <div class="fld" style="margin-top:10px"><span>担当（複数可）</span>${SP.html({key:'vs:'+v.id,items:SP.staff(staffList()),sel:v.staffIds||[],attrs:s=>`data-vstaff value="${s.id}"`,related:staffRelated(siteId,v.contractId,v.id)})}</div></section>
   ${resVisitBox(v)}
   <section class="sec"><h3>完了報告</h3>
     <div class="toolbar" style="margin:0 0 10px"><button class="btn" data-act="kanryo" data-id="${id}">完了報告書を作成（アプリを開く）</button>${v.status!=='完了'?`<button class="btn pri" data-act="visit-done" data-id="${id}">完了にする</button>`:`<button class="btn" data-act="visit-undone" data-id="${id}">未完了に戻す</button>`}</div>
@@ -7483,7 +7512,7 @@ SHEETS.contract=(st)=>{
     ${(c.priceChanges||[]).length?`<div class="scroll"><table class="t lines"><thead><tr><th>適用開始月</th><th class="r">新しい単価</th>${can('cost.view')?'<th class="r">新しい原価（空欄＝変更なし）</th>':''}<th></th></tr></thead><tbody>${(c.priceChanges||[]).map((x,i)=>`<tr><td style="width:190px"><input type="month" data-pc="${i}" data-k="from" value="${esc(x.from)}" aria-label="適用開始月"></td><td class="p" style="width:150px"><input class="num" data-pc="${i}" data-k="unitPrice" value="${esc(x.unitPrice)}" style="text-align:right" aria-label="新しい単価"></td>${can('cost.view')?`<td class="p" style="width:150px"><input class="num" data-pc="${i}" data-k="cost" value="${esc(x.cost)}" style="text-align:right" aria-label="新しい原価"></td>`:''}<td class="x"><button class="btn ghost sm" data-act="pc-del" data-i="${i}" aria-label="削除">✕</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">改定の予定はありません。48期の単価改定など、決まった月から単価が変わる場合に登録します。</p>'}
     <p class="small muted" style="margin:6px 0 0">作業した月の単価で売上を計算します。完了済みの作業は、完了時の単価のまま変わりません。</p>
   </section>
-  <section class="sec"><h3>標準の担当</h3><div style="display:flex;flex-wrap:wrap;gap:6px">${staffList().map(s=>`<label class="pill" style="cursor:pointer;padding:4px 10px;font-weight:400"><input type="checkbox" data-cstaff value="${s.id}" ${(c.staffIds||[]).includes(s.id)?'checked':''}> ${esc(s.name)}</label>`).join('')}</div><p class="small muted" style="margin:6px 0 0">日程を作ると、この担当が最初から入ります。</p></section>
+  <section class="sec"><h3>標準の担当</h3>${SP.html({key:'cs',items:SP.staff(staffList()),sel:c.staffIds||[],attrs:s=>`data-cstaff value="${s.id}"`,related:staffRelated(c.siteId,c.id,'')})}<p class="small muted" style="margin:6px 0 0">日程を作ると、この担当が最初から入ります。</p></section>
   ${fld('備考（鍵の要否・作業条件など）',`<textarea class="inp" id="c_note">${esc(c.note)}</textarea>`,true)}
   ${st.isNew?'':`<section class="sec"><h3>作業予定 <span class="num muted">${upcoming.length}</span><span class="sp"><button class="btn sm" data-act="gen-one" data-id="${c.id}">今後12か月の日程を作成</button></span></h3>
     ${upcoming.length?`<div class="list">${upcoming.slice(0,24).map(visitLi).join('')}</div>`:'<p class="empty">まだ作業予定がありません。保存後「今後12か月の日程を作成」を押してください。</p>'}</section>
@@ -9251,7 +9280,7 @@ function staffUseSec(s){
     ${fld('表示色',`<select class="inp" id="st_color">${[...Array(8)].map((_,i)=>opt(String(i),'色'+(i+1),String(+s.color||0))).join('')}</select>`)}
     ${fld('略称・呼び名（報告の自動タグ用、カンマ区切り）',`<input class="inp" id="st_aliases" value="${esc(s.aliases||'')}">`,true)}
   </div>
-  <div class="fld" style="margin-top:8px"><span>担当している現場（シフト表・出退勤の絞り込みの初期値）</span><div style="display:flex;flex-wrap:wrap;gap:6px 14px;max-height:160px;overflow:auto">${all('sites').sort(by(x=>x.name||'')).map(x=>`<label class="small" style="display:flex;gap:4px;align-items:center"><input type="checkbox" data-mysite value="${x.id}" ${my.includes(x.id)?'checked':''}>${esc(x.name||x.facility||'')}</label>`).join('')||'<span class="small muted">現場が未登録です</span>'}</div></div>
+  <div class="fld" style="margin-top:8px"><span>担当している現場（シフト表・出退勤の絞り込みの初期値）</span>${all('sites').length?SP.html({key:'mysite',unit:'件',ph:'現場名で探す',items:all('sites').sort(by(x=>x.name||'')).map(x=>({id:x.id,name:x.name||x.facility||'',sub:custName(x.customerId)})),sel:my,attrs:x=>`data-mysite value="${x.id}"`}):'<span class="small muted">現場が未登録です</span>'}</div>
   <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="st_shift" ${s.shift?'checked':''}> シフトで管理する（パート・アルバイトなど。条件は「シフト設定 → スタッフ条件」）</label></section>`+`<section class="sec"><h3>勤務条件（勤怠の集計・有給に使います）</h3><div class="form">
     ${fld('入社日',`<input class="inp" type="date" id="st_hire" value="${esc(s.hireDate||'')}">`)}
     ${fld('1日の所定労働時間',`<input class="inp" id="st_std" value="${esc(s.stdTime||'')}" placeholder="8:00（シフトがある日はシフトの時間）">`)}
@@ -9558,7 +9587,7 @@ const anaCtxEmpty=()=>!all('customers').some(c=>(c.ownerIds||[]).includes(SHELL.
 docOn('change',e=>{ const t=e.target; if(!t.dataset||!t.dataset.af) return; const f={...(VS.anaF||{})}; f[t.dataset.af]=t.value; if(t.dataset.af==='cust') f.site=''; VS.anaF=f; render(); });
 
 /* ---------- 営業担当の設定 ---------- */
-function ownerChips(sel,act,extra=''){ return `<div style="display:flex;flex-wrap:wrap;gap:6px">${salesPool().map(s=>`<label class="pill" style="cursor:pointer;padding:4px 10px;font-weight:400"><input type="checkbox" data-act="${act}" data-sid="${s.id}" ${extra} ${sel.includes(s.id)?'checked':''}> ${esc(s.name)}</label>`).join('')}</div>`; }
+function ownerChips(sel,act,extra=''){ return SP.html({key:'own:'+act,items:SP.staff(salesPool()),sel,attrs:s=>`data-act="${act}" data-sid="${s.id}" ${extra}`}); }
 const salesPool=()=>{ const ids=new Set([...salesStaff().map(s=>s.id),...all('customers').flatMap(c=>c.ownerIds||[])]); return employees().filter(s=>ids.has(s.id)||['admin','lead','manager'].includes(s.role)); };
 { const s0=SHEETS.customer; SHEETS.customer=st=>{ const o=s0(st); const c=get('customers',st.id); if(!c) return o;
   const sec=`<section class="sec"><h3>営業担当<span class="sp small muted">複数選べます。分析・定期契約・案件の絞り込みに使います</span></h3>${ownerChips(c.ownerIds||[],'cust-owner')}</section>`;
@@ -10529,6 +10558,75 @@ boot();
 
 })();
 
+</script>
+<script>
+/* =========================================================
+   複数選択の部品（SP）— 担当・上長・営業担当・担当現場などで共通に使う
+   ・選んだものが一番上の「選択中」に並ぶ（選ぶ／外すと即座に上下へ移る）
+   ・その下に、グループ（社員・パート・協力会社／この現場）の絞り込みと名前検索つきの一覧
+   ・チェックボックスはこれまでどおり残す（data-属性は呼び出し側が attrs で指定）ので、
+     既存の読み取り・保存の処理（[data-xxx]:checked など）は変えずに使える
+   ・件数が少ない（8以下）ときは検索・絞り込みを出さず、選択中を上に出すだけ
+   ========================================================= */
+(function(){
+const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const N=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+96)).replace(/\s+/g,'');
+const ST={};            // 検索語・絞り込みは、画面を描き直しても保つ（key ごと）
+const LIMIT=8;
+const kind=s=>s.kind==='協力会社'?'協力会社':(s.shift||s.role==='パート'||s.role==='part')?'パート':'社員';
+const staff=list=>list.map(s=>({id:s.id,name:s.name||'',group:kind(s),alias:`${s.aliases||''} ${s.empNo||''}`}));
+const okG=(g,it)=>!g||(g==='@rel'?it.rel:it.group===g);
+function html(o){
+  const key=o.key||'sp', st=ST[key]||(ST[key]={q:'',g:null});
+  const unit=o.unit||'人', items=o.items||[], sel=new Set(o.sel||[]);
+  const rel=o.related&&items.some(i=>o.related.has(i.id)&&!sel.has(i.id))?o.related:null, big=items.length>LIMIT;
+  const groups=[...new Set(items.map(i=>i.group).filter(Boolean))];
+  const tabs=big?[...(rel?[['@rel',o.relLabel||'この現場']]:[]),['','全員'],...(groups.length>1?groups.map(g=>[g,g]):[])]:[];
+  let g=st.g; if(g==null||!tabs.some(t=>t[0]===g)) g=rel&&big?'@rel':'';
+  const q=big?(st.q||''):'', nq=N(q), attrs=o.attrs||(it=>`value="${E(it.id)}"`);
+  const rows=items.map((it,i)=>({it,i,n:N(`${it.name} ${it.alias||''}`),rel:!!(rel&&rel.has(it.id)),on:sel.has(it.id)}));
+  const lab=r=>{ const hide=!r.on&&!(nq?r.n.includes(nq):okG(g,{group:r.it.group,rel:r.rel}));
+    return `<label class="sp-it${r.on?' on':''}" data-i="${r.i}" data-g="${E(r.it.group||'')}" data-n="${E(r.n)}"${r.rel?' data-rel="1"':''}${hide?' hidden':''}><input type="checkbox" ${attrs(r.it)}${r.on?' checked':''}><span>${E(r.it.name)}</span>${r.it.sub?`<small>${E(r.it.sub)}</small>`:''}</label>`; };
+  const chosen=rows.filter(r=>r.on), rest=rows.filter(r=>!r.on);
+  const shown=rest.filter(r=>nq?r.n.includes(nq):okG(g,{group:r.it.group,rel:r.rel})).length;
+  return `<div class="sp" data-sp="${E(key)}" data-g="${E(g)}" data-unit="${E(unit)}">
+    <div class="sp-sel"><div class="sp-h">選択中 <b class="sp-n">${chosen.length}</b>${E(unit)}</div>
+      <div class="sp-chosen">${chosen.map(lab).join('')}</div>
+      <div class="sp-none"${chosen.length?' hidden':''}>まだ選ばれていません</div></div>
+    ${big?`<div class="sp-tools">${tabs.length>1?`<div class="sp-seg" role="group" aria-label="絞り込み">${tabs.map(([v,l])=>`<button type="button" data-sp-g="${E(v)}" aria-pressed="${g===v}">${E(l)}</button>`).join('')}</div>`:''}<input class="inp sp-q" type="text" autocomplete="off" placeholder="${E(o.ph||'名前で探す')}" value="${E(q)}" aria-label="名前で探す"></div>`:''}
+    <div class="sp-lh">${big?`選べる候補 <b class="sp-c">${shown}</b>${E(unit)}`:''}</div>
+    <div class="sp-list">${rest.map(lab).join('')}</div>
+    <div class="sp-empty"${!big||shown||!rest.length?' hidden':''}>該当するものはありません</div></div>`;
+}
+function apply(root){
+  const qi=root.querySelector('.sp-q'), q=qi?qi.value:'', nq=N(q), g=root.dataset.g||'';
+  let n=0; root.querySelectorAll('.sp-list .sp-it').forEach(l=>{
+    const ok=nq?l.dataset.n.includes(nq):okG(g,{group:l.dataset.g,rel:l.dataset.rel==='1'}); l.hidden=!ok; if(ok) n++; });
+  const c=root.querySelector('.sp-c'); if(c) c.textContent=n;
+  const total=root.querySelectorAll('.sp-list .sp-it').length;
+  const em=root.querySelector('.sp-empty'); if(em) em.hidden=!qi||n>0||!total;
+  const k=root.querySelector('.sp-chosen').children.length;
+  root.querySelector('.sp-n').textContent=k; root.querySelector('.sp-none').hidden=k>0;
+  root.querySelectorAll('[data-sp-g]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.spG===g)));
+  const st=ST[root.dataset.sp]; if(st){ st.q=q; st.g=g; }
+}
+document.addEventListener('change',e=>{
+  const t=e.target; if(!t||t.type!=='checkbox'||!t.closest) return;
+  const lab=t.closest('.sp-it'), root=lab&&lab.closest('.sp'); if(!root) return;
+  const had=document.activeElement===t; lab.classList.toggle('on',t.checked);
+  if(t.checked) root.querySelector('.sp-chosen').appendChild(lab);
+  else{ const list=root.querySelector('.sp-list'), i=+lab.dataset.i; list.insertBefore(lab,[...list.children].find(c=>+c.dataset.i>i)||null); }
+  apply(root); if(had) try{ t.focus({preventScroll:true}); }catch(_){}
+});
+document.addEventListener('click',e=>{
+  const b=e.target&&e.target.closest&&e.target.closest('[data-sp-g]'); if(!b) return;
+  const root=b.closest('.sp'); if(!root) return; root.dataset.g=b.dataset.spG;
+  const qi=root.querySelector('.sp-q'); if(qi) qi.value=''; apply(root);
+});
+document.addEventListener('input',e=>{ const t=e.target; if(t&&t.classList&&t.classList.contains('sp-q')){ const root=t.closest('.sp'); if(root) apply(root); } });
+document.addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target&&e.target.classList&&e.target.classList.contains('sp-q')) e.preventDefault(); });
+window.SP={html,staff,kind};
+})();
 </script>
 <script>SHELL.start();</script>
 <script>
