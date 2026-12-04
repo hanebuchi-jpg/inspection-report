@@ -1138,6 +1138,7 @@ const SHELL=(()=>{
   const sPut=(c,id,d)=>S_API.put(c,id,d), sList=c=>window.S_API?S_API.list(c):[], sDel=(c,id)=>S_API.del(c,id);
   const reportApi=b=>SB?sbFnX('report-api',b):Promise.reject(new Error('本番（ログインあり）の画面で使えます'));
   const aiApi=b=>SB?sbFnX('ai-assist',b):Promise.reject(new Error('本番（ログインあり）の画面で使えます'));
+  const plaudApi=b=>SB?sbFnX('plaud-link',b):Promise.reject(new Error('本番（ログインあり）の画面で使えます'));
   const loginApi={ get live(){ return !!SB; }, call:(a,b)=>SB?sbFn(a,b):Promise.reject(new Error('本番（ログインあり）の画面で使えます')), kioskDemo:()=>kioskDemo() };
   function use(n){
     if(cache[n]) return cache[n];
@@ -1458,7 +1459,7 @@ const SHELL=(()=>{
     try{ Object.assign(st,JSON.parse(localStorage.getItem('shin-sogo-route')||'{}')); }catch(_){}
     go(st.m,st.r);
   }
-  return {setTabsHtml,goSet,setTabOk,setKeyOf,fileBlob,loginStaffId,sPut,sList,sDel,loginApi,reportApi,aiApi,use,sync,seed,start,go,openVisit,canMakeVisits,apResults,poRepOk,visitInfo,visitDone,visitAttach,visitPatch,openEvent,flowMine,noticesFor,ackNotice,openJob,meId,canApproveFor,apCount,openApprovals,poState,poOpenQ,poMine,openOrder,moveEvent,eventToVisit,demoCountS,delDemoS,openMaster,visitsAsEvents,eventsAsVisits,get preview(){return preview;}};
+  return {setTabsHtml,goSet,setTabOk,setKeyOf,fileBlob,loginStaffId,sPut,sList,sDel,loginApi,reportApi,aiApi,plaudApi,use,sync,seed,start,go,openVisit,canMakeVisits,apResults,poRepOk,visitInfo,visitDone,visitAttach,visitPatch,openEvent,flowMine,noticesFor,ackNotice,openJob,meId,canApproveFor,apCount,openApprovals,poState,poOpenQ,poMine,openOrder,moveEvent,eventToVisit,demoCountS,delDemoS,openMaster,visitsAsEvents,eventsAsVisits,get preview(){return preview;}};
 })();
 
 </script>
@@ -13623,6 +13624,10 @@ window.qrcode=module.exports;})();
     .ai-fill-in{flex:1;min-width:0;border:1px solid var(--line,#d3d8e2);border-radius:9px;padding:8px 10px;font:inherit;font-size:15px;background:var(--surface,#fff);color:inherit;min-height:40px}
     .ai-fill-go{flex:none;border:0;border-radius:10px;background:var(--accent,#2b4aad);color:#fff;font:700 14px inherit;font-family:inherit;padding:0 14px;min-height:40px;cursor:pointer}
     .ai-fill.busy .ai-fill-go,.ai-fill button:disabled{opacity:.55}
+    .ai-plaud-b{flex:none;border:1px solid var(--accent,#2b4aad);background:var(--surface,#fff);color:var(--accent,#2b4aad);border-radius:10px;font:700 13px inherit;font-family:inherit;padding:0 10px;min-height:40px;cursor:pointer;white-space:nowrap}
+    .ai-plaud{margin-top:8px;padding:10px;border-radius:10px;background:var(--surface,#fff);border:1px solid var(--line,#d3d8e2);font-size:13px;line-height:1.55}.ai-plaud p{margin:6px 0}.ai-plaud .mu{color:var(--muted,#5a6476);font-size:12px}
+    .ai-plaud-h{font-weight:700}.ai-plaud-h.e{color:#a33}.ai-plaud-list{display:flex;flex-direction:column;gap:6px;margin:8px 0;max-height:260px;overflow:auto}.ai-plaud-list label{display:flex;gap:8px;align-items:flex-start;cursor:pointer}.ai-plaud-list label.dim{opacity:.6;cursor:default}.ai-plaud-list input{margin-top:3px}
+    .ai-plaud-btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.ai-plaud-btns button{border:1px solid var(--line,#d3d8e2);background:var(--surface,#fff);color:inherit;border-radius:9px;padding:0 12px;min-height:38px;font:inherit;cursor:pointer}.ai-plaud-btns .pri{background:var(--accent,#2b4aad);border-color:var(--accent,#2b4aad);color:#fff;font-weight:700}.ai-plaud-btns .lnk{border:0;color:var(--muted,#5a6476);text-decoration:underline;margin-left:auto}
     .ai-fill-s{font-size:12.5px;margin-top:6px;line-height:1.5}.ai-fill-ex{color:var(--muted,#5a6476)}.ai-fill-s.ok{color:#1d7a46}.ai-fill-s.e{color:#a33}.ai-fill-s .w{color:#8a5a00}
     .ai-choice{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.ai-choice>div{width:100%}.ai-choice button{border:1px solid var(--accent,#2b4aad);background:var(--accent-soft,#e2e8f8);color:var(--accent,#2b4aad);border-radius:999px;padding:5px 12px;cursor:pointer;font:inherit}.ai-choice button.on{background:var(--accent,#2b4aad);color:#fff}.ai-choice button:disabled{opacity:.6;cursor:default}
     .ai-replay{border:1px solid var(--accent,#2b4aad);background:var(--accent-soft,#e2e8f8);color:var(--accent,#2b4aad);border-radius:999px;padding:6px 12px;font:600 12.5px inherit;font-family:inherit;cursor:pointer}
@@ -13665,9 +13670,46 @@ window.qrcode=module.exports;})();
     sb.prepend(bar); const inp=bar.querySelector('.ai-fill-in'), go_=bar.querySelector('.ai-fill-go');
     inp.addEventListener('input',()=>{ st.text=inp.value; }); inp.addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.isComposing){ e.preventDefault(); fillRun(kind,inp.value,bar); } });
     go_.onclick=()=>fillRun(kind,inp.value,bar);
-    const m=micBtn(inp,(t,err)=>{ if(err) return fillStat(bar,kind,esc(err),'e'); fillRun(kind,t,bar); }); if(m) go_.before(m); }); }
+    const m=micBtn(inp,(t,err)=>{ if(err) return fillStat(bar,kind,esc(err),'e'); fillRun(kind,t,bar); }); if(m) go_.before(m);
+    if(kind==='report'&&PL.allowed){ const pb=document.createElement('button'); pb.type='button'; pb.className='ai-plaud-b'; pb.textContent='Plaudから'; pb.title='その日のPlaudの録音の要約を読み込んで、日報にまとめる（試作）'; pb.onclick=()=>plaudOpen(bar); go_.after(pb); if(PL.html){ const box=document.createElement('div'); box.className='ai-plaud'; box.innerHTML=PL.html; bar.appendChild(box); plaudWire(bar); } } }); }
   function fillStat(bar,kind,msg,cls){ const st=FST[kind]||(FST[kind]={}); st.msg=msg; st.cls=cls||''; const live=[...document.querySelectorAll('.ai-fill')].find(b=>b.isConnected)||bar; const s=live.querySelector('.ai-fill-s'); if(s){ s.className='ai-fill-s '+(cls||''); s.innerHTML=msg||''; } }
   let fillBusy=false;
+  /* ---- Plaudから日報（試作：連携した人だけ）。要約を取り出すのはサーバー（plaud-link）、まとめるのはAI、保存は本人 ---- */
+  const PL={allowed:false,linked:false,html:'',items:[],date:''};
+  const plApi=b=>window.__PL_MOCK?window.__PL_MOCK(b):(typeof SHELL!=='undefined'&&SHELL.plaudApi?SHELL.plaudApi(b):Promise.reject(new Error('この画面では使えません')));
+  async function plaudStatus(){ try{ const r=await plApi({action:'status'}); PL.allowed=!!r.allowed; PL.linked=!!r.linked; }catch(_){ PL.allowed=false; } }
+  function plSet(bar,h){ PL.html=h; let box=bar.querySelector('.ai-plaud'); if(!box){ box=document.createElement('div'); box.className='ai-plaud'; bar.appendChild(box); } box.innerHTML=h; plaudWire(bar); }
+  const liveBar=()=>[...document.querySelectorAll('.ai-fill')].find(b=>b.isConnected&&b.querySelector('.ai-plaud-b'));
+  async function plaudOpen(bar){
+    if(!PL.linked){ await plaudStatus(); }
+    if(!PL.linked){
+      plSet(bar,'<div class="ai-plaud-h">Plaudと連携します</div><p>Plaudのログイン画面が開きます。ログインして「許可」を押したら、この画面に戻って、もう一度「Plaudから」を押してください。</p><div class="ai-plaud-btns"><button type="button" class="pri" data-pl="start">Plaudの画面を開く</button><button type="button" data-pl="close">やめる</button></div>');
+      return; }
+    const o=S().sheetObj(); const date=(o&&o.date)||new Date(Date.now()+9*3600e3).toISOString().slice(0,10); PL.date=date;
+    plSet(bar,`<div class="ai-plaud-h">${esc(jp(date))} のPlaudを読み込んでいます…</div>`);
+    try{ const r=await Promise.race([plApi({action:'today',date}),new Promise((_,ng)=>setTimeout(()=>ng(new Error('時間がかかりすぎたので止めました')),90000))]);
+      PL.items=r.items||[]; const b=liveBar()||bar;
+      if(!PL.items.length) return plSet(b,`<div class="ai-plaud-h">${esc(jp(date))} の録音はありません</div><p class="mu">日報の日付を変えると、その日の録音を読み込めます。</p><div class="ai-plaud-btns"><button type="button" data-pl="close">閉じる</button><button type="button" class="lnk" data-pl="unlink">連携を解除</button></div>`);
+      plSet(b,`<div class="ai-plaud-h">${esc(jp(date))} の録音 ${r.count}件${r.more?'（先頭20件）':''}　日報に使うものを選んでください</div>
+        <div class="ai-plaud-list">${PL.items.map((x,i)=>`<label class="${x.summary?'':'dim'}"><input type="checkbox" data-pli="${i}" ${x.summary?'checked':'disabled'}><span><b>${esc(x.at)}</b> ${esc(x.name||'（名前なし）')} <span class="mu">${x.min}分${x.summary?`・要約${x.summary.length.toLocaleString('ja-JP')}字`:''}</span>${x.note?`<br><span class="mu">${esc(x.note)}</span>`:''}</span></label>`).join('')}</div>
+        <div class="ai-plaud-btns"><button type="button" class="pri" data-pl="make">選んだ要約から日報を作る</button><button type="button" data-pl="close">閉じる</button><button type="button" class="lnk" data-pl="unlink">連携を解除</button></div>
+        <p class="mu">AIは、要約の中から自分が行ったこと・決まったこと・次の対応だけを日報にまとめ、下の本文に入れます。保存はいつものボタンで。</p>`);
+    }catch(e){ const m=String(e&&e.message||e); if(/連携していません|許可が切れて/.test(m)) PL.linked=false; plSet(liveBar()||bar,`<div class="ai-plaud-h e">読み込めませんでした</div><p>${esc(aiErr(m))}</p><div class="ai-plaud-btns"><button type="button" data-pl="close">閉じる</button>${PL.linked?'':'<button type="button" class="pri" data-pl="start">Plaudと連携し直す</button>'}</div>`); } }
+  function plaudWire(bar){ const box=bar.querySelector('.ai-plaud'); if(!box) return;
+    box.querySelectorAll('[data-pl]').forEach(b=>b.onclick=async()=>{ const a=b.dataset.pl;
+      if(a==='close'){ PL.html=''; box.remove(); return; }
+      if(a==='start'){ b.disabled=true; const w=window.open('about:blank','_blank'); try{ const r=await plApi({action:'start'}); if(w) w.location.href=r.url; else location.assign(r.url); plSet(bar,'<div class="ai-plaud-h">Plaudの画面で許可してください</div><p>許可したら、この画面に戻って「Plaudから」をもう一度押してください。</p><div class="ai-plaud-btns"><button type="button" data-pl="close">閉じる</button></div>'); }catch(e){ if(w) w.close(); plSet(bar,`<div class="ai-plaud-h e">連携を始められませんでした</div><p>${esc(aiErr(e&&e.message))}</p><div class="ai-plaud-btns"><button type="button" data-pl="close">閉じる</button></div>`); } return; }
+      if(a==='unlink'){ b.disabled=true; try{ await plApi({action:'unlink'}); PL.linked=false; plSet(bar,'<div class="ai-plaud-h">連携を解除しました</div><div class="ai-plaud-btns"><button type="button" data-pl="close">閉じる</button></div>'); }catch(e){ b.disabled=false; } return; }
+      if(a==='make'){ const sel=[...box.querySelectorAll('[data-pli]:checked')].map(x=>PL.items[+x.dataset.pli]).filter(x=>x&&x.summary);
+        if(!sel.length) return; const txt=sel.map(x=>`【${x.at} ${x.name}（${x.min}分）】\n${x.summary}`).join('\n\n');
+        PL.html=''; box.remove(); plaudMake(bar,txt,sel.length); } }); }
+  async function plaudMake(bar,txt,n){ const kind='report'; if(fillBusy) return; fillBusy=true; bar.querySelectorAll('button,input').forEach(x=>x.disabled=true); fillStat(bar,kind,`Plaudの要約${n}件から日報をまとめています…（30秒ほどかかります）`,'');
+    try{ const r=await Promise.race([api({fill:'create_daily_report',plaud:true,messages:[{role:'user',content:[{type:'text',text:`次は、私のPlaudの録音（${jp(PL.date)}、${n}件）の要約です。ここから私の日報を作ってください。`},{type:'text',text:'<plaud_summaries>\n'+txt+'\n</plaud_summaries>'},{type:'text',text:'（入力画面：日報）'}]}]}),new Promise((_,ng)=>setTimeout(()=>ng(new Error('時間がかかりすぎたので止めました')),120000))]);
+      const tu=(r.content||[]).find(c=>c.type==='tool_use'); if(!tu) throw new Error('まとめられませんでした。もう一度お試しください');
+      const res=await FILLAPPLY.report(tu.input||{});
+      fillStat(bar,kind,`✓ Plaudの要約${n}件から本文に入れました。内容を確かめて、直してから保存してください。${res.warn.length?`<br><span class="w">${res.warn.map(esc).join('<br>')}</span>`:''}`,'ok');
+    }catch(e){ fillStat(bar,kind,esc(aiErr(e&&e.message)),'e'); }
+    finally{ fillBusy=false; document.querySelectorAll('.ai-fill').forEach(b=>b.querySelectorAll('button,input').forEach(x=>x.disabled=false)); } }
   async function fillRun(kind,text,bar){ text=String(text||'').trim(); if(!text) return fillStat(bar,kind,'入れたい内容をひとことで書くか、マイクで話してください','e'); if(fillBusy) return;
     fillBusy=true; bar.classList.add('busy'); bar.querySelectorAll('button,input').forEach(x=>x.disabled=true); fillStat(bar,kind,'読み取っています…','');
     try{ const r=await Promise.race([api({fill:FILL[kind][0],messages:[{role:'user',content:[{type:'text',text},{type:'text',text:'（入力画面：'+FILL[kind][1]+'）'}]}]}),new Promise((_,ng)=>setTimeout(()=>ng(new Error('時間がかかりすぎたので止めました')),60000))]);
@@ -13734,6 +13776,7 @@ window.qrcode=module.exports;})();
     const navBtn=()=>{ const nav=document.getElementById('shell-nav'); if(nav&&!nav.querySelector('.ai-nav')){ const b=document.createElement('button'); b.type='button'; b.className='ai-nav'; b.title='AIに聞く'; b.setAttribute('aria-label','AIに聞く'); b.innerHTML=AI_ICON+'<span>AIに聞く</span>'; b.onclick=()=>panel(true); const who=nav.querySelector('.who'), br=nav.querySelector('.brand'); (who||br)?(who||br).after(b):nav.prepend(b); }
       const tb=document.getElementById('shell-tab'); if(tb&&tb.children.length&&!tb.querySelector('.ai-tab')){ const b=document.createElement('button'); b.type='button'; b.className='ai-tab'; b.setAttribute('aria-label','AIに聞く'); b.innerHTML=AI_ICON.replace('style="','style="width:22px;height:22px;')+'<span>AI</span>'; b.onclick=()=>panel(true); const more=tb.querySelector('[data-sgo="more"]'); more?tb.insertBefore(b,more):tb.appendChild(b); }
       const mo=document.querySelector('#shell-more .smore'); if(mo&&!mo.querySelector('.ai-more')){ const b=document.createElement('button'); b.type='button'; b.className='ai-more'; b.innerHTML=AI_ICON+'AIに聞く'; b.onclick=()=>{ const sc=document.querySelector('#shell-more .sscrim'); sc&&sc.click(); panel(true); }; mo.prepend(b); } };
+    plaudStatus();
     let fq=0; const tick=()=>{ navBtn(); if(!fq){ fq=requestAnimationFrame(()=>{ fq=0; try{ fillBars(); }catch(_){ } }); } };
     tick(); new MutationObserver(tick).observe(document.body,{childList:true,subtree:true});
     const busyUi=()=>[...document.querySelectorAll('.sheet,#inst-ov:not([hidden]),#sb-login,#shell-more .smore')].some(e=>e.getClientRects().length&&!e.hidden);
