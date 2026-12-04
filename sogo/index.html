@@ -13628,6 +13628,9 @@ window.qrcode=module.exports;})();
     .ai-plaud-b{flex:none;border:1px solid var(--accent,#2b4aad);background:var(--surface,#fff);color:var(--accent,#2b4aad);border-radius:10px;font:700 13px inherit;font-family:inherit;padding:0 10px;min-height:40px;cursor:pointer;white-space:nowrap}
     .ai-plaud{margin-top:8px;padding:10px;border-radius:10px;background:var(--surface,#fff);border:1px solid var(--line,#d3d8e2);font-size:13px;line-height:1.55}.ai-plaud p{margin:6px 0}.ai-plaud .mu{color:var(--muted,#5a6476);font-size:12px}
     .ai-plaud-h{font-weight:700}.ai-plaud-h.e{color:#a33}.ai-plaud-list{display:flex;flex-direction:column;gap:6px;margin:8px 0;max-height:260px;overflow:auto}.ai-plaud-list label{display:flex;gap:8px;align-items:flex-start;cursor:pointer}.ai-plaud-list label.dim{opacity:.6;cursor:default}.ai-plaud-list input{margin-top:3px}
+    .ai-pd-list{display:flex;flex-direction:column;gap:8px;margin:8px 0;max-height:min(60vh,520px);overflow:auto}.ai-pd{border:1px solid var(--line,#d3d8e2);border-radius:10px;padding:8px 10px}.ai-pd.done{opacity:.65}
+    .ai-pd-h{display:flex;gap:6px;flex-wrap:wrap;align-items:baseline}.ai-pd .tag{font-size:11.5px;background:var(--accent-soft,#e2e8f8);color:var(--accent,#2b4aad);border-radius:6px;padding:1px 6px}.ai-pd .tag.nr{background:#fdf1dc;color:#8a5a00}
+    .ai-pd pre{white-space:pre-wrap;font:inherit;font-size:12.5px;margin:6px 0 0;max-height:240px;overflow:auto;background:var(--bg,#f4f6fa);border-radius:8px;padding:6px 8px}.ai-pd summary{cursor:pointer;font-size:12.5px;color:var(--accent,#2b4aad);margin-top:4px}.ai-pd .ok{color:#1d7a46;font-weight:700;font-size:13px}
     .ai-plaud-btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.ai-plaud-btns button{border:1px solid var(--line,#d3d8e2);background:var(--surface,#fff);color:inherit;border-radius:9px;padding:0 12px;min-height:38px;font:inherit;cursor:pointer}.ai-plaud-btns .pri{background:var(--accent,#2b4aad);border-color:var(--accent,#2b4aad);color:#fff;font-weight:700}.ai-plaud-btns .lnk{border:0;color:var(--muted,#5a6476);text-decoration:underline;margin-left:auto}
     .ai-fill-s{font-size:12.5px;margin-top:6px;line-height:1.5}.ai-fill-ex{color:var(--muted,#5a6476)}.ai-fill-s.ok{color:#1d7a46}.ai-fill-s.e{color:#a33}.ai-fill-s .w{color:#8a5a00}
     .ai-choice{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.ai-choice>div{width:100%}.ai-choice button{border:1px solid var(--accent,#2b4aad);background:var(--accent-soft,#e2e8f8);color:var(--accent,#2b4aad);border-radius:999px;padding:5px 12px;cursor:pointer;font:inherit}.ai-choice button.on{background:var(--accent,#2b4aad);color:#fff}.ai-choice button:disabled{opacity:.6;cursor:default}
@@ -13672,14 +13675,14 @@ window.qrcode=module.exports;})();
     inp.addEventListener('input',()=>{ st.text=inp.value; }); inp.addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.isComposing){ e.preventDefault(); fillRun(kind,inp.value,bar); } });
     go_.onclick=()=>fillRun(kind,inp.value,bar);
     const m=micBtn(inp,(t,err)=>{ if(err) return fillStat(bar,kind,esc(err),'e'); fillRun(kind,t,bar); }); if(m) go_.before(m);
-    if(kind==='report'&&PL.allowed){ const pb=document.createElement('button'); pb.type='button'; pb.className='ai-plaud-b'; pb.textContent='Plaudから'; pb.title='その日のPlaudの録音の要約を読み込んで、日報にまとめる（試作）'; pb.onclick=()=>plaudOpen(bar); go_.after(pb); if(PL.html){ const box=document.createElement('div'); box.className='ai-plaud'; box.innerHTML=PL.html; bar.appendChild(box); plaudWire(bar); } } }); }
+    if(kind==='report'&&PL.allowed){ const pb=document.createElement('button'); pb.type='button'; pb.className='ai-plaud-b'; pb.textContent='Plaudから'; pb.title='その日のPlaudの録音の要約を読み込んで、日報にまとめる（試作）'; pb.onclick=()=>plaudOpen(bar); go_.after(pb); if(PL.html){ const box=document.createElement('div'); box.className='ai-plaud'; box.innerHTML=PL.html; bar.appendChild(box); if(PL.mode==='drafts') plDrafts(bar); else plaudWire(bar); } } }); }
   function fillStat(bar,kind,msg,cls){ const st=FST[kind]||(FST[kind]={}); st.msg=msg; st.cls=cls||''; const live=[...document.querySelectorAll('.ai-fill')].find(b=>b.isConnected)||bar; const s=live.querySelector('.ai-fill-s'); if(s){ s.className='ai-fill-s '+(cls||''); s.innerHTML=msg||''; } }
   let fillBusy=false;
   /* ---- Plaudから日報（試作：連携した人だけ）。要約を取り出すのはサーバー（plaud-link）、まとめるのはAI、保存は本人 ---- */
   const PL={allowed:false,linked:false,html:'',items:[],date:''};
   const plApi=b=>window.__PL_MOCK?window.__PL_MOCK(b):(typeof SHELL!=='undefined'&&SHELL.plaudApi?SHELL.plaudApi(b):Promise.reject(new Error('この画面では使えません')));
   async function plaudStatus(){ try{ const r=await plApi({action:'status'}); PL.allowed=!!r.allowed; PL.linked=!!r.linked; }catch(_){ PL.allowed=false; } }
-  function plSet(bar,h){ PL.html=h; let box=bar.querySelector('.ai-plaud'); if(!box){ box=document.createElement('div'); box.className='ai-plaud'; bar.appendChild(box); } box.innerHTML=h; plaudWire(bar); }
+  function plSet(bar,h){ PL.html=h; PL.mode=''; let box=bar.querySelector('.ai-plaud'); if(!box){ box=document.createElement('div'); box.className='ai-plaud'; bar.appendChild(box); } box.innerHTML=h; plaudWire(bar); }
   const liveBar=()=>[...document.querySelectorAll('.ai-fill')].find(b=>b.isConnected&&b.querySelector('.ai-plaud-b'));
   async function plaudOpen(bar){
     if(!PL.linked){ await plaudStatus(); }
@@ -13696,19 +13699,42 @@ window.qrcode=module.exports;})();
         <div class="ai-plaud-btns"><button type="button" class="pri" data-pl="make">選んだ要約から日報を作る</button><button type="button" data-pl="close">閉じる</button><button type="button" class="lnk" data-pl="unlink">連携を解除</button></div>
         <p class="mu">AIは、要約の中から自分が行ったこと・決まったこと・次の対応だけを日報にまとめ、下の本文に入れます。保存はいつものボタンで。</p>`);
     }catch(e){ const m=String(e&&e.message||e); if(/連携していません|許可が切れて/.test(m)) PL.linked=false; plSet(liveBar()||bar,`<div class="ai-plaud-h e">読み込めませんでした</div><p>${esc(aiErr(m))}</p><div class="ai-plaud-btns"><button type="button" data-pl="close">閉じる</button>${PL.linked?'':'<button type="button" class="pri" data-pl="start">Plaudと連携し直す</button>'}</div>`); } }
+  // 何件かに分かれたときの下書き一覧（1件ずつ「保存」か「この画面に入れる」）
+  function plDrafts(bar){ const d=PL.drafts||[]; const left=d.filter(x=>!x.done).length;
+    plSet(bar,`<div class="ai-plaud-h">日報の下書き ${d.length}件（${esc(jp(PL.date))}）</div><p class="mu">顧客・店舗ごとに分けました。中身を確かめて、1件ずつ保存してください。直したいものは「この画面で直す」で下の入力欄に入れ、いつものボタンで保存します。</p>
+      <div class="ai-pd-list">${d.map((x,i)=>`<div class="ai-pd${x.done?' done':''}"><div class="ai-pd-h"><b>${esc(x.title||'（題名なし）')}</b>${x.who?`<span class="${x.reg?'tag':'tag nr'}">${esc(x.who)}${x.reg?'':'（未登録の名前）'}</span>`:''}${x.src.length?`<span class="mu">録音 ${esc(x.src.join('・'))}</span>`:''}</div>
+        <details${d.length<=2?' open':''}><summary>本文を見る（${x.body.length}字）</summary><pre>${esc(x.body)}</pre></details>
+        <div class="ai-plaud-btns">${x.done?`<span class="ok">✓ ${esc(x.done)}</span>`:`<button type="button" class="pri" data-pd="save" data-i="${i}">この内容で保存</button><button type="button" data-pd="fill" data-i="${i}">この画面で直す</button><button type="button" class="lnk" data-pd="skip" data-i="${i}">使わない</button>`}</div></div>`).join('')}</div>
+      <div class="ai-plaud-btns">${left>1?`<button type="button" class="pri" data-pd="all">残り${left}件をまとめて保存</button>`:''}<button type="button" data-pl="close">閉じる</button></div>`);
+    PL.mode='drafts'; plaudWire(bar); const box=bar.querySelector('.ai-plaud');
+    box.querySelectorAll('[data-pd]').forEach(b=>b.onclick=async()=>{ const a=b.dataset.pd, x=d[+b.dataset.i];
+      const save=async y=>{ const r=await S().aiSaveReport({date:PL.date,title:y.title,body:y.body,tags:y.tags}); y.done=r&&r.ok?'保存しました':''; if(!(r&&r.ok)) throw new Error((r&&r.error)||'保存できませんでした'); };
+      b.disabled=true;
+      try{ if(a==='save') await save(x);
+        else if(a==='skip') x.done='使いません';
+        else if(a==='fill'){ const o=S().sheetObj(); if(o){ o.title=x.title; o.body=x.body; o.date=PL.date; o.tags=[...x.tags]; S().redraw(); } x.done='下の入力欄に入れました（保存は下のボタンで）'; }
+        else if(a==='all'){ for(const y of d.filter(y=>!y.done)) await save(y); } }
+      catch(e){ b.disabled=false; fillStat(bar,'report',esc(aiErr(e&&e.message)),'e'); return; }
+      plDrafts(liveBar()||bar); }); }
   function plaudWire(bar){ const box=bar.querySelector('.ai-plaud'); if(!box) return;
     box.querySelectorAll('[data-pl]').forEach(b=>b.onclick=async()=>{ const a=b.dataset.pl;
       if(a==='close'){ PL.html=''; box.remove(); return; }
       if(a==='start'){ b.disabled=true; const w=window.open('about:blank','_blank'); try{ const r=await plApi({action:'start',ret:location.origin+location.pathname}); if(w) w.location.href=r.url; else location.assign(r.url); plSet(bar,'<div class="ai-plaud-h">Plaudの画面で許可してください</div><p>許可したら、この画面に戻って「Plaudから」をもう一度押してください。</p><div class="ai-plaud-btns"><button type="button" data-pl="close">閉じる</button></div>'); }catch(e){ if(w) w.close(); plSet(bar,`<div class="ai-plaud-h e">連携を始められませんでした</div><p>${esc(aiErr(e&&e.message))}</p><div class="ai-plaud-btns"><button type="button" data-pl="close">閉じる</button></div>`); } return; }
       if(a==='unlink'){ b.disabled=true; try{ await plApi({action:'unlink'}); PL.linked=false; plSet(bar,'<div class="ai-plaud-h">連携を解除しました</div><div class="ai-plaud-btns"><button type="button" data-pl="close">閉じる</button></div>'); }catch(e){ b.disabled=false; } return; }
       if(a==='make'){ const sel=[...box.querySelectorAll('[data-pli]:checked')].map(x=>PL.items[+x.dataset.pli]).filter(x=>x&&x.summary);
-        if(!sel.length) return; const txt=sel.map(x=>`【${x.at} ${x.name}（${x.min}分）】\n${x.summary}`).join('\n\n');
+        if(!sel.length) return; const txt=sel.map((x,i)=>`【${i+1}】${x.at} ${x.name}（${x.min}分）\n${x.summary}`).join('\n\n'); PL.sel=sel;
         PL.html=''; box.remove(); plaudMake(bar,txt,sel.length); } }); }
   async function plaudMake(bar,txt,n){ const kind='report'; if(fillBusy) return; fillBusy=true; bar.querySelectorAll('button,input').forEach(x=>x.disabled=true); fillStat(bar,kind,`Plaudの要約${n}件から日報をまとめています…（30秒ほどかかります）`,'');
     try{ const r=await Promise.race([api({fill:'create_daily_report',plaud:true,messages:[{role:'user',content:[{type:'text',text:`次は、私のPlaudの録音（${jp(PL.date)}、${n}件）の要約です。ここから私の日報を作ってください。`},{type:'text',text:'<plaud_summaries>\n'+txt+'\n</plaud_summaries>'},{type:'text',text:'（入力画面：日報）'}]}]}),new Promise((_,ng)=>setTimeout(()=>ng(new Error('時間がかかりすぎたので止めました')),120000))]);
       const tu=(r.content||[]).find(c=>c.type==='tool_use'); if(!tu) throw new Error('まとめられませんでした。もう一度お試しください');
-      const res=await FILLAPPLY.report(tu.input||{});
-      fillStat(bar,kind,`✓ Plaudの要約${n}件から本文に入れました。内容を確かめて、直してから保存してください。${res.warn.length?`<br><span class="w">${res.warn.map(esc).join('<br>')}</span>`:''}`,'ok');
+      const reps=(Array.isArray(tu.input?.reports)?tu.input.reports:tu.input?.body?[tu.input]:[]).filter(x=>x&&String(x.body||'').trim());
+      if(!reps.length) throw new Error('日報にできる内容が見つかりませんでした');
+      if(reps.length===1){ const res=await FILLAPPLY.report({...reps[0],date:PL.date});
+        fillStat(bar,kind,`✓ Plaudの要約${n}件から本文に入れました。内容を確かめて、直してから保存してください。${res.warn.length?`<br><span class="w">${res.warn.map(esc).join('<br>')}</span>`:''}`,'ok'); return; }
+      PL.drafts=reps.map(x=>{ const t=resolve({customer:x.customer,site:x.site}); const tags=[]; if(t.cust) tags.push({k:'customer',id:t.cust}); if(t.site) tags.push({k:'site',id:t.site});
+        return {title:String(x.title||'').slice(0,120),body:String(x.body).slice(0,6000),tags,who:[gname('sites',t.site)||'',(!t.site&&gname('customers',t.cust))||''].filter(Boolean).join('')||[x.site,x.customer].filter(Boolean).join(' ')||'',reg:!!(t.site||t.cust),src:(x.sources||[]).map(i=>PL.sel?.[i-1]?.at).filter(Boolean),done:''}; });
+      fillStat(bar,kind,`✓ Plaudの要約${n}件から、顧客・店舗ごとに${reps.length}件の日報に分けました。下で確かめて保存してください。`,'ok');
+      plDrafts(liveBar()||bar);
     }catch(e){ fillStat(bar,kind,esc(aiErr(e&&e.message)),'e'); }
     finally{ fillBusy=false; document.querySelectorAll('.ai-fill').forEach(b=>b.querySelectorAll('button,input').forEach(x=>x.disabled=false)); } }
   async function fillRun(kind,text,bar){ text=String(text||'').trim(); if(!text) return fillStat(bar,kind,'入れたい内容をひとことで書くか、マイクで話してください','e'); if(fillBusy) return;
