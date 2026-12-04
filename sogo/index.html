@@ -617,7 +617,10 @@ body.kiosk-on .app,body.kiosk-on #shell-tab{display:none}
 #S .calwrap>.calday h2{position:sticky;top:0;background:var(--surface);z-index:1}
 #S .calwrap.closed{grid-template-columns:minmax(0,1fr) 34px}
 #S .calwrap.closed>.calday{display:none}
-#S .calwrap.closed>.calside-open{display:block;writing-mode:vertical-rl;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:12px 6px;font:inherit;font-size:13px;color:var(--accent);cursor:pointer;position:sticky;top:12px}
+#S .calwrap.closed>.calside-open{display:block;writing-mode:vertical-rl;border:1px solid var(--accent);background:var(--accent);border-radius:10px;padding:14px 8px;font:inherit;font-size:14px;font-weight:700;color:var(--accent-fg);cursor:pointer;position:sticky;top:12px;box-shadow:0 2px 8px rgba(43,74,173,.3);letter-spacing:.08em}
+#S .calwrap.closed>.calside-open:hover{filter:brightness(1.1)}
+#S .calfold{border:1.5px solid var(--accent)!important;color:var(--accent)!important;background:var(--surface)!important;font-weight:700}
+#S .calfold:hover{background:var(--accent-soft)!important}
 }
 @media (max-width:900px){#S .pc-only{display:none!important}}
 #S .stbl{border-collapse:separate;border-spacing:0;background:var(--surface);border-top:1px solid var(--line);border-left:1px solid var(--line)}
@@ -1844,8 +1847,8 @@ function monthCal(ids){
   h+=`</div>`;
   const evs=eventsFor(VS.calSel,ids);
   const ws=ids.length===1&&isShiftStaff(get('staff',ids[0]))?wishOf(ids[0],VS.calSel):null;
-  h+=`<div class="calday panel ${isShiftStaff(me())&&ids.length===1?'always':''}"><h2>${jd(VS.calSel)}${ws?' '+wishBadge(ws):''}<span class="sp"><button class="btn sm" data-act="newEvent" data-date="${VS.calSel}">＋ 予定</button><button class="btn sm ghost pc-only" data-act="calSide" title="右の欄をたたむ" aria-label="右の欄をたたむ">›</button></span></h2><div class="pbody">${ws?.kind==='on'?`<div class="form" style="margin-bottom:8px"><label class="fld"><span>出勤希望 開始</span><input class="inp" type="time" data-wf="start" data-id="${ws.id}" value="${ws.start||''}"></label><label class="fld"><span>終了</span><input class="inp" type="time" data-wf="end" data-id="${ws.id}" value="${ws.end||''}"></label></div>`:''}${ws?`<label class="fld" style="margin-bottom:8px"><span>希望のメモ</span><input class="inp" data-wf="note" data-id="${ws.id}" value="${esc(ws.note||'')}" placeholder="例：午前のみ可、通院のため"></label>`:''}${evs.length?`<div class="list">${evs.map(evRow).join('')}</div>`:'<div class="empty">予定はありません</div>'}</div></div>`;
-  h+=`<button class="calside-open pc-only" data-act="calSide" title="右の欄を開く">‹ ${esc(jd(VS.calSel))} の予定</button></div>`;
+  h+=`<div class="calday panel ${isShiftStaff(me())&&ids.length===1?'always':''}"><h2>${jd(VS.calSel)}${ws?' '+wishBadge(ws):''}<span class="sp"><button class="btn sm" data-act="newEvent" data-date="${VS.calSel}">＋ 予定</button><button class="btn sm pc-only calfold" data-act="calSide" title="この欄をたたんでカレンダーを広くする" aria-label="右の欄をたたむ"><span aria-hidden="true">»</span> たたむ</button></span></h2><div class="pbody">${ws?.kind==='on'?`<div class="form" style="margin-bottom:8px"><label class="fld"><span>出勤希望 開始</span><input class="inp" type="time" data-wf="start" data-id="${ws.id}" value="${ws.start||''}"></label><label class="fld"><span>終了</span><input class="inp" type="time" data-wf="end" data-id="${ws.id}" value="${ws.end||''}"></label></div>`:''}${ws?`<label class="fld" style="margin-bottom:8px"><span>希望のメモ</span><input class="inp" data-wf="note" data-id="${ws.id}" value="${esc(ws.note||'')}" placeholder="例：午前のみ可、通院のため"></label>`:''}${evs.length?`<div class="list">${evs.map(evRow).join('')}</div>`:'<div class="empty">予定はありません</div>'}</div></div>`;
+  h+=`<button class="calside-open pc-only" data-act="calSide" title="右の欄を開く">« 開く　${esc(jd(VS.calSel))} の予定</button></div>`;
   return h;
 }
 function weekBoard(ids){
