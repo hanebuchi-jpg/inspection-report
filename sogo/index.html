@@ -6433,7 +6433,7 @@ SHEETS.supplyReq=()=>{ const r=sheet.r; const ss=canStock()?sitesOf():sitesOf().
   const mins=Object.fromEntries(items().map(x=>[x.id,(x.siteMin||{})[r.siteId]]));
   return {title:'補充を依頼',body:`<label class="fld"><span>現場</span><select class="inp" data-rq="siteId">${ss.map(s=>`<option value="${s.id}" ${s.id===r.siteId?'selected':''}>${esc(s.name)}</option>`).join('')||'<option value="">担当現場がありません</option>'}</select></label>
     <input class="inp search" id="rq-q" placeholder="品名で探す" value="${esc(sheet.q||'')}" style="margin:10px 0">
-    <div class="list">${its.sort(by(x=>mins[x.id]?0:1)).slice(0,60).map(x=>{ const l=(r.lines||[]).find(l=>l.itemId===x.id); return `<div class="li"><span class="grow">${esc(x.name)}${mins[x.id]?`<span class="small muted">　定数 ${mins[x.id]}・いま ${stockAt(x.id,r.siteId)}</span>`:''}</span><input class="inp num" style="width:72px;text-align:right" inputmode="numeric" data-rql="${x.id}" value="${l?l.qty:''}" placeholder="0"> <span class="small">${esc(x.unit||'')}</span></div>`; }).join('')||'<p class="empty">品目がありません。事務所に登録を頼んでください。</p>'}</div>
+    <div class="list">${its.sort(by(x=>(r.lines||[]).some(l=>l.itemId===x.id)?0:mins[x.id]?1:2)).slice(0,60).map(x=>{ const l=(r.lines||[]).find(l=>l.itemId===x.id); return `<div class="li"><span class="grow">${esc(x.name)}${mins[x.id]?`<span class="small muted">　定数 ${mins[x.id]}・いま ${stockAt(x.id,r.siteId)}</span>`:''}</span><input class="inp num" style="width:72px;text-align:right" inputmode="numeric" data-rql="${x.id}" value="${l?l.qty:''}" placeholder="0"> <span class="small">${esc(x.unit||'')}</span></div>`; }).join('')||'<p class="empty">品目がありません。事務所に登録を頼んでください。</p>'}</div>
     <label class="fld" style="margin-top:10px"><span>メモ（急ぎ・ほかに欲しい物など）</span><input class="inp" data-rq="note" value="${esc(r.note||'')}"></label>`,
     foot:`<button class="btn" data-act="close">閉じる</button><button class="btn pri" data-act="reqSend">依頼する</button>`}; };
 
@@ -6934,6 +6934,7 @@ window.S_API={ newReport:o=>newReport(o),
   evTypes:()=>tyList().filter(t=>!t.hidden).map(t=>({v:t.v,name:t.name})),
   newEventDraft:o=>{ const e={id:null,title:'',date:today(),start:'',end:'',type:'作業',staffIds:[meId()],customerId:'',siteId:'',jobId:'',note:'',dispatch:true,...o}; if(!e.staffIds||!e.staffIds.length) e.staffIds=[meId()]; if(e.endDate&&e.endDate<=e.date) delete e.endDate; openSheet({kind:'event',e,sug:null}); return true; },
   leaveKinds:()=>LV_KINDS.map(([k,l])=>({kind:k,label:l})),
+  sheetKind:()=>sheet?sheet.kind:'', sheetObj:()=>{ if(!sheet) return null; const k=sheet.kind; return k==='fix'?sheet:({event:sheet.e,leaveReq:sheet.l,report:sheet.r,supplyReq:sheet.r,resBook:sheet.b})[k]||null; }, redraw:()=>{ if(sheet) renderOverlay(); },
   newLeaveDraft:o=>{ openSheet({kind:'leaveReq',l:{kind:'paid',unit:'full',date:today(),workDate:'',hours:'',start:'',end:'',time:'',sub:'',reason:'',staffId:meId(),...o}}); return true; },
   go(r){ VS.route=r; closeSheet(); render(); },
   route:()=>VS.route,
@@ -11085,7 +11086,7 @@ function aiFindVisits(f){ const out=[]; all('visits').forEach(v=>{ if(!visibleVi
     if(f.month&&d&&ymOf(d)!==f.month) return; if(f.status&&(v.status||'予定')!==f.status) return; if(!f.status&&['完了','中止'].includes(v.status)) return;
     const i=visitInfo(v.id); if(!i) return; if(f.site&&!nz(i.site+' '+i.cust).includes(nz(f.site))) return; if(f.text&&!nz(i.title+' '+(i.jobTitle||'')).includes(nz(f.text))) return;
     out.push({...i,month:mo}); }); return out.sort((a,b)=>((a.date||a.month+'-99')+a.start).localeCompare((b.date||b.month+'-99')+b.start)); }
-window.G_API={aiSaveJob:d=>aiSaveJob(d),aiSaveCust:d=>aiSaveCust(d),aiPatchVisits:r=>aiPatchVisits(r),aiFindVisits:f=>aiFindVisits(f),can:a=>can(a),newJobDraft:d=>{ openSheet({kind:'newJob',live:false,draft:{customerId:'',siteId:'',type:'スポット',ownerId:isOfficeMe()?SHELL.meId():'',...d}}); return true; },aiSales:a=>aiSales(a||{}),rkOpenVisit:(id,m)=>rkOpenVisit(id,m),rbSource:(s,p)=>rbSource(s,p),rbSuggest:m=>rbSuggest(m),rbComplete:o=>rbComplete(o),rbSaveOrder:(s,l)=>rbSaveOrder(s,l),pdfLib:()=>loadPdfLib(),upload:(f,prefix)=>assets?assets.upload(f,prefix):Promise.reject(new Error('この画面ではファイルを保存できません')),openRsend:id=>{ if(get('visits',id)) openSheet({kind:'rsend',id}); },rkOpenPorder:(p,k,m)=>rkOpenPorder(p,k,m),
+window.G_API={sheetKind:()=>sheet?sheet.kind:'',aiSaveJob:d=>aiSaveJob(d),aiSaveCust:d=>aiSaveCust(d),aiPatchVisits:r=>aiPatchVisits(r),aiFindVisits:f=>aiFindVisits(f),can:a=>can(a),newJobDraft:d=>{ openSheet({kind:'newJob',live:false,draft:{customerId:'',siteId:'',type:'スポット',ownerId:isOfficeMe()?SHELL.meId():'',...d}}); return true; },aiSales:a=>aiSales(a||{}),rkOpenVisit:(id,m)=>rkOpenVisit(id,m),rbSource:(s,p)=>rbSource(s,p),rbSuggest:m=>rbSuggest(m),rbComplete:o=>rbComplete(o),rbSaveOrder:(s,l)=>rbSaveOrder(s,l),pdfLib:()=>loadPdfLib(),upload:(f,prefix)=>assets?assets.upload(f,prefix):Promise.reject(new Error('この画面ではファイルを保存できません')),openRsend:id=>{ if(get('visits',id)) openSheet({kind:'rsend',id}); },rkOpenPorder:(p,k,m)=>rkOpenPorder(p,k,m),
   go(r){ if(r!=='schedule') VS.multi=null; VS.route=r; VS.more=false; VS.placing=null; VS.picker=null; sheet=null; render(); },
   route:()=>VS.route,
   badges(){ const c=counts(); return {jobs:c.follow+c.rec, schedule:c.unsched+c.late}; },
@@ -13181,23 +13182,51 @@ window.qrcode=module.exports;})();
   let NOTES=[]; let cardSeq=0;
   const nm=id=>(S().get('staff',id)||{}).name||'';
   const gname=(c,id)=>id?((G().get(c,id)||{}).name||''):'';
-  function card(o){ // o:{title,rows:[[label,value,warn]],items?:[{label,checked}],warn?,saveLabel,save:async(selIdx)=>({ok,msg,error}),edit?:()=>void,summary}
-    const id='c'+(++cardSeq);
-    const rowsH=(o.rows||[]).filter(r=>r&&r[1]!==''&&r[1]!=null).map(r=>`<tr><th>${esc(r[0])}</th><td${r[2]?' class="w"':''}>${esc(String(r[1]))}</td></tr>`).join('');
+  // 直せる項目：rows の4つ目に {k,type,v,opts} を付ける。type: text/textarea/date/time/number/sel/staff/site/trange/drange
+  const sitesDl=()=>{ let d=document.getElementById('ai-dl-sites'); if(!d){ d=document.createElement('datalist'); d.id='ai-dl-sites'; document.body.appendChild(d); }
+    d.innerHTML=(G().list('sites')||[]).slice(0,2000).map(s=>`<option value="${esc(s.name)}">`).join(''); return d.id; };
+  function fInput(f){ const v=f.v??'';
+    if(f.type==='textarea') return `<textarea class="ai-ci" rows="4">${esc(v)}</textarea>`;
+    if(f.type==='sel') return `<select class="ai-ci">${(f.opts||[]).map(([a,l])=>`<option value="${esc(a)}" ${String(a)===String(v)?'selected':''}>${esc(l)}</option>`).join('')}</select>`;
+    if(f.type==='staff'){ const on=new Set(v||[]); const ls=(S().list('staff')||[]).filter(x=>!x.inactive||on.has(x.id)).sort((a,b)=>(on.has(b.id)-on.has(a.id))||String(a.kana||a.name).localeCompare(String(b.kana||b.name),'ja'));
+      return `<div class="ai-cstaff">${ls.map(x=>`<label><input type="checkbox" value="${esc(x.id)}" ${on.has(x.id)?'checked':''}> ${esc(x.name)}</label>`).join('')}</div>`; }
+    if(f.type==='site') return `<input class="ai-ci" list="${sitesDl()}" value="${esc(v)}" placeholder="現場名（空にすると外す）">`;
+    if(f.type==='trange') return `<span class="ai-cpair"><input class="ai-ci" type="time" value="${esc(v[0]||'')}">〜<input class="ai-ci" type="time" value="${esc(v[1]||'')}"></span>`;
+    if(f.type==='drange') return `<span class="ai-cpair"><input class="ai-ci" type="date" value="${esc(v[0]||'')}">〜<input class="ai-ci" type="date" value="${esc(v[1]||'')}" title="何日か続くときだけ"></span>`;
+    const ty={date:'date',time:'time',number:'number'}[f.type]||'text';
+    return `<input class="ai-ci" type="${ty}" ${ty==='number'?'inputmode="decimal" min="0"':''} value="${esc(v)}">`; }
+  function fValue(f,td){ const ins=[...td.querySelectorAll('.ai-ci')];
+    if(f.type==='staff') return [...td.querySelectorAll('.ai-cstaff input:checked')].map(x=>x.value);
+    if(f.type==='trange'||f.type==='drange') return [ins[0].value,ins[1].value];
+    return ins[0]?ins[0].value:''; }
+  function card(o){ // o:{title,rows:[[label,value,warn,field?]],items?:[{label,checked}],warn?,saveLabel,save:async(selIdx,vals)=>({ok,msg,error}),edit?:(vals)=>void,summary}
+    const id='c'+(++cardSeq); const F=[];
+    const rowsH=(o.rows||[]).filter(r=>r&&(r[3]||(r[1]!==''&&r[1]!=null))).map(r=>{ const f=r[3]; if(f) F.push(f);
+      return `<tr${f?` class="ed" data-k="${esc(f.k)}" tabindex="0"`:''}><th>${esc(r[0])}</th><td${r[2]?' class="w"':''}>${r[1]!==''&&r[1]!=null?esc(String(r[1])):'<span class="ai-cnone">—</span>'}${f?'<span class="ai-cpen" aria-hidden="true">✎</span>':''}</td></tr>`; }).join('');
     const itemsH=(o.items||[]).length?`<div class="ai-card-items">${o.items.map((it,i)=>`<label><input type="checkbox" data-i="${i}" ${it.checked===false?'':'checked'}> <span>${esc(it.label)}</span></label>`).join('')}</div>`:'';
-    const d=add('a',`<div class="ai-card" id="${id}"><div class="ai-card-h">${esc(o.title)}</div>${rowsH?`<table>${rowsH}</table>`:''}${itemsH}${o.warn?`<div class="ai-card-w">${esc(o.warn)}</div>`:''}
+    const d=add('a',`<div class="ai-card" id="${id}"><div class="ai-card-h">${esc(o.title)}</div>${rowsH?`<table>${rowsH}</table>`:''}${F.length?'<div class="ai-card-hint">✎ の項目は押すとここで直せます</div>':''}${itemsH}${o.warn?`<div class="ai-card-w">${esc(o.warn)}</div>`:''}
       <div class="ai-card-b"><button type="button" class="ok">${esc(o.saveLabel||'保存する')}</button>${o.edit?'<button type="button" class="ed">画面で直す</button>':''}<button type="button" class="no">やめる</button></div><div class="ai-card-r" hidden></div></div>`);
-    const c=d.querySelector('.ai-card'), res=c.querySelector('.ai-card-r');
-    const done=(t,cls)=>{ c.querySelectorAll('.ai-card-b button,input').forEach(b=>b.disabled=true); res.hidden=false; res.className='ai-card-r '+(cls||''); res.textContent=t; };
+    const c=d.querySelector('.ai-card'), res=c.querySelector('.ai-card-r'); let closed=false;
+    const open=tr=>{ if(closed||tr.classList.contains('on')) return; const f=F.find(x=>x.k===tr.dataset.k); if(!f) return; tr.classList.add('on'); const td=tr.querySelector('td'); td.className=''; td.innerHTML=fInput(f);
+      const i=td.querySelector('.ai-ci,input'); if(i){ i.focus(); try{ if(i.showPicker&&/date|time/.test(i.type)&&isMob()) i.showPicker(); }catch(_){} } };
+    c.querySelectorAll('tr.ed').forEach(tr=>{ tr.onclick=e=>{ if(!e.target.closest('.ai-ci,.ai-cstaff')) open(tr); }; tr.onkeydown=e=>{ if(e.key==='Enter'&&!tr.classList.contains('on')){ e.preventDefault(); open(tr); } }; });
+    const vals=()=>{ const v={}; c.querySelectorAll('tr.ed.on').forEach(tr=>{ const f=F.find(x=>x.k===tr.dataset.k); if(f) v[f.k]=fValue(f,tr.querySelector('td')); }); return v; };
+    const changed=v=>Object.keys(v).map(k=>((o.rows||[]).find(r=>r&&r[3]&&r[3].k===k)||[k])[0]);
+    const done=(t,cls)=>{ closed=true; c.querySelectorAll('.ai-card-b button,input,select,textarea').forEach(b=>b.disabled=true); res.hidden=false; res.className='ai-card-r '+(cls||''); res.textContent=t; };
     c.querySelector('.ok').onclick=async()=>{ const sel=[...c.querySelectorAll('.ai-card-items input')].filter(x=>x.checked).map(x=>+x.dataset.i);
       if((o.items||[]).length&&!sel.length){ res.hidden=false; res.textContent='1件以上チェックしてください'; return; }
-      c.querySelectorAll('.ai-card-b button').forEach(b=>b.disabled=true); res.hidden=false; res.textContent='保存しています…';
-      let r; try{ r=await o.save(sel); }catch(e){ r={ok:false,error:String(e&&e.message||e)}; }
-      if(r&&r.ok){ done('✓ '+(r.msg||'保存しました'),'ok'); NOTES.push(`「${o.summary||o.title}」を保存しました（${r.msg||''}）`); }
+      const v=vals(), ch=changed(v), chT=ch.length?`（カードで直した項目：${ch.join('・')}）`:'';
+      c.querySelectorAll('.ai-card-b button').forEach(b=>b.disabled=true); res.hidden=false; res.className='ai-card-r'; res.textContent='保存しています…';
+      let r; try{ r=await o.save(sel,v); }catch(e){ r={ok:false,error:String(e&&e.message||e)}; }
+      if(r&&r.ok){ done('✓ '+(r.msg||'保存しました'),'ok'); NOTES.push(`「${o.summary||o.title}」を保存しました${chT}（${r.msg||''}）`); }
       else { c.querySelectorAll('.ai-card-b button').forEach(b=>b.disabled=false); res.textContent='保存できませんでした：'+((r&&r.error)||'理由不明'); NOTES.push(`「${o.summary||o.title}」は保存できませんでした（${(r&&r.error)||''}）`); } };
     c.querySelector('.no').onclick=()=>{ done('やめました'); NOTES.push(`「${o.summary||o.title}」はやめました`); };
-    if(o.edit) c.querySelector('.ed').onclick=()=>{ done('入力画面で直します（まだ保存していません）'); NOTES.push(`「${o.summary||o.title}」は入力画面で直すことにしました`); o.edit(); if(isMob()) panel(false,true); };
+    if(o.edit) c.querySelector('.ed').onclick=()=>{ let v; try{ v=vals(); o.edit(v); }catch(e){ res.hidden=false; res.textContent=String(e&&e.message||e); return; } done('入力画面で直します（まだ保存していません）'); NOTES.push(`「${o.summary||o.title}」は入力画面で直すことにしました`); if(isMob()) panel(false,true); };
     return id; }
+  // カードで直した値を当てはめる道具
+  const siteByName=n=>{ n=String(n||'').trim(); if(!n) return null; const ls=G().list('sites')||[]; const ex=ls.filter(s=>s.name===n); if(ex.length===1) return ex[0]; const r=pick(ls,n,x=>[x.name,x.kana,x.storeNo]); if(r.one) return r.one; throw new Error(r.many.length?`現場「${n}」が1つに決まりません（候補：${r.many.slice(0,5).map(x=>x.name).join('・')}）`:`現場「${n}」が見つかりません`); };
+  const vNum=v=>v===''||v==null?'':Math.max(0,+v||0);
+  const fT=(k,v)=>({k,type:'text',v}), fA=(k,v)=>({k,type:'textarea',v}), fD=(k,v)=>({k,type:'date',v}), fTm=(k,v)=>({k,type:'time',v}), fN=(k,v)=>({k,type:'number',v});
   const CARD_NOTE='確認カードをチャットに出しました。まだ保存していません。相手が「保存する」を押すと保存されます（結果は次の発言の最初に届きます）。保存したとは言わない。';
   const D8=v=>/^\d{4}-\d\d-\d\d$/.test(v||'')?v:'';
   const TM=v=>{ const m=String(v||'').replace(/[：]/g,':').match(/^(\d{1,2}):?(\d{2})?$/); return m?String(+m[1]).padStart(2,'0')+':'+(m[2]||'00'):''; };
@@ -13213,40 +13242,56 @@ window.qrcode=module.exports;})();
   function evBuild(a,x){ const types=S().evTypes(); const ty=types.find(t=>t.v===a.type||t.name===a.type)?.v||(x.cust?'作業':(types[0]?.v||'作業'));
     const d=D8(a.date)||today(), ed=D8(a.endDate)&&a.endDate>d?a.endDate:''; const e={title:String(a.title||'').slice(0,120),date:d,start:TM(a.start),end:TM(a.end),type:ty,customerId:x.cust,siteId:x.site,note:String(a.note||'').slice(0,2000)};
     if(x.staffIds.length) e.staffIds=x.staffIds; if(ed) e.endDate=ed; if(e.start&&!e.end&&a.hours>0) e.end=addH(e.start,a.hours); return e; }
+  function evApply(e0,v){ const e={...e0}; if(!v) return e;
+    if(v.title!=null){ e.title=String(v.title).trim().slice(0,120); if(!e.title) throw new Error('名前が空です'); }
+    if(v.date){ const d=D8(v.date[0]); if(!d) throw new Error('日付を入れてください'); e.date=d; const ed=D8(v.date[1]); if(ed&&ed>d) e.endDate=ed; else delete e.endDate; }
+    if(v.time){ e.start=TM(v.time[0]); e.end=TM(v.time[1]); if(e.start&&e.end&&e.end<=e.start) throw new Error('終わりの時刻が始まりより前です'); }
+    if(v.type!=null) e.type=v.type;
+    if(v.site!=null){ const st=siteByName(v.site); e.siteId=st?st.id:''; if(st) e.customerId=st.customerId||e.customerId; }
+    if(v.staff){ if(!v.staff.length) throw new Error('担当を1人以上選んでください'); e.staffIds=v.staff; }
+    if(v.note!=null) e.note=String(v.note).slice(0,2000);
+    return e; }
+  function lvApply(l0,v){ const l={...l0}; if(!v) return l;
+    if(v.date!=null){ l.date=D8(v.date); if(!l.date) throw new Error('日付を入れてください'); }
+    if(v.unit) l.unit=v.unit; if(v.hours!=null) l.hours=String(vNum(v.hours)||''); if(v.workDate!=null) l.workDate=D8(v.workDate);
+    if(v.se){ l.start=TM(v.se[0]); l.end=TM(v.se[1]); } if(v.time!=null) l.time=TM(v.time); if(v.reason!=null) l.reason=String(v.reason).slice(0,500);
+    if(l.kind==='swap'&&!l.workDate) throw new Error('振替休日は代わりに出勤する日が要ります'); return l; }
   const CREATE={
     create_event:a=>{ const x=resolve(a); if(x.miss.length||x.amb.length) return stopNames(x); const e=evBuild(a,x);
       const disp=e.type==='作業'&&!!e.customerId;
       const dupE=(S().list('events')||[]).some(v=>v.date===e.date&&(v.title===e.title||(e.start&&v.start===e.start&&(v.staffIds||[]).some(i=>(e.staffIds||[S().meId()]).includes(i))&&(v.siteId||'')===(e.siteId||''))));
       const dupV=e.siteId?(G().aiFindVisits?G().aiFindVisits({from:e.date,to:e.date,status:''}):[]).some(v=>v.date===e.date&&(G().get('visits',v.id)||{}).siteId===e.siteId):false;
       card({title:disp?'作業予定を作ります（日程・差配）':'予定を作ります',summary:`${jp(e.date)} ${e.title}`,
-        rows:[['名前',e.title],['日付',jp(e.date)+(e.endDate?` 〜 ${jp(e.endDate)}`:'')],['時間',[e.start,e.end].filter(Boolean).join('〜')||'時間なし'],['種別',e.type],['顧客',gname('customers',e.customerId)],['現場',gname('sites',e.siteId)],['担当',(e.staffIds||[S().meId()]).map(nm).join('・')],['メモ',e.note]],
+        rows:[['名前',e.title,'',fT('title',e.title)],['日付',jp(e.date)+(e.endDate?` 〜 ${jp(e.endDate)}`:''),'',{k:'date',type:'drange',v:[e.date,e.endDate||'']}],['時間',[e.start,e.end].filter(Boolean).join('〜')||'時間なし','',{k:'time',type:'trange',v:[e.start,e.end]}],['種別',e.type,'',{k:'type',type:'sel',v:e.type,opts:S().evTypes().map(t=>[t.v,t.name||t.v])}],['顧客',gname('customers',e.customerId)],['現場',gname('sites',e.siteId),'',{k:'site',type:'site',v:gname('sites',e.siteId)}],['担当',(e.staffIds||[S().meId()]).map(nm).join('・'),'',{k:'staff',type:'staff',v:e.staffIds||[S().meId()]}],['メモ',e.note,'',fA('note',e.note)]],
         warn:dupE||dupV?'同じ日に同じような予定がすでにあります。二重になっていないか確かめてください。':'', saveLabel:dupE||dupV?'それでも保存する':'保存する',
-        save:()=>S().aiSaveEvent(e), edit:()=>S().newEventDraft(e)});
+        save:(_,v)=>S().aiSaveEvent(evApply(e,v)), edit:v=>S().newEventDraft(evApply(e,v))});
       return {ok:true,card:true,content:{...e,staff:(e.staffIds||[]).map(nm),customer:gname('customers',e.customerId),site:gname('sites',e.siteId)},note:CARD_NOTE}; },
     create_leave:a=>{ const ks=S().leaveKinds(); const k=ks.find(x=>x.kind===a.kind||x.label===a.kind||x.label.startsWith(a.kind||'-'))?.kind||'paid';
       const l={kind:k,unit:['full','am','pm','hour'].includes(a.unit)?a.unit:'full',date:D8(a.date)||today(),workDate:D8(a.workDate),hours:a.hours?String(a.hours):'',start:TM(a.start),end:TM(a.end),time:TM(a.time),reason:String(a.reason||'').slice(0,500)};
       if(k==='swap'&&!l.workDate) return {ok:false,error:'振替休日は「代わりに出勤する日」が要ります。相手に聞いてからもう一度呼ぶ'};
       const UL={full:'全日',am:'午前休',pm:'午後休',hour:'時間単位'};
       card({title:'申請します（'+(ks.find(x=>x.kind===k)?.label||k)+'）',summary:`${jp(l.date)} ${ks.find(x=>x.kind===k)?.label||k}`,
-        rows:[['種類',ks.find(x=>x.kind===k)?.label],['日付',jp(l.date)],['単位',k==='paid'?UL[l.unit]+(l.unit==='hour'?` ${l.hours}時間`:''):''],['出勤日（振替・代休）',jp(l.workDate)],['時間',k==='ot'||k==='eot'?[l.start,l.end].filter(Boolean).join('〜')+(l.hours?`（${l.hours}時間）`:''):''],['時刻',l.time],['理由',l.reason],['届く先','承認する人（責任者）']],
-        saveLabel:'申請する',save:()=>S().aiSaveLeave(l),edit:()=>S().newLeaveDraft(l)});
+        rows:[['種類',ks.find(x=>x.kind===k)?.label],['日付',jp(l.date),'',fD('date',l.date)],k==='paid'?['単位',UL[l.unit],'',{k:'unit',type:'sel',v:l.unit,opts:Object.entries(UL)}]:null,k==='paid'&&l.unit==='hour'||k==='ot'||k==='eot'?['時間数',l.hours?l.hours+'時間':'','',fN('hours',l.hours)]:null,k==='swap'||k==='comp'||l.workDate?['出勤日（振替・代休）',jp(l.workDate),'',fD('workDate',l.workDate)]:null,k==='ot'||k==='eot'?['時間',[l.start,l.end].filter(Boolean).join('〜'),'',{k:'se',type:'trange',v:[l.start,l.end]}]:null,l.time||k==='late'||k==='early'?['時刻',l.time,'',fTm('time',l.time)]:null,['理由',l.reason,'',fT('reason',l.reason)],['届く先','承認する人（責任者）']],
+        saveLabel:'申請する',save:(_,v)=>S().aiSaveLeave(lvApply(l,v)),edit:v=>S().newLeaveDraft(lvApply(l,v))});
       return {ok:true,card:true,note:CARD_NOTE}; },
     create_fix_request:a=>{ const d=D8(a.date); if(!d) return {ok:false,error:'日付がありません'}; const cur=S().punchOf(S().meId(),d)||{};
       if(S().closed&&S().closed(d.slice(0,7))) return {ok:false,error:'その月は勤怠を締めてあるため申請できません。責任者に伝えるよう案内する'};
       const o={date:d,in:TM(a.in),out:TM(a.out),breakMin:a.breakMin!=null?+a.breakMin:'',reason:String(a.reason||'').slice(0,300)}; if(!o.reason) return {ok:false,error:'理由が要ります（例：打刻忘れ）。相手に聞いてからもう一度呼ぶ'};
-      card({title:'打刻の修正を申請します',summary:`${jp(d)} 打刻の修正`,rows:[['日付',jp(d)],['出勤',`${cur.in||'—'} → ${o.in||cur.in||'—'}`],['退勤',`${cur.out||'—'} → ${o.out||cur.out||'—'}`],['休憩',o.breakMin!==''?`${cur.breakMin??'—'}分 → ${o.breakMin}分`:''],['理由',o.reason],['届く先','承認する人（責任者）']],
-        saveLabel:'申請する',save:()=>S().aiSaveFix(o)});
+      card({title:'打刻の修正を申請します',summary:`${jp(d)} 打刻の修正`,rows:[['日付',jp(d)],['出勤',`${cur.in||'—'} → ${o.in||cur.in||'—'}`,'',fTm('in',o.in||cur.in||'')],['退勤',`${cur.out||'—'} → ${o.out||cur.out||'—'}`,'',fTm('out',o.out||cur.out||'')],['休憩',o.breakMin!==''?`${cur.breakMin??'—'}分 → ${o.breakMin}分`:`${cur.breakMin??'—'}分`,'',fN('breakMin',o.breakMin!==''?o.breakMin:(cur.breakMin??''))],['理由',o.reason,'',fT('reason',o.reason)],['届く先','承認する人（責任者）']],
+        saveLabel:'申請する',save:(_,v)=>{ const x={...o}; if(v.in!=null) x.in=TM(v.in); if(v.out!=null) x.out=TM(v.out); if(v.breakMin!=null) x.breakMin=v.breakMin===''?'':vNum(v.breakMin); if(v.reason!=null) x.reason=String(v.reason).trim(); if(!x.reason) throw new Error('理由を入れてください'); if(x.in&&x.out&&x.out<=x.in) throw new Error('退勤が出勤より前です'); return S().aiSaveFix(x); }});
       return {ok:true,card:true,note:CARD_NOTE}; },
     create_daily_report:a=>{ const body=String(a.body||'').slice(0,6000); if(!body.trim()) return {ok:false,error:'本文がありません'}; const d=D8(a.date)||today();
       const x=resolve({customer:a.customer,site:a.site}); const tags=[]; if(x.cust) tags.push({k:'customer',id:x.cust}); if(x.site) tags.push({k:'site',id:x.site});
-      card({title:'日常報告を保存します',summary:`${jp(d)} 日報`,rows:[['日付',jp(d)],['題名',a.title||''],['顧客',gname('customers',x.cust)],['現場',gname('sites',x.site)],['本文',body.length>400?body.slice(0,400)+'…':body]],
-        save:()=>S().aiSaveReport({date:d,body,title:a.title||'',tags}),edit:()=>S().newReport({date:d,body,tags})});
+      const rpA=v=>{ const r={date:d,body,title:a.title||'',tags}; if(v.date!=null){ r.date=D8(v.date); if(!r.date) throw new Error('日付を入れてください'); } if(v.title!=null) r.title=String(v.title).slice(0,120); if(v.body!=null){ r.body=String(v.body).slice(0,6000); if(!r.body.trim()) throw new Error('本文が空です'); } return r; };
+      card({title:'日常報告を保存します',summary:`${jp(d)} 日報`,rows:[['日付',jp(d),'',fD('date',d)],['題名',a.title||'','',fT('title',a.title||'')],['顧客',gname('customers',x.cust)],['現場',gname('sites',x.site)],['本文',body.length>400?body.slice(0,400)+'…':body,'',fA('body',body)]],
+        save:(_,v)=>S().aiSaveReport(rpA(v)),edit:v=>{ const r=rpA(v); S().newReport({date:r.date,body:r.body,tags}); }});
       return {ok:true,card:true,note:CARD_NOTE+(x.miss.length||x.amb.length?'（顧客・現場は決まらなかったので付けていません）':'')}; },
     create_job:a=>{ if(G().can&&!G().can('job.edit')) return {ok:false,error:'この人は案件を作れません（段階1〜3だけ）'};
       const x=resolve(a); if(x.miss.length||x.amb.length) return stopNames(x);
       const d={title:String(a.title||'').slice(0,120),customerId:x.cust,siteId:x.site,type:a.type==='定期'?'定期':'スポット',service:String(a.service||''),amount:a.amount?Math.round(+a.amount)||'':'',memo:String(a.memo||'').slice(0,2000),source:a.source||''};
-      card({title:'案件を登録します',summary:'案件 '+d.title,rows:[['案件名',d.title],['顧客',gname('customers',d.customerId)||'（なし）'],['現場',gname('sites',d.siteId)],['種別',d.type],['作業内容',d.service],['受注予定金額',d.amount?'¥'+Number(d.amount).toLocaleString('ja-JP'):''],['きっかけ',d.source],['メモ',d.memo]],
-        save:()=>G().aiSaveJob(d),edit:()=>{ go('jobs'); setTimeout(()=>G().newJobDraft(d),300); }});
+      const jbA=v=>{ const j={...d}; if(v.title!=null){ j.title=String(v.title).trim().slice(0,120); if(!j.title) throw new Error('案件名が空です'); } if(v.type) j.type=v.type; if(v.service!=null) j.service=String(v.service); if(v.amount!=null) j.amount=v.amount===''?'':Math.round(vNum(v.amount)); if(v.memo!=null) j.memo=String(v.memo).slice(0,2000); return j; };
+      card({title:'案件を登録します',summary:'案件 '+d.title,rows:[['案件名',d.title,'',fT('title',d.title)],['顧客',gname('customers',d.customerId)||'（なし）'],['現場',gname('sites',d.siteId)],['種別',d.type,'',{k:'type',type:'sel',v:d.type,opts:[['スポット','スポット'],['定期','定期']]}],['作業内容',d.service,'',fT('service',d.service)],['受注予定金額',d.amount?'¥'+Number(d.amount).toLocaleString('ja-JP'):'','',fN('amount',d.amount)],['きっかけ',d.source],['メモ',d.memo,'',fA('memo',d.memo)]],
+        save:(_,v)=>G().aiSaveJob(jbA(v)),edit:v=>{ const j=jbA(v); go('jobs'); setTimeout(()=>G().newJobDraft(j),300); }});
       return {ok:true,card:true,note:CARD_NOTE}; },
     create_customer:a=>{ if(G().can&&!G().can('job.edit')) return {ok:false,error:'この人は顧客・現場を登録できません'};
       let cid=''; if(a.existingCustomer){ const r=pick(G().list('customers')||[],a.existingCustomer,x=>[x.name,x.kana]); if(!r.one) return stopNames({miss:r.many.length?[]:[`顧客「${a.existingCustomer}」`],amb:r.many.length?[`顧客「${a.existingCustomer}」（候補：${r.many.slice(0,6).map(x=>x.name).join('・')}）`]:[]}); cid=r.one.id; }
@@ -13255,8 +13300,8 @@ window.qrcode=module.exports;})();
       if(cid&&a.site&&(G().list('sites')||[]).some(s=>s.customerId===cid&&String(s.name).replace(/\s/g,'')===String(a.site).replace(/\s/g,''))) return {ok:false,error:'その現場はすでにあります'};
       const d={customerId:cid,customer:a.customer||'',customerKana:a.customerKana||'',tel:a.tel||'',customerAddress:a.customerAddress||'',site:a.site||'',siteAddress:a.siteAddress||'',siteTel:a.siteTel||'',siteNote:a.siteNote||'',memo:a.memo||''};
       card({title:cid?'現場を登録します':(d.site?'顧客と現場を登録します':'顧客を登録します'),summary:(d.customer||gname('customers',cid))+(d.site?' '+d.site:''),
-        rows:[['顧客',cid?gname('customers',cid)+'（登録済み）':d.customer],['ふりがな',d.customerKana],['電話',d.tel],['住所',d.customerAddress],['現場',d.site],['現場の住所',d.siteAddress],['現場の電話',d.siteTel],['メモ',[d.memo,d.siteNote].filter(Boolean).join(' / ')]],
-        save:()=>G().aiSaveCust(d)});
+        rows:[['顧客',cid?gname('customers',cid)+'（登録済み）':d.customer,'',cid?null:fT('customer',d.customer)],cid?null:['ふりがな',d.customerKana,'',fT('customerKana',d.customerKana)],cid?null:['電話',d.tel,'',fT('tel',d.tel)],cid?null:['住所',d.customerAddress,'',fT('customerAddress',d.customerAddress)],['現場',d.site,'',fT('site',d.site)],['現場の住所',d.siteAddress,'',fT('siteAddress',d.siteAddress)],['現場の電話',d.siteTel,'',fT('siteTel',d.siteTel)],['メモ',d.memo,'',fA('memo',d.memo)],d.siteNote?['現場のメモ',d.siteNote,'',fA('siteNote',d.siteNote)]:null],
+        save:(_,v)=>{ const x={...d}; Object.entries(v).forEach(([k,val])=>{ x[k]=String(val||'').trim(); }); if(!x.customerId&&!x.customer) throw new Error('顧客名が空です'); if(x.customerId&&!x.site) throw new Error('現場名が空です'); return G().aiSaveCust(x); }});
       return {ok:true,card:true,note:CARD_NOTE}; },
     plan_dispatch:a=>{ if(G().can&&!G().can('visit.assign')) return {ok:false,error:'この人は日程・差配を変えられません（段階1〜3だけ）'};
       const f=a.filter||{}, set=a.set||{}; let rows=[];
@@ -13291,8 +13336,9 @@ window.qrcode=module.exports;})();
       if(free.length>1&&!(a.resource&&free.length===pool.length&&pool.length===1)) return {ok:false,needChoice:true,free:free.slice(0,8).map(r=>r.name+(r.plate?`（${r.plate}）`:'')),note:'空いているものが複数あります。ask_choice で選んでもらい、resource に正式な名前を入れてもう一度呼ぶ'};
       const r=free[0]; const x=resolve({site:a.site,staff:a.riders||[]}); if(x.miss.length||x.amb.length) return stopNames(x);
       const b={rid:r.id,n,date:d,start:st,end:en,siteId:x.site,dest:a.destination||'',purpose:a.purpose||'',people:a.people||'',riders:x.staffIds,note:String(a.note||'').slice(0,500)};
-      card({title:`予約します（${cats[r.cat]||''}）`,summary:`${jp(d)} ${r.name}の予約`,rows:[['予約するもの',r.name+(r.plate?`（${r.plate}）`:'')+(n>1?` ×${n}`:'')],['日付',jp(d)],['時間',st+'〜'+en],['行き先',gname('sites',b.siteId)||b.dest],['目的',b.purpose],['人数',b.people?b.people+'人':''],['同乗',b.riders.map(nm).join('・')],['メモ',b.note],['空き','空いています']],
-        saveLabel:'予約する',save:()=>S().aiSaveBooking(b)});
+      card({title:`予約します（${cats[r.cat]||''}）`,summary:`${jp(d)} ${r.name}の予約`,rows:[['予約するもの',r.name+(r.plate?`（${r.plate}）`:'')+(n>1?` ×${n}`:'')],['日付',jp(d),'',fD('date',d)],['時間',st+'〜'+en,'',{k:'time',type:'trange',v:[st,en]}],['行き先',gname('sites',b.siteId)||b.dest,'',fT('dest',gname('sites',b.siteId)||b.dest)],r.cat==='room'?['目的',b.purpose,'',fT('purpose',b.purpose)]:null,r.cat==='room'?['人数',b.people?b.people+'人':'','',fN('people',b.people)]:null,r.cat==='car'?['同乗',b.riders.map(nm).join('・'),'',{k:'riders',type:'staff',v:b.riders}]:null,['メモ',b.note,'',fT('note',b.note)],['空き','空いています（直したら保存のときにもう一度確かめます）']],
+        saveLabel:'予約する',save:(_,v)=>{ const x={...b}; if(v.date!=null){ x.date=D8(v.date); if(!x.date) throw new Error('日付を入れてください'); } if(v.time){ x.start=TM(v.time[0]); x.end=TM(v.time[1]); if(!x.start||!x.end||x.end<=x.start) throw new Error('開始と終了の時刻を確かめてください'); }
+          if(v.dest!=null){ const n0=String(v.dest).trim(); let st0=null; try{ st0=n0?siteByName(n0):null; }catch(_){ } x.siteId=st0?st0.id:''; x.dest=st0?'':n0; } if(v.purpose!=null) x.purpose=v.purpose; if(v.people!=null) x.people=vNum(v.people); if(v.riders) x.riders=v.riders; if(v.note!=null) x.note=String(v.note).slice(0,500); return S().aiSaveBooking(x); }});
       return {ok:true,card:true,note:CARD_NOTE}; },
     create_supply_request:a=>{ const ss=S().supplySites(); if(!ss.length) return {ok:false,error:'補充を依頼できる担当の現場がありません'};
       let siteId=''; if(a.site){ const r=pick((G().list('sites')||[]).filter(s=>ss.includes(s.id)),a.site,x=>[x.name,x.kana]); if(!r.one) return stopNames({miss:r.many.length?[]:[`現場「${a.site}」（依頼できる現場：${ss.slice(0,8).map(id=>gname('sites',id)).join('・')}）`],amb:r.many.length?[`現場「${a.site}」（候補：${r.many.slice(0,6).map(x=>x.name).join('・')}）`]:[]}); siteId=r.one.id; }
@@ -13302,8 +13348,8 @@ window.qrcode=module.exports;})();
       if(amb.length) return {ok:false,needChoice:true,ambiguous:amb,note:'品名の候補から選んでもらい、正式な品名でもう一度呼ぶ'};
       const note=[a.note,unknown.length?'一覧にない物：'+unknown.join('、'):''].filter(Boolean).join('／');
       if(!lines.length&&!note) return {ok:false,error:'品名と数量を聞く'};
-      card({title:'備品の補充を依頼します',summary:`${gname('sites',siteId)} の補充依頼`,rows:[['現場',gname('sites',siteId)],...lines.map(l=>[l.name,l.qty+(l.unit?' '+l.unit:'')]),['メモ',note],['届く先','在庫の担当（事務所）']],
-        saveLabel:'依頼する',save:()=>S().aiSaveSupply({siteId,lines,note})});
+      card({title:'備品の補充を依頼します',summary:`${gname('sites',siteId)} の補充依頼`,rows:[['現場',gname('sites',siteId)],...lines.map((l,i)=>[l.name,l.qty+(l.unit?' '+l.unit:''),'',fN('q'+i,l.qty)]),['メモ',note,'',fT('note',note)],['届く先','在庫の担当（事務所）']],
+        saveLabel:'依頼する',save:(_,v)=>{ const ls=lines.map((l,i)=>v['q'+i]!=null?{...l,qty:vNum(v['q'+i])}:l).filter(l=>+l.qty>0); const nt=v.note!=null?String(v.note):note; return S().aiSaveSupply({siteId,lines:ls,note:nt}); }});
       return {ok:true,card:true,unknownItems:unknown,note:CARD_NOTE+(unknown.length?'一覧にない品名はメモに書きました。':'')}; },
     ask_choice:a=>{ const opts=(a.options||[]).slice(0,4).map(String); if(!opts.length) return {ok:false};
       const d=add('a',`<div class="ai-choice">${a.question?`<div>${esc(a.question)}</div>`:''}${opts.map(o=>`<button type="button">${esc(o)}</button>`).join('')}</div>`);
@@ -13431,6 +13477,7 @@ window.qrcode=module.exports;})();
       <form class="ai-form"><textarea class="ai-in" rows="2" placeholder="質問や頼みたいことを入力（Shift+Enterで改行）"></textarea><button class="ai-send" type="submit">送る</button></form>`;
     document.body.appendChild(el);
     el.querySelector('.ai-form').onsubmit=e=>{ e.preventDefault(); send(el.querySelector('.ai-in').value); };
+    { const m=micBtn(el.querySelector('.ai-in'),(t,err)=>{ if(err) return add('e',esc(err)); el.querySelector('.ai-chips').hidden=true; send(t); }); if(m) el.querySelector('.ai-send').before(m); }
     el.querySelector('.ai-in').addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){ e.preventDefault(); send(e.target.value); } });
     el.querySelector('.ai-x').onclick=()=>panel(false);
     el.querySelector('.ai-min').onclick=()=>panel(false,true);
@@ -13520,6 +13567,20 @@ window.qrcode=module.exports;})();
     .ai-card-w{margin-top:8px;font-size:13px;color:#8a5a00;background:#fff4d6;border-radius:6px;padding:5px 8px}
     .ai-card-b{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.ai-card-b button{border:1px solid var(--line,#d3d8e2);background:var(--surface,#fff);color:inherit;border-radius:8px;padding:6px 12px;cursor:pointer;font:inherit}.ai-card-b .ok{background:var(--accent,#2b4aad);border-color:var(--accent,#2b4aad);color:#fff;font-weight:700}.ai-card-b button:disabled{opacity:.5;cursor:default}
     .ai-card-r{margin-top:8px;font-size:13px}.ai-card-r.ok{color:#1d7a46;font-weight:700}
+    #G label.fld[hidden]{display:none}
+    .ai-card tr.ed:not(.on){cursor:pointer}.ai-card tr.ed:not(.on):hover td,.ai-card tr.ed:not(.on):focus td{background:var(--accent-soft,#e2e8f8)}.ai-card tr.ed td{border-bottom:1px dashed var(--line,#d3d8e2)}
+    .ai-cpen{float:right;color:var(--accent,#2b4aad);font-size:12px;margin-left:6px}.ai-cnone{color:var(--muted,#5a6476)}.ai-card-hint{font-size:11.5px;color:var(--muted,#5a6476);margin-top:4px}
+    .ai-card tr.ed.on td{padding:4px 0}.ai-ci{width:100%;box-sizing:border-box;border:1px solid var(--accent,#2b4aad);border-radius:7px;padding:6px 8px;font:inherit;font-size:14px;background:var(--surface,#fff);color:inherit;min-height:36px}
+    textarea.ai-ci{resize:vertical}.ai-cpair{display:flex;gap:4px;align-items:center}.ai-cpair .ai-ci{flex:1;min-width:0}
+    .ai-cstaff{display:flex;flex-wrap:wrap;gap:4px 10px;max-height:150px;overflow:auto;border:1px solid var(--accent,#2b4aad);border-radius:7px;padding:6px 8px}.ai-cstaff label{display:flex;gap:4px;align-items:center;white-space:nowrap;cursor:pointer;min-height:28px}
+    .ai-mic{flex:none;border:1px solid var(--line,#d3d8e2);background:var(--surface,#fff);color:var(--accent,#2b4aad);border-radius:10px;min-width:44px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0 8px}
+    .ai-mic.on{background:#e5484d;border-color:#e5484d;color:#fff;animation:aimic 1s ease-in-out infinite}@keyframes aimic{50%{box-shadow:0 0 0 6px rgba(229,72,77,.25)}}
+    .ai-fill{margin:0 0 12px;padding:8px;border:1px solid var(--accent,#2b4aad);border-radius:12px;background:var(--accent-soft,#e2e8f8)}
+    .ai-fill-r{display:flex;gap:6px;align-items:center}.ai-fill-l{flex:none;color:var(--accent,#2b4aad);display:inline-flex}
+    .ai-fill-in{flex:1;min-width:0;border:1px solid var(--line,#d3d8e2);border-radius:9px;padding:8px 10px;font:inherit;font-size:15px;background:var(--surface,#fff);color:inherit;min-height:40px}
+    .ai-fill-go{flex:none;border:0;border-radius:10px;background:var(--accent,#2b4aad);color:#fff;font:700 14px inherit;font-family:inherit;padding:0 14px;min-height:40px;cursor:pointer}
+    .ai-fill.busy .ai-fill-go,.ai-fill button:disabled{opacity:.55}
+    .ai-fill-s{font-size:12.5px;margin-top:6px;line-height:1.5}.ai-fill-ex{color:var(--muted,#5a6476)}.ai-fill-s.ok{color:#1d7a46}.ai-fill-s.e{color:#a33}.ai-fill-s .w{color:#8a5a00}
     .ai-choice{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.ai-choice>div{width:100%}.ai-choice button{border:1px solid var(--accent,#2b4aad);background:var(--accent-soft,#e2e8f8);color:var(--accent,#2b4aad);border-radius:999px;padding:5px 12px;cursor:pointer;font:inherit}.ai-choice button.on{background:var(--accent,#2b4aad);color:#fff}.ai-choice button:disabled{opacity:.6;cursor:default}
     .ai-replay{border:1px solid var(--accent,#2b4aad);background:var(--accent-soft,#e2e8f8);color:var(--accent,#2b4aad);border-radius:999px;padding:6px 12px;font:600 12.5px inherit;font-family:inherit;cursor:pointer}
     #ai-spot{position:fixed;z-index:9990;pointer-events:none;border:3px solid #f59e0b;border-radius:10px;box-shadow:0 0 0 9999px rgba(15,23,42,.38),0 0 0 6px rgba(245,158,11,.35);transition:left .2s,top .2s,width .2s,height .2s;animation:aisp 1.2s ease-in-out infinite}
@@ -13531,6 +13592,94 @@ window.qrcode=module.exports;})();
     .ai-g-main{flex:1;min-width:200px;line-height:1.5}.ai-g-n{display:inline-block;background:#f59e0b;color:#1a1300;font-weight:700;font-size:12px;border-radius:999px;padding:2px 8px;margin-right:8px}.ai-g-t{font-weight:600}.ai-g-w{display:block;font-size:12px;opacity:.8}
     .ai-g-b{display:flex;gap:6px;flex:none}.ai-g-b button{border:1px solid rgba(255,255,255,.35);background:none;color:inherit;border-radius:8px;padding:6px 10px;font:600 13px inherit;font-family:inherit;cursor:pointer}.ai-g-b button:disabled{opacity:.35}.ai-g-next{background:#f59e0b!important;color:#1a1300!important;border-color:#f59e0b!important}
     @media (max-width:760px){#ai-guide{bottom:calc(64px + env(safe-area-inset-bottom,0px))}.ai-g-b{width:100%;justify-content:flex-end}}`; document.head.appendChild(s); }
+  /* ---- 声で入力（端末の音声認識を使う。使えない端末ではボタンを出さない） ---- */
+  const SRC=window.SpeechRecognition||window.webkitSpeechRecognition; let recNow=null;
+  const MIC_ICON='<svg viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+  function micBtn(input,onDone){ if(!SRC) return null; const b=document.createElement('button'); b.type='button'; b.className='ai-mic'; b.setAttribute('aria-label','声で入力'); b.title='声で入力（話し終わると止まります。もう一度押しても止まります）'; b.innerHTML=MIC_ICON;
+    b.onclick=()=>{ if(recNow){ try{ recNow.stop(); }catch(_){ } return; } let r; try{ r=new SRC(); }catch(_){ onDone(null,'この端末では声の入力が使えません。キーボードのマイクで話してください'); return; }
+      recNow=r; r.lang='ja-JP'; r.interimResults=true; r.continuous=false; r.maxAlternatives=1;
+      const base=input.value.trim()?input.value.replace(/\s*$/,'')+' ':''; let fin='', err=''; const ph=input.placeholder;
+      b.classList.add('on'); input.placeholder='話してください…';
+      r.onresult=e=>{ let t=''; fin=''; for(const x of e.results){ if(x.isFinal) fin+=x[0].transcript; else t+=x[0].transcript; } input.value=base+fin+t; input.dispatchEvent(new Event('input',{bubbles:true})); };
+      r.onerror=e=>{ err=e.error||'error'; };
+      r.onend=()=>{ recNow=null; b.classList.remove('on'); input.placeholder=ph;
+        if(err&&err!=='no-speech'&&err!=='aborted'){ onDone(null,/not-allowed|service-not-allowed/.test(err)?'マイクが使えません。端末の設定でこのアプリ（ブラウザ）のマイクを許可するか、キーボードのマイクで話してください':'声を聞き取れませんでした（'+err+'）。もう一度押して話してください'); return; }
+        if(fin.trim()) onDone(input.value.trim()); };
+      try{ r.start(); }catch(e){ recNow=null; b.classList.remove('on'); input.placeholder=ph; onDone(null,'声の入力を始められませんでした'); } };
+    return b; }
+  /* ---- ひとことで入力（入力画面の項目をAIが埋める。保存は本人がいつものボタンで） ---- */
+  const FILL={event:['create_event','予定','例：明日13時から3時間 陶生病院 カビ除去 担当エバ'],leaveReq:['create_leave','申請','例：来週金曜 午後休 通院のため'],report:['create_daily_report','日報','例：陶生病院でカビ除去。2時間で完了、次回は来月'],
+    fix:['create_fix_request','打刻の修正','例：退勤は18時。押し忘れ'],supplyReq:['create_supply_request','補充依頼','例：トイレットペーパー3ケースとゴミ袋2箱'],resBook:['create_booking','予約','例：明日9時から3時間 太田川へ'],newJob:['create_job','案件','例：さくら食品 港南店 床ワックス スポット 5万円']};
+  const FST={}; // 画面の種類 → {text,msg,cls}（画面が描き直されても残す）
+  const sheetKindOf=sh=>{ try{ return sh.closest('#G')?(G().sheetKind&&G().sheetKind()):(S().sheetKind&&S().sheetKind()); }catch(_){ return ''; } };
+  function fillBars(){ document.querySelectorAll('#S #overlay .sheet,#G #overlay .sheet').forEach(sh=>{ const sb=sh.querySelector('.sb'); if(!sb||sb.querySelector(':scope>.ai-fill')) return;
+    const kind=sheetKindOf(sh), f=FILL[kind]; if(!f) return; if(kind==='newJob'&&!sh.closest('#G')) return; if(kind!=='newJob'&&sh.closest('#G')) return;
+    if(kind==='report'){ const o=S().sheetObj(); if(!o||(o.id&&o.staffId!==S().meId())) return; }
+    if(kind==='newJob'&&!sb.querySelector('#nj_title')) return;
+    const st=FST[kind]||(FST[kind]={text:'',msg:'',cls:''});
+    const bar=document.createElement('div'); bar.className='ai-fill';
+    bar.innerHTML=`<div class="ai-fill-r"><span class="ai-fill-l">${AI_ICON}</span><input class="ai-fill-in" enterkeyhint="go" placeholder="ひとことで入力" aria-label="ひとことで入力（${esc(f[2])}）" value="${esc(st.text)}"><button type="button" class="ai-fill-go">入れる</button></div><div class="ai-fill-s ${st.cls}">${st.msg||`<span class="ai-fill-ex">${esc(f[2])}${SRC?'　🎤で話してもOK':''}</span>`}</div>`;
+    sb.prepend(bar); const inp=bar.querySelector('.ai-fill-in'), go_=bar.querySelector('.ai-fill-go');
+    inp.addEventListener('input',()=>{ st.text=inp.value; }); inp.addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.isComposing){ e.preventDefault(); fillRun(kind,inp.value,bar); } });
+    go_.onclick=()=>fillRun(kind,inp.value,bar);
+    const m=micBtn(inp,(t,err)=>{ if(err) return fillStat(bar,kind,esc(err),'e'); fillRun(kind,t,bar); }); if(m) go_.before(m); }); }
+  function fillStat(bar,kind,msg,cls){ const st=FST[kind]||(FST[kind]={}); st.msg=msg; st.cls=cls||''; const live=[...document.querySelectorAll('.ai-fill')].find(b=>b.isConnected)||bar; const s=live.querySelector('.ai-fill-s'); if(s){ s.className='ai-fill-s '+(cls||''); s.innerHTML=msg||''; } }
+  let fillBusy=false;
+  async function fillRun(kind,text,bar){ text=String(text||'').trim(); if(!text) return fillStat(bar,kind,'入れたい内容をひとことで書くか、マイクで話してください','e'); if(fillBusy) return;
+    fillBusy=true; bar.classList.add('busy'); bar.querySelectorAll('button,input').forEach(x=>x.disabled=true); fillStat(bar,kind,'読み取っています…','');
+    try{ const r=await Promise.race([api({fill:FILL[kind][0],messages:[{role:'user',content:[{type:'text',text},{type:'text',text:'（入力画面：'+FILL[kind][1]+'）'}]}]}),new Promise((_,ng)=>setTimeout(()=>ng(new Error('時間がかかりすぎたので止めました')),60000))]);
+      const tu=(r.content||[]).find(c=>c.type==='tool_use'); if(!tu) throw new Error('読み取れませんでした。言い方を変えてもう一度');
+      const res=await FILLAPPLY[kind](tu.input||{}); FST[kind].text='';
+      const w=res.warn.length?`<br><span class="w">${res.warn.map(esc).join('<br>')}</span>`:'';
+      fillStat(bar,kind,res.n?`✓ ${res.n}項目を入れました（${esc(res.keys.join('・'))}）。確かめてから下のボタンで保存してください。${w}`:`入れられる項目が見つかりませんでした。${w}`,res.n?'ok':'e');
+    }catch(e){ fillStat(bar,kind,esc(aiErr(e&&e.message)),'e'); }
+    finally{ fillBusy=false; document.querySelectorAll('.ai-fill').forEach(b=>{ b.classList.remove('busy'); b.querySelectorAll('button,input').forEach(x=>x.disabled=false); const i=b.querySelector('.ai-fill-in'); if(i) i.value=(FST[kind]||{}).text||''; }); } }
+  // 読み取った値を、いま開いている入力画面に入れる（入れた項目の名前と、決まらなかった名前を返す）
+  const FILLAPPLY={
+    event:a=>{ const o=S().sheetObj(); if(!o) throw new Error('入力画面が閉じています'); const x=resolve(a), k=[];
+      if(a.title){ o.title=String(a.title).slice(0,120); k.push('名前'); } if(D8(a.date)){ o.date=a.date; k.push('日付'); } if(D8(a.endDate)&&a.endDate>o.date){ o.endDate=a.endDate; k.push('終わりの日'); }
+      if(TM(a.start)){ o.start=TM(a.start); k.push('開始'); } if(TM(a.end)) { o.end=TM(a.end); k.push('終了'); } else if(o.start&&a.hours>0&&TM(a.start)){ o.end=addH(o.start,a.hours); k.push('終了'); }
+      const ty=a.type&&S().evTypes().find(t=>t.v===a.type||t.name===a.type); if(ty){ o.type=ty.v; k.push('種別'); }
+      if(x.site){ o.siteId=x.site; o.customerId=x.cust||o.customerId; k.push('現場'); } else if(x.cust){ o.customerId=x.cust; k.push('顧客'); }
+      if(x.staffIds.length){ o.staffIds=x.staffIds; k.push('担当'); } if(a.note){ o.note=[o.note,String(a.note)].filter(Boolean).join('\n').slice(0,2000); k.push('メモ'); }
+      S().redraw(); return {n:k.length,keys:k,warn:[...x.miss.map(m=>m+'は見つからないので入れていません'),...x.amb.map(m=>m+'は1つに決まらないので入れていません')]}; },
+    leaveReq:a=>{ const o=S().sheetObj(); if(!o) throw new Error('入力画面が閉じています'); const k=[]; const ks=S().leaveKinds();
+      const kk=a.kind&&ks.find(x=>x.kind===a.kind||x.label===a.kind||x.label.startsWith(a.kind)); if(kk){ o.kind=kk.kind; k.push('種類'); }
+      if(['full','am','pm','hour'].includes(a.unit)){ o.unit=a.unit; k.push('単位'); } if(D8(a.date)){ o.date=a.date; k.push('日付'); } if(D8(a.workDate)){ o.workDate=a.workDate; k.push('出勤日'); }
+      if(a.hours){ o.hours=String(a.hours); k.push('時間数'); } if(TM(a.start)){ o.start=TM(a.start); k.push('開始'); } if(TM(a.end)){ o.end=TM(a.end); k.push('終了'); } if(TM(a.time)){ o.time=TM(a.time); k.push('時刻'); }
+      if(a.reason){ o.reason=String(a.reason).slice(0,500); k.push('理由'); } S().redraw(); return {n:k.length,keys:k,warn:[]}; },
+    report:a=>{ const o=S().sheetObj(); if(!o) throw new Error('入力画面が閉じています'); const k=[], x=resolve({customer:a.customer,site:a.site});
+      if(a.body){ o.body=(o.body&&o.body.trim()?o.body.replace(/\s*$/,'')+'\n':'')+String(a.body).slice(0,6000); k.push('本文'); } if(a.title&&!o.title){ o.title=String(a.title).slice(0,120); k.push('題名'); } if(D8(a.date)){ o.date=a.date; k.push('日付'); }
+      o.tags=o.tags||[]; [['customer',x.cust],['site',x.site]].forEach(([t,id])=>{ if(id&&!o.tags.some(g=>g.k===t&&g.id===id)){ o.tags.push({k:t,id}); k.push(t==='site'?'現場':'顧客'); } });
+      S().redraw(); return {n:k.length,keys:k,warn:[...x.miss,...x.amb].map(m=>m+'は付けていません')}; },
+    fix:a=>{ const o=S().sheetObj(); if(!o) throw new Error('入力画面が閉じています'); const k=[];
+      if(TM(a.in)){ o.req.in=TM(a.in); k.push('出勤'); } if(TM(a.out)){ o.req.out=TM(a.out); k.push('退勤'); } if(a.breakMin!=null&&a.breakMin!==''){ o.req.breakMin=Math.max(0,+a.breakMin||0); k.push('休憩'); }
+      if(a.reason){ o.reason=String(a.reason).slice(0,300); k.push('理由'); } const w=D8(a.date)&&a.date!==o.date?[`日付（${jp(a.date)}）はこの画面では変えられません。いま開いている日（${jp(o.date)}）に入れました`]:[];
+      S().redraw(); return {n:k.length,keys:k,warn:w}; },
+    supplyReq:a=>{ const o=S().sheetObj(); if(!o) throw new Error('入力画面が閉じています'); const k=[], warn=[], ss=S().supplySites();
+      if(a.site){ const r=pick((G().list('sites')||[]).filter(s=>ss.includes(s.id)),a.site,x=>[x.name,x.kana]); if(r.one){ o.siteId=r.one.id; k.push('現場'); } else warn.push(`現場「${a.site}」は依頼できる現場に見つからないので変えていません`); }
+      const its=S().supplyItems(), unknown=[]; o.lines=o.lines||[];
+      (a.items||[]).forEach(it=>{ const r=pick(its,it.name,x=>[x.name,x.kana]); const q=Math.max(1,+it.qty||1); if(r.one){ o.lines=o.lines.filter(l=>l.itemId!==r.one.id); o.lines.push({itemId:r.one.id,qty:q}); k.push(r.one.name+' '+q); } else if(r.many.length) warn.push(`「${it.name}」は候補が複数（${r.many.slice(0,5).map(x=>x.name).join('・')}）なので入れていません`); else unknown.push(`${it.name} ${q}`); });
+      const nt=[a.note,unknown.length?'一覧にない物：'+unknown.join('、'):''].filter(Boolean).join('／'); if(nt){ o.note=[o.note,nt].filter(Boolean).join('／'); k.push('メモ'); if(unknown.length) warn.push('一覧にない品名はメモに書きました'); }
+      S().redraw(); return {n:k.length,keys:k,warn}; },
+    resBook:a=>{ const o=S().sheetObj(); if(!o) throw new Error('入力画面が閉じています'); const k=[], warn=[];
+      if(a.resource){ const all=S().resOn(); const r=pick(all,a.resource,x=>[x.name,x.plate]); if(r.one){ if(o.rid!==r.one.id){ o.rid=r.one.id; o.n=1; } k.push('予約するもの'); } else warn.push(`「${a.resource}」は${r.many.length?'1つに決まらない':'見つからない'}ので変えていません`); }
+      if(D8(a.date)){ o.date=a.date; k.push('日付'); } if(TM(a.start)){ o.start=TM(a.start); k.push('開始'); } if(TM(a.end)){ o.end=TM(a.end); k.push('終了'); } else if(TM(a.start)&&a.hours>0){ o.end=addH(o.start,a.hours); k.push('終了'); }
+      if(a.n>1){ o.n=+a.n; k.push('台数'); }
+      const x=resolve({site:a.site,staff:a.riders||[]}); if(x.site){ o.siteId=x.site; k.push('行き先'); } else if(a.destination||a.site){ o.dest=String(a.destination||a.site); k.push('行き先'); }
+      if(x.staffIds.length){ o.riders=x.staffIds.filter(i=>i!==o.user); k.push('同乗'); } if(a.purpose){ o.purpose=String(a.purpose); k.push('用途'); } if(a.people){ o.people=String(a.people); k.push('人数'); } if(a.note){ o.note=String(a.note).slice(0,500); k.push('メモ'); }
+      x.amb.forEach(m=>warn.push(m+'は1つに決まらないので入れていません')); x.miss.filter(m=>!m.startsWith('現場')).forEach(m=>warn.push(m+'は見つからないので入れていません'));
+      S().redraw(); const pr=S().resProblems({date:o.date,start:o.start,end:o.end,res:[{id:o.rid,n:+o.n||1}]}); if(pr.length) warn.push('この時間は空いていません：'+pr[0]); return {n:k.length,keys:k,warn}; },
+    newJob:async a=>{ const sh=document.querySelector('#G #overlay .sheet'); const $i=id=>sh&&sh.querySelector('#'+id); if(!$i('nj_title')) throw new Error('入力画面が閉じています'); const k=[], warn=[];
+      const setV=(id,v,l)=>{ const e=$i(id); if(!e||v==null||v==='') return false; if(e.tagName==='SELECT'&&![...e.options].some(op=>op.value===String(v))) return false; e.value=String(v); e.dispatchEvent(new Event('input',{bubbles:true})); e.dispatchEvent(new Event('change',{bubbles:true})); if(l) k.push(l); return true; };
+      const x=resolve({customer:a.customer,site:a.site});
+      setV('nj_title',a.title,'案件名');
+      if(x.cust){ setV('nj_customerId',x.cust,'顧客'); await new Promise(r=>setTimeout(r,60)); } if(x.site) setV('nj_siteId',x.site,'現場');
+      [...x.miss,...x.amb].forEach(m=>warn.push(m+'は入れていません（新しい顧客・現場なら「＋ 新しい〜を入力」で）'));
+      setV('nj_type',a.type==='定期'?'定期':a.type?'スポット':'', '種別'); setV('nj_service',a.service,'作業内容'); setV('nj_source',a.source,'きっかけ');
+      if(a.amount) setV('nj_amount',Math.round(+a.amount)||'','金額'); if(a.memo){ const m=$i('nj_memo'); setV('nj_memo',[m&&m.value,a.memo].filter(Boolean).join('\n'),'メモ'); }
+      return {n:k.length,keys:k,warn}; },
+  };
   async function boot(){
     for(let i=0;i<120;i++){ if(window.S_API&&window.G_API&&S_API.ready&&S_API.ready()&&S_API.meId&&S_API.meId()&&document.querySelector('#shell-nav [data-sgo="go"]')) break; await new Promise(r=>setTimeout(r,1000)); }
     if(!window.S_API||!S_API.meId||!S_API.meId()) return;
@@ -13542,7 +13691,8 @@ window.qrcode=module.exports;})();
     const navBtn=()=>{ const nav=document.getElementById('shell-nav'); if(nav&&!nav.querySelector('.ai-nav')){ const b=document.createElement('button'); b.type='button'; b.className='ai-nav'; b.title='AIに聞く'; b.setAttribute('aria-label','AIに聞く'); b.innerHTML=AI_ICON+'<span>AIに聞く</span>'; b.onclick=()=>panel(true); const who=nav.querySelector('.who'), br=nav.querySelector('.brand'); (who||br)?(who||br).after(b):nav.prepend(b); }
       const tb=document.getElementById('shell-tab'); if(tb&&tb.children.length&&!tb.querySelector('.ai-tab')){ const b=document.createElement('button'); b.type='button'; b.className='ai-tab'; b.setAttribute('aria-label','AIに聞く'); b.innerHTML=AI_ICON.replace('style="','style="width:22px;height:22px;')+'<span>AI</span>'; b.onclick=()=>panel(true); const more=tb.querySelector('[data-sgo="more"]'); more?tb.insertBefore(b,more):tb.appendChild(b); }
       const mo=document.querySelector('#shell-more .smore'); if(mo&&!mo.querySelector('.ai-more')){ const b=document.createElement('button'); b.type='button'; b.className='ai-more'; b.innerHTML=AI_ICON+'AIに聞く'; b.onclick=()=>{ const sc=document.querySelector('#shell-more .sscrim'); sc&&sc.click(); panel(true); }; mo.prepend(b); } };
-    navBtn(); new MutationObserver(navBtn).observe(document.body,{childList:true,subtree:true});
+    let fq=0; const tick=()=>{ navBtn(); if(!fq){ fq=requestAnimationFrame(()=>{ fq=0; try{ fillBars(); }catch(_){ } }); } };
+    tick(); new MutationObserver(tick).observe(document.body,{childList:true,subtree:true});
     const busyUi=()=>[...document.querySelectorAll('.sheet,#inst-ov:not([hidden]),#sb-login,#shell-more .smore')].some(e=>e.getClientRects().length&&!e.hidden);
     setInterval(()=>{ if(!fab||(el&&!el.hidden)) return; fab.classList.toggle('ai-away',busyUi()); },400);
     window.AI_API={open:()=>panel(true),send:t=>{ panel(true); send(t); }};
