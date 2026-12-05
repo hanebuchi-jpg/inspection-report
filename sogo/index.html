@@ -611,17 +611,6 @@ body.kiosk-on .app,body.kiosk-on #shell-tab{display:none}
 #S .rgbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin:-4px 0 10px}
 #S .rgseg{display:inline-flex;gap:6px;align-items:center}#S .rgseg .seg button{padding:4px 10px;font-size:12.5px}
 #S .rdate .muted{margin-left:8px;font-weight:500;font-size:12px}
-@media (min-width:901px){
-#S .calwrap{display:grid;grid-template-columns:minmax(0,1fr) clamp(260px,22vw,380px);gap:14px;align-items:start}
-#S .calwrap>.calday{display:block;margin-top:0;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
-#S .calwrap>.calday h2{position:sticky;top:0;background:var(--surface);z-index:1}
-#S .calwrap.closed{grid-template-columns:minmax(0,1fr) 34px}
-#S .calwrap.closed>.calday{display:none}
-#S .calwrap.closed>.calside-open{display:block;writing-mode:vertical-rl;border:1px solid var(--accent);background:var(--accent);border-radius:10px;padding:14px 8px;font:inherit;font-size:14px;font-weight:700;color:var(--accent-fg);cursor:pointer;position:sticky;top:12px;box-shadow:0 2px 8px rgba(43,74,173,.3);letter-spacing:.08em}
-#S .calwrap.closed>.calside-open:hover{filter:brightness(1.1)}
-#S .calfold{border:1.5px solid var(--accent)!important;color:var(--accent)!important;background:var(--surface)!important;font-weight:700}
-#S .calfold:hover{background:var(--accent-soft)!important}
-}
 @media (max-width:900px){#S .pc-only{display:none!important}}
 #S .stbl{border-collapse:separate;border-spacing:0;background:var(--surface);border-top:1px solid var(--line);border-left:1px solid var(--line)}
 #S .stbl th,#S .stbl td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);font-size:11px;text-align:center;padding:2px;min-width:42px;height:46px;vertical-align:middle}
@@ -708,7 +697,11 @@ body.kiosk-on .app,body.kiosk-on #shell-tab{display:none}
 #S .rcard{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;text-align:left;width:100%;display:block}
 #S .rcard:hover{border-color:var(--muted)}
 #S .rcard.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
-#S .rdet{display:none}
+#S .rdet{display:flex;flex-direction:column;gap:10px}
+#S .rdet .rdh{display:flex;gap:8px;align-items:flex-start}#S .rdet .rdh b{font-size:15px;min-width:0;flex:1}
+#S .rdet .rsum{background:var(--accent-soft,#e2e8f8);border-radius:8px;padding:8px 10px;font-weight:700}
+#S .rdet .rdb{white-space:pre-wrap;line-height:1.7;font-size:14px}
+#S .rdet .rdf{display:flex;gap:6px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px}
 @media (min-width:1100px){
  #S .rsplit.on{display:grid;grid-template-columns:minmax(0,1fr) clamp(360px,32vw,520px);gap:14px;align-items:start}
  #S .rsplit.on .rdet{display:flex;flex-direction:column;gap:10px;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
@@ -878,9 +871,9 @@ body.kiosk-on .app,body.kiosk-on #shell-tab{display:none}
 .wb .wb-b{display:flex;flex-direction:column;min-height:0}
 .wb button.li{width:100%;background:none;border:0;border-bottom:1px solid var(--line);text-align:left;font:inherit;color:inherit;cursor:pointer}
 .wb .wb-stg button{padding:6px 10px;font-size:13px;min-height:34px}.wb .wb-stg .lost{margin-left:0}
-.wb .wb-b .li>.grow{flex:1 1 100%}
-.wb .wb-b .li .inp{width:auto!important;flex:1;min-width:0}
-.wb .wb-b .li>span:not(.grow){flex:1 1 100%}
+.wb .wbwrap .li>.grow{flex:1 1 100%}
+.wb .wbwrap .li .inp{width:auto!important;flex:1;min-width:0}
+.wb .wbwrap .li>span:not(.grow){flex:1 1 100%}
 #shell-nav .ai-nav{border:1px solid var(--accent,#2b4aad)!important;background:var(--accent-soft,#e2e8f8)!important;color:var(--accent,#2b4aad)!important;font-weight:700}
 #shell-nav .ai-nav.ai-on{background:var(--accent,#2b4aad)!important;color:var(--accent-fg,#fff)!important}
 #G .card.wbsel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
@@ -944,6 +937,22 @@ body.kiosk-on .app,body.kiosk-on #shell-tab{display:none}
 .popsw button{display:flex;flex-direction:column;gap:6px;align-items:flex-start;border:2px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 12px;cursor:pointer;font:inherit;color:var(--fg);text-align:left}
 .popsw button[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
 .popsw .sw{display:flex;gap:4px}.popsw .sw i{width:22px;height:22px;border-radius:6px;display:block}
+.todo-sum{display:none!important}
+@media (min-width:1100px){ html.wb-on:not(.wb-min) #S .todo-full{display:none} html.wb-on:not(.wb-min) #S .todo-sum{display:flex!important} }
+#S .todo-full .panel{border:0!important;box-shadow:none!important;padding:0;margin:0 0 8px!important;background:none}
+#S .todo-full .panel>h2{font-size:13px;padding:6px 0 2px;color:var(--muted)}
+.wb .panel{border:0!important;box-shadow:none!important;margin:0 0 8px!important;background:none}
+.wb .panel>h2{font-size:13px;padding:6px 0 2px;color:var(--muted)}
+.wb .panel .pbody{padding:0}
+@media (min-width:1100px){
+ html.wb-on:not(.wb-min) #S .calwrap>.calday{display:none!important}
+ html.wb-on:not(.wb-min) #G .sched>.unsched{display:none!important}
+ html.wb-on:not(.wb-min) #G .sched{grid-template-columns:minmax(0,1fr)}
+}
+#S .calwrap{display:block}
+#S .calwrap>.calday{display:block;margin-top:12px}
+.wb .unsched{position:static!important;max-height:none!important;border:0!important;padding:0!important;background:none!important}
+.wb .unsched summary{list-style:none}
 </style>
 <style>/* 長いタグがスマホで画面の外にはみ出さないように */#S .tags .tag{max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}#S .tags .tag .k{white-space:nowrap;flex:none}</style>
 <style>.snav .bt-logo{display:flex;align-items:center;gap:7px;white-space:nowrap}body.nav-mini .snav .bt-logo{display:none}</style>
@@ -1002,23 +1011,23 @@ const SHELL=(()=>{
       ['S','reports','日常報告',I.rep,'報告'],
       ['S','time','出退勤・勤怠',I.time,'勤怠'],
       ['S','shift','シフト',I.shift],
-      ['S','genba','現場予定',I.pin],
       ['S','reserve','設備・車両の予約',I.car,'予約'],
       ['S','stock','備品・物品の在庫',I.box,'在庫'],
-      ['S','bundles','まとめ報告',I.po,'まとめ'],
     ]],
     ['営業・現場管理',[
       ['G','home','業務ダッシュボード',I.dash,'業務'],
       ['G','jobs','案件',I.jobs],
       ['G','schedule','日程・差配',I.sched,'差配'],
-      ['S','porders','協力会社の発注確認',I.po,'発注確認'],
-      ['S','pbills','協力会社の支払','M4 6h16v12H4zM4 10h16M7 15h4M15 15h2','支払'],
-      ['G','partners','協力会社別の発注',I.po],
       ['G','contracts','定期契約',I.ctr,'定期'],
       ['G','customers','顧客・現場',I.cust],
-      ['S','relations','顧客・担当別',I.rel],
       ['G','approvals','承認',I.po,'承認'],
       ['G','analytics','分析',I.ana],
+    ]],
+    ['協力会社',[
+      ['S','porders','発注',I.po,'発注'],
+      ['S','pbills','支払','M4 6h16v12H4zM4 10h16M7 15h4M15 15h2','支払'],
+      ['S','genba','現場予定',I.pin],
+      ['S','bundles','まとめ報告',I.po,'まとめ'],
     ]],
     ['設定',[
       ['S','settings','設定',I.gear],
@@ -1354,13 +1363,18 @@ const SHELL=(()=>{
   function wbCommon(m){
     const me=meId(); const tabs=[];
     if(window.S_API&&S_API.wbToday) tabs.push({k:'today',l:'今日',html:S_API.wbToday(m==='S')});
+    if(m==='S'&&S_API.todoInner){ const inner=S_API.todoInner(); tabs.push({k:'todo',l:'確認待ち',n:S_API.todoN(),html:inner||'<div class="empty small">確認待ちはありません</div>'}); return tabs; }
     const ap=apCount(me), fl=flowMine(me), nt=noticesFor(me), fx=window.S_API&&S_API.wbFixN?S_API.wbFixN():0;
     let h='';
     if(ap) h+=`<button class="li" data-sgo="wbap"><span class="grow"><b>承認待ち</b></span><span class="pill w">${ap}件</span></button>`;
     if(fx) h+=`<button class="li" data-sgo="wbfix"><span class="grow"><b>打刻の修正・休みの申請</b></span><span class="pill w">${fx}件</span></button>`;
     if(nt.length) h+=`<div class="wb-sub">現場からのお知らせ</div>`+nt.slice(0,8).map(v=>`<button class="li" data-sgo="wbvis" data-id="${esc(v.id)}"><span class="grow"><b>${esc(v.title||'')}</b><br><span class="small muted">${esc(v.date||'')}${v.text?'　'+esc(String(v.text).slice(0,40)):''}</span></span></button>`).join('');
     if(fl.length) h+=`<div class="wb-sub">止まっている案件</div>`+fl.slice(0,12).map(x=>`<button class="li" data-sgo="wbjob" data-id="${esc(x.id)}"><span class="grow"><b>${esc(x.title)}</b><br><span class="small" style="color:var(--warn)">⚠ ${esc(x.why||'')}</span></span></button>`).join('');
-    tabs.push({k:'todo',l:'確認待ち',n:ap+fx+nt.length+fl.length,html:h?`<div class="list">${h}</div>`:'<div class="empty small">確認待ちはありません</div>'});
+    const pm=poMine(me).length, ar=apResults?apResults(me):0;
+    if(pm) h+=`<button class="li" data-sgo="go" data-m="S" data-r="porders"><span class="grow"><b>協力会社の発注で対応が必要</b></span><span class="pill w">${pm}件</span></button>`;
+    if(ar) h+=`<button class="li" data-sgo="wbap"><span class="grow"><b>申請の結果（承認された発注書の送付など）</b></span><span class="pill g">${ar}件</span></button>`;
+    h+=`<button class="li" data-sgo="wbhome"><span class="grow small muted">ホームで全部を見る ›</span></button>`;
+    tabs.push({k:'todo',l:'確認待ち',n:window.S_API&&S_API.todoN?S_API.todoN():ap+fx+nt.length+fl.length+pm+ar,html:`<div class="list">${h}</div>`});
     return tabs; }
   function wbPaint(m,own){
     const root=document.getElementById(m); if(!root) return;
@@ -1446,11 +1460,20 @@ const SHELL=(()=>{
   }
   function flat(){ return items().flatMap(g=>g[1]); }
   function routeOf(m){ const A=m==='G'?window.G_API:window.S_API; if(!A) return ''; const r=A.route(); return m==='S'&&r==='shiftset'?'shift':r; }
-  function isCur(m,r){ if(r==='settings') return (cur==='S'&&routeOf('S')==='settings')||(cur==='G'&&routeOf('G')==='master'); return cur===m&&routeOf(m)===r; }
+  const NAV_ALIAS={'S:porders':['G','partners'],'G:customers':['S','relations']};
+  function isCur(m,r){ if(r==='settings') return (cur==='S'&&routeOf('S')==='settings')||(cur==='G'&&routeOf('G')==='master'); const al=NAV_ALIAS[m+':'+r]; if(al&&cur===al[0]&&routeOf(al[0])===al[1]) return true; return cur===m&&routeOf(m)===r; }
+  /* まとめた画面の切り替えタブ（モジュールをまたぐ） */
+  const SUBTABS={
+    orders:[['S','porders','確認が必要なもの'],['G','partners','協力会社ごと']],
+    cust:[['G','customers','顧客・現場の一覧'],['S','relations','担当・活動の様子']],
+    appr:[['G','approvals','見積・価格など'],['S','time','勤怠・休み','wbfix']],
+  };
+  function subTabs(g,curR){ const L=SUBTABS[g]; if(!L) return ''; const b=badges();
+    return `<div class="tabs subtabs" role="tablist" style="margin-bottom:12px">${L.map(([m,r,l,sg])=>{ const n=g==='appr'&&r==='time'?(S_API.wbFixN?S_API.wbFixN():0):g==='appr'?apCount():0; return `<button role="tab" aria-selected="${r===curR}" data-sgo="${sg||'go'}" data-m="${m}" data-r="${r}">${esc(l)}${n?` <span class="badge">${n}</span>`:''}</button>`; }).join('')}</div>`; }
   function badges(){
     const out={}; if(!window.G_API||!window.S_API) return out;
     const g=G_API.badges(), s=S_API.badges();
-    out['G:jobs']=g.jobs; out['G:schedule']=g.schedule; out['S:reports']=s.reports; out['S:time']=s.time; out['S:porders']=s.porders; out['S:pbills']=s.pbills; out['G:approvals']=apCount(); { const me=S_API.meId(); const n=noticesFor(me).length+flowMine(me).length; if(n) out['S:home']=n; }
+    out['G:jobs']=g.jobs; out['G:schedule']=g.schedule; out['S:reports']=s.reports; out['S:time']=s.time; out['S:porders']=s.porders; out['S:pbills']=s.pbills; out['G:approvals']=apCount()+(S_API.wbFixN?S_API.wbFixN():0); { const n=S_API.todoN?S_API.todoN():0; if(n) out['S:home']=n; }
     return out;
   }
   function navMini(){ try{ const me=window.S_API&&S_API.meId?S_API.meId():''; const p=me&&window.S_API?S_API.get('prefs',me):null; if(p&&typeof p.navMini==='boolean') return p.navMini; return localStorage.getItem('nav-mini')==='1'; }catch(_){ return false; } }
@@ -1493,14 +1516,15 @@ const SHELL=(()=>{
     ['company','G','settings','会社・承認ルール',2,''],
     ['users','G','staff','利用者・権限',3,'staff.edit'],
     ['prices','G','prices','価格表・見積',3,'price.edit'],
-    ['time','S','time','勤怠・シフト',3,'time.close'],
+    ['time','S','time','勤怠',3,'time.close'],
+    ['shift','S','shiftset','シフト設定',3,'time.close'],
     ['cal','S','cal','カレンダー・予約',3,'res.edit'],
     ['work','S','work','作業内容',3,'res.edit'],
     ['ai','S','ai','AI',1,''],
     ['renkei','G','renkei','報告書アプリ',3,''],
     ['data','G','data','データ',1,''],
     ['perm','G','auth','権限一覧',5,''],
-    ['view','S','view','表示（この端末）',99,''],
+    ['view','S','view','自分の設定',99,''],
     ['sdata','S','data','',1,''],
   ];
   const LVS={admin:1,lead:2,manager:3,staff:4,part:5,kiosk:8,partner:9};
@@ -1517,11 +1541,12 @@ const SHELL=(()=>{
   function goSet(k){
     if(!k||!setTabOk(k)) k=(lastSet&&setTabOk(lastSet)?lastSet:'')||(SET_TABS.find(t=>t[3]&&setTabOk(t[0]))||[])[0]||'view';
     const t=SET_TABS.find(x=>x[0]===k); lastSet=k;
-    if(t[1]==='G'){ G_API.setMtab(t[2]); go('G','master'); } else { S_API.setTab(t[2]); go('S','settings'); }
+    if(t[1]==='G'){ G_API.setMtab(t[2]); go('G','master'); } else if(t[2]==='shiftset'){ go('S','shiftset'); } else { S_API.setTab(t[2]); go('S','settings'); }
   }
   function go(m,r){
-    const setOk=(m==='G'&&r==='master'&&flat().some(x=>x[1]==='settings'))||(m==='S'&&r==='settings');
-    if(!setOk&&!flat().some(x=>x[0]===m&&x[1]===r)){ m='S'; r='home'; }
+    const setOk=(m==='G'&&r==='master'&&flat().some(x=>x[1]==='settings'))||(m==='S'&&r==='settings')||(m==='S'&&r==='shiftset'&&flat().some(x=>x[1]==='shift'));
+    const aliasOk=Object.entries(NAV_ALIAS).some(([k,v])=>v[0]===m&&v[1]===r&&flat().some(x=>x[0]+':'+x[1]===k));
+    if(!setOk&&!aliasOk&&!flat().some(x=>x[0]===m&&x[1]===r)){ m='S'; r='home'; }
     moreOpen=false; closeFit(); show(m); (m==='G'?G_API:S_API).go(r); window.scrollTo(0,0); save(); renderNav();
   }
 
@@ -1624,7 +1649,7 @@ const SHELL=(()=>{
     try{ Object.assign(st,JSON.parse(localStorage.getItem('shin-sogo-route')||'{}')); }catch(_){}
     go(st.m,st.r);
   }
-  return {wbPaint,setTabsHtml,goSet,setTabOk,setKeyOf,fileBlob,loginStaffId,sPut,sList,sDel,loginApi,reportApi,aiApi,plaudApi,use,sync,seed,start,go,openVisit,canMakeVisits,apResults,poRepOk,visitInfo,visitDone,visitAttach,visitPatch,openEvent,flowMine,noticesFor,ackNotice,openJob,meId,canApproveFor,apCount,openApprovals,poState,poOpenQ,poMine,openOrder,moveEvent,eventToVisit,demoCountS,delDemoS,openMaster,visitsAsEvents,eventsAsVisits,get preview(){return preview;}};
+  return {subTabs,wbPaint,setTabsHtml,goSet,setTabOk,setKeyOf,fileBlob,loginStaffId,sPut,sList,sDel,loginApi,reportApi,aiApi,plaudApi,use,sync,seed,start,go,openVisit,canMakeVisits,apResults,poRepOk,visitInfo,visitDone,visitAttach,visitPatch,openEvent,flowMine,noticesFor,ackNotice,openJob,meId,canApproveFor,apCount,openApprovals,poState,poOpenQ,poMine,openOrder,moveEvent,eventToVisit,demoCountS,delDemoS,openMaster,visitsAsEvents,eventsAsVisits,get preview(){return preview;}};
 })();
 
 </script>
@@ -1815,11 +1840,11 @@ const NAV_FULL=[
   ['reserve','設備・車両の予約','M3 13l2-6h14l2 6v5h-2M3 13v5h2M3 13h18M7 18a2 2 0 1 0 4 0 2 2 0 0 0-4 0M13 18a2 2 0 1 0 4 0 2 2 0 0 0-4 0'],
   ['stock','備品・物品の在庫','M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10'],
   ['bundles','まとめ報告','M4 4h16v16H4zM4 9h16M4 14h16M9 4v16'],
-  ['porders','協力会社の発注確認','M6 3h9l4 4v14H6zM14 3v5h5M9 14l2 2 4-4'],
+  ['porders','協力会社の発注','M6 3h9l4 4v14H6zM14 3v5h5M9 14l2 2 4-4'],
   ['pbills','協力会社の支払','M4 6h16v12H4zM4 10h16M7 15h4M15 15h2'],
   ['reports','日常報告','M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7'],
   ['time','出退勤・勤怠','M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2'],
-  ['relations','顧客・担当別','M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 20c0-3 3-5 6-5s6 2 6 5M14 15c3 0 8 1 8 5'],
+  ['relations','顧客・現場（担当別）','M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 20c0-3 3-5 6-5s6 2 6 5M14 15c3 0 8 1 8 5'],
   ['settings','設定','M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M16 4v4M10 10v4M18 16v4'],
 ];
 const navItems=()=>{ if(!isSimple()) return NAV_FULL; const r=[...(MODE_ROUTES[myMode()]||MODE_ROUTES.simple)]; if(isPartner(me())){ const k=r.indexOf('reports'); if(k>=0) r.splice(k,1); r.push('porders','genba'); if(!r.includes('bundles')) r.push('bundles'); r.push('pbills'); }
@@ -1846,7 +1871,7 @@ function renderNav(){
     items.map(([k,l,d])=>`<button class="nb" data-act="go" data-r="${k}" ${VS.route===k||(k==='shift'&&VS.route==='shiftset')?'aria-current="page"':''}>${icon(d)}<span>${l}</span>${badge[k]?`<span class="badge">${badge[k]}</span>`:''}</button>`).join('')+
     `<div class="foot">${MODE==='db'?'共有データに保存中':MODE==='memory'?'プレビュー（保存されません）':'読み込み中…'}<br>業務管理アプリとは別データの試作です</div>`;
   const tb=items.length>5?items.slice(0,4):items; const rest=items.length>5?items.slice(4):[];
-  $('#tabbar').innerHTML=tb.map(([k,l,d])=>`<button data-act="go" data-r="${k}" ${VS.route===k?'aria-current="page"':''}>${icon(d)}<span>${l.replace('・勤怠','').replace('顧客・担当別','関連')}</span>${badge[k]?`<span class="badge tb">${badge[k]}</span>`:''}</button>`).join('')+
+  $('#tabbar').innerHTML=tb.map(([k,l,d])=>`<button data-act="go" data-r="${k}" ${VS.route===k?'aria-current="page"':''}>${icon(d)}<span>${l.replace('・勤怠','').replace('顧客・現場（担当別）','関連')}</span>${badge[k]?`<span class="badge tb">${badge[k]}</span>`:''}</button>`).join('')+
     (rest.length?`<button data-act="moreNav" ${rest.some(n=>n[0]===VS.route)?'aria-current="page"':''}>${icon('M5 12h.01M12 12h.01M19 12h.01')}<span>その他</span>${rest.some(n=>badge[n[0]])?'<span class="badge tb">!</span>':''}</button>`:'');
 }
 function mtop(){ const opts=staffList().map(s=>`<option value="${s.id}" ${s.id===meId()?'selected':''}>${esc(s.name)}</option>`).join('');
@@ -1865,9 +1890,10 @@ function render(){
 }
 /* 作業台：この画面のタブ（false＝この画面は自分の右の欄があるので出さない） */
 function wbOwn(){ const r=VS.route;
-  if(r==='calendar'||r==='reports') return false;
+  if(r==='calendar') return [{k:'day',l:'選んだ日',html:VS._calday||'<div class="empty small">日付を押すと、その日の予定と報告がここに出ます</div>'}];
+  if(r==='reports'){ const rr=VS.repSel&&get('reports',VS.repSel); return [{k:'rep',l:'選んだ報告',html:rr?repDetail(rr,VS.repOrder||[]):'<div class="empty small">報告を押すと、ここに全文が出ます。「次の報告」で順に読めます。</div>'}]; }
   if(r==='time'){ const f=pendingFix(), l=pendingLv(); if(!f.length&&!l.length&&roleS()==='staff') return [];
-    return [{k:'appr',l:'承認',n:f.length+l.length,html:`<div class="wb-sub">打刻の修正申請</div>${fixListHtml(f,true)}<div class="wb-sub">休暇・申請</div>${lvListHtml(l,true)}`}]; }
+    return [{k:'appr',l:'承認',n:f.length+l.length,html:`<div class="wbwrap"><div class="wb-sub">打刻の修正申請</div>${fixListHtml(f,true)}<div class="wb-sub">休暇・申請</div>${lvListHtml(l,true)}</div>`}]; }
   if(r==='reserve'){ const t=today(), me=meId(); const xs=resItems().filter(x=>x.date>=t&&(x.staffIds||[]).includes(me)).sort(by(x=>x.date+(x.start||''))).slice(0,30);
     return [{k:'myres',l:'自分の予約',n:0,html:xs.length?`<div class="list">${xs.map(x=>`<button class="li" data-act="openEvent" data-id="${x.col==='visits'?'vs~':''}${esc(x.id)}"><span class="grow"><b>${esc(jd(x.date))} ${esc(timeRange(x.start,x.end)||'')}</b><br>${esc(x.title)}<br><span class="small muted">${esc(x.res.map(y=>resNameOf(y.id)).join('・'))}</span></span></button>`).join('')}</div>`:'<div class="empty small">これからの予約はありません</div>'}]; }
   return []; }
@@ -1948,16 +1974,16 @@ let eventsFor=function(date,ids){
 }
 const eventsFor0=eventsFor; eventsFor=(date,ids)=>{ let l=eventsFor0(date,ids); if(VS.route==='calendar'&&!P.dispatchOnly&&P.calEv!==false) l=[...l,...lvVirtuals(date,ids)].sort(by(e=>e.start||'00:00')); return VS.route==='calendar'&&!P.dispatchOnly?calMix(l,date,ids):l; };
 VIEWS.calendar=()=>{
-  const v=isSimple()&&P.calView==='week'?'month':P.calView;
+  const v=P.calView==='week'?'month':(P.calView||'month'); VS._calday='';
   const ids=whoIds();
   const whoSel=(isSimple()?'':cwBtn())+(P.dispatchOnly?'':cwToggles());
   let title=v==='month'?ymLabel(ymOf(VS.calDate)):v==='week'?`${jd(wkFirst(VS.calDate,1))} 〜 ${jd(addDays(wkFirst(VS.calDate,1),6))}`:jd(VS.calDate);
   let h=`<div class="vhead"><h1>${isSimple()?'自分の予定':'カレンダー'}</h1><button class="btn pri" data-act="newEvent" data-date="${VS.calSel||today()}">＋ 予定</button></div>
   <div class="toolbar">
-    <div class="seg" role="group" aria-label="表示">${[['month','月'],...(isSimple()?[]:[['week','週（差配）']]),['day','日']].map(([k,l])=>`<button data-act="calView" data-v="${k}" aria-pressed="${v===k}">${l}</button>`).join('')}</div>
+    <div class="seg" role="group" aria-label="表示">${[['month','月'],['day','日']].map(([k,l])=>`<button data-act="calView" data-v="${k}" aria-pressed="${v===k}">${l}</button>`).join('')}</div>
     <span style="display:inline-flex;gap:4px"><button class="btn sm" data-act="calNav" data-n="-1" aria-label="前へ">‹</button><button class="btn sm" data-act="calToday">今日</button><button class="btn sm" data-act="calNav" data-n="1" aria-label="次へ">›</button></span>
     <b style="font-family:var(--f-display)">${title}</b>
-    <span style="margin-left:auto;display:inline-flex;gap:8px;flex-wrap:wrap">${whoSel}${isSimple()?'':`<button class="tgl" data-act="dispatchOnly" aria-pressed="${P.dispatchOnly}">差配のみ</button>`}${isShiftStaff(me())&&v==='month'?`<button class="tgl" data-act="wishMode" aria-pressed="${VS.wishMode}">休み・出勤希望を入力</button>`:''}</span>
+    <span style="margin-left:auto;display:inline-flex;gap:8px;flex-wrap:wrap">${isSimple()||!SHELL.setTabOk?'':`<button class="btn sm" data-sgo="go" data-m="G" data-r="schedule" title="担当者ごとの週・月の割り振りは「日程・差配」で行います">日程・差配を開く ›</button>`}${whoSel}${isSimple()?'':`<button class="tgl" data-act="dispatchOnly" aria-pressed="${P.dispatchOnly}">差配のみ</button>`}${isShiftStaff(me())&&v==='month'?`<button class="tgl" data-act="wishMode" aria-pressed="${VS.wishMode}">休み・出勤希望を入力</button>`:''}</span>
   </div>`;
   if(isShiftStaff(me())){ const cm=ymOf(VS.calDate);
     if(VS.wishMode) h+=`<div class="banner a">日付をタップするたびに「休み希望 → 出勤希望 → なし」と切り替わります。${shiftPublished(cm)?`<b>${ymLabel(cm)}は公開済みのため変更できません。</b>`:''}<button class="btn sm" data-act="wishMode">入力を終える</button></div>`;
@@ -1977,7 +2003,7 @@ function evChip(e,showWho){
 function monthCal(ids){
   const m=ymOf(VS.calDate); const start=wkFirst(m+'-01',0);
   const multi=ids.length>1;
-  let h=`<div class="calwrap${P.calSide===false?' closed':''}"><div class="mcal">${[...Array(7)].map((_,i)=>{ const w=parseD(addDays(start,i)).getDay(); return `<div class="dh ${w===0?'sun':w===6?'sat':''}">${WD[w]}</div>`; }).join('')}`;
+  let h=`<div class="calwrap"><div class="mcal">${[...Array(7)].map((_,i)=>{ const w=parseD(addDays(start,i)).getDay(); return `<div class="dh ${w===0?'sun':w===6?'sat':''}">${WD[w]}</div>`; }).join('')}`;
   for(let i=0;i<42;i++){
     const d=addDays(start,i); if(i===35&&ymOf(d)!==m) break;
     const evs=eventsFor(d,ids); const wd=i%7;
@@ -1989,8 +2015,8 @@ function monthCal(ids){
   h+=`</div>`;
   const evs=eventsFor(VS.calSel,ids);
   const ws=ids.length===1&&isShiftStaff(get('staff',ids[0]))?wishOf(ids[0],VS.calSel):null;
-  h+=`<div class="calday panel ${isShiftStaff(me())&&ids.length===1?'always':''}"><h2>${jd(VS.calSel)}${ws?' '+wishBadge(ws):''}<span class="sp"><button class="btn sm" data-act="newEvent" data-date="${VS.calSel}">＋ 予定</button><button class="btn sm pc-only calfold" data-act="calSide" title="この欄をたたんでカレンダーを広くする" aria-label="右の欄をたたむ"><span aria-hidden="true">»</span> たたむ</button></span></h2><div class="pbody">${ws?.kind==='on'?`<div class="form" style="margin-bottom:8px"><label class="fld"><span>出勤希望 開始</span><input class="inp" type="time" data-wf="start" data-id="${ws.id}" value="${ws.start||''}"></label><label class="fld"><span>終了</span><input class="inp" type="time" data-wf="end" data-id="${ws.id}" value="${ws.end||''}"></label></div>`:''}${ws?`<label class="fld" style="margin-bottom:8px"><span>希望のメモ</span><input class="inp" data-wf="note" data-id="${ws.id}" value="${esc(ws.note||'')}" placeholder="例：午前のみ可、通院のため"></label>`:''}${evs.length?`<div class="list">${evs.map(evRow).join('')}</div>`:'<div class="empty">予定はありません</div>'}</div></div>`;
-  h+=`<button class="calside-open pc-only" data-act="calSide" title="右の欄を開く">« 開く　${esc(jd(VS.calSel))} の予定</button></div>`;
+  h+=`<div class="calday panel ${isShiftStaff(me())&&ids.length===1?'always':''}"><h2>${jd(VS.calSel)}${ws?' '+wishBadge(ws):''}<span class="sp"><button class="btn sm" data-act="newEvent" data-date="${VS.calSel}">＋ 予定</button></span></h2><div class="pbody">${ws?.kind==='on'?`<div class="form" style="margin-bottom:8px"><label class="fld"><span>出勤希望 開始</span><input class="inp" type="time" data-wf="start" data-id="${ws.id}" value="${ws.start||''}"></label><label class="fld"><span>終了</span><input class="inp" type="time" data-wf="end" data-id="${ws.id}" value="${ws.end||''}"></label></div>`:''}${ws?`<label class="fld" style="margin-bottom:8px"><span>希望のメモ</span><input class="inp" data-wf="note" data-id="${ws.id}" value="${esc(ws.note||'')}" placeholder="例：午前のみ可、通院のため"></label>`:''}${evs.length?`<div class="list">${evs.map(evRow).join('')}</div>`:'<div class="empty">予定はありません</div>'}</div></div>`;
+  h+=`</div>`; { const a=h.lastIndexOf('<div class="calday panel'); VS._calday=a>=0?h.slice(a,h.length-6).replace('class="calday panel','class="wbday panel'):''; }
   return h;
 }
 function weekBoard(ids){
@@ -2027,7 +2053,7 @@ function repCard(r,showDate){
     <div class="rb">${esc(RS.rest.length>(RS.sum?200:300)?RS.rest.slice(0,RS.sum?200:300)+'…':RS.rest)}</div>${reportTags(r).length||(r.unreg||[]).length?`<div class="tags">${reportTags(r).map(t=>`<span class="tag t-${t.k} ${VS.route==='reports'&&['customer','site','partner'].includes(t.k)?'rf-by':''}" ${VS.route==='reports'&&['customer','site','partner'].includes(t.k)?`data-act="rfBy" data-k="tag" data-v="${t.k}:${t.id}" title="この${TAGK[t.k]}で絞り込み"`:''}><span class="k">${TAGK[t.k]}</span>${esc(tagName(t))}</span>`).join('')}${(r.unreg||[]).map(u=>`<span class="tag" style="border:1px dashed var(--line,#ccc)"><span class="k">${u.k==='site'?'現場':'顧客'}（未登録）</span>${esc(u.name)}</span>`).join('')}</div>`:''}</button>`;
 }
 /* PCの一覧の右に出す報告の詳細（案B） */
-const wideRep=()=>matchMedia('(min-width:1100px)').matches;
+const wideRep=()=>matchMedia('(min-width:1100px)').matches&&document.documentElement.classList.contains('wb-on')&&!document.documentElement.classList.contains('wb-min');
 function repDetail(r,order){ if(!r) return '';
   const RS=repSum(r.body); const i=order.indexOf(r.id); const need=r.kind==='要対応・クレーム';
   return `<aside class="rdet" aria-label="選んだ報告"><div class="rdh"><b class="grow">${esc(r.title||rpWhere(r)||'報告')}</b><button class="btn xclose" data-act="repSelClose" aria-label="詳細を閉じる">✕ 閉じる</button></div>
@@ -2099,7 +2125,7 @@ VIEWS.reports=()=>{
   const shown=list.slice(0,VS.repShow||200);
   const order=[]; const card0=repCard; const repCard_=(r,d)=>{ order.push(r.id); return card0(r,d); };
   if(VS.repSel&&!shown.some(r=>r.id===VS.repSel)) VS.repSel=null;
-  h+=`<div class="rsplit${VS.repSel?' on':''}"><div class="rcards">`;
+  h+=`<div class="rsplit"><div class="rcards">`;
   if(grp==='date'){ let cur=''; shown.forEach(r=>{ if(r.date!==cur){cur=r.date; h+=`<div class="rdate">${jd(r.date)}<span class="muted">${shown.filter(x=>x.date===r.date).length}件</span></div>`;} h+=repCard_(r); }); }
   else { // 人ごと／顧客・現場ごと：グループの中は新しい順
     const keyOf=r=>{ if(grp==='staff') return [staffName(r.staffId),r.staffId];
@@ -2109,7 +2135,7 @@ VIEWS.reports=()=>{
     const groups=new Map(); shown.forEach(r=>{ const [l,k]=keyOf(r); if(!groups.has(k)) groups.set(k,{l,list:[]}); groups.get(k).list.push(r); });
     [...groups.entries()].sort((a,b)=>a[0]==='~'?1:b[0]==='~'?-1:a[1].l.localeCompare(b[1].l,'ja')).forEach(([k,g])=>{
       h+=`<div class="rdate rgh">${esc(g.l)}<span class="muted">${g.list.length}件</span></div>`; g.list.forEach(r=>{ h+=repCard_(r,true); }); }); }
-  h+=`</div>${VS.repSel?repDetail(get('reports',VS.repSel),order):''}</div>`; VS.repOrder=order;
+  h+=`</div></div>`; VS.repOrder=order;
   if(list.length>shown.length) h+=`<div style="margin:10px 2px"><button class="btn sm" data-act="repShowMore">続きを表示（あと${list.length-shown.length}件）</button></div>`;
   return h+archNote(arch,'rep');
 };
@@ -2122,6 +2148,7 @@ VIEWS.time=()=>{
   const pf=pendingFix().length;
   const plv=pendingLv().length;
   if(!simple) h+=`<div class="tabs" role="tablist">${[['today','今日の出退勤'],['card','タイムカード'],['fix',`修正申請${pf?` <span class="badge">${pf}</span>`:''}`],['leave',`休暇・申請${plv?` <span class="badge">${plv}</span>`:''}`],['paid','有給'],['sum','月次集計・CSV'],...(costTabOk()?[['cost','現場別費用']]:[])].map(([k,l])=>`<button role="tab" aria-selected="${tab===k}" data-act="tTab" data-v="${k}">${l}</button>`).join('')}</div>`;
+  if((tab==='fix'||tab==='leave')&&['admin','lead','manager'].includes(roleS())) h=h.replace('<div class="tabs" role="tablist">',SHELL.subTabs('appr','time')+'<div class="tabs" role="tablist">');
   if(tab==='fix'){ const done=all('fixreqs').filter(f=>f.status!=='申請中').sort(by(f=>f.reviewedAt||'',-1)).slice(0,30);
     return h+`<div class="stack"><div class="panel"><h2>承認待ち</h2><div class="pbody">${fixListHtml(pendingFix(),true)}</div></div><div class="panel"><h2>処理済み</h2><div class="pbody">${fixListHtml(done,false)}</div></div></div>`; }
   if(tab==='leave') return h+attLeaveTab();
@@ -2172,7 +2199,7 @@ function relActivity(k,id){
 VIEWS.relations=()=>{
   const k=VS.relKind; let items=relItems(k);
   if(VS.relQ) items=items.filter(x=>(x.name+(x.aliases||'')).includes(VS.relQ));
-  let h=`<div class="vhead"><h1>顧客・担当別</h1></div>
+  let h=`<div class="vhead"><h1>顧客・現場</h1></div>${SHELL.subTabs('cust','relations')}
   <div class="toolbar"><div class="seg">${REL_KINDS.map(([v,l])=>`<button data-act="relKind" data-v="${v}" aria-pressed="${k===v}">${l}</button>`).join('')}</div><input class="inp search" id="relQ" placeholder="名前で検索" value="${esc(VS.relQ)}" data-inp="relQ"></div>`;
   h+=unregPanel();
   if(!items.length) return h+`<div class="panel"><div class="pbody empty">登録がありません。設定から追加できます。</div></div>`;
@@ -2192,25 +2219,15 @@ VIEWS.settings=()=>{
   if(!['time','cal','work','ai','view','data'].includes(tab)||!SHELL.setTabOk(SHELL.setKeyOf('S',tab))){ setTimeout(()=>SHELL.goSet(['users','master'].includes(tab)?'users':''),0); return '<div class="empty">…</div>'; }
   let h=`<div class="vhead"><h1>設定</h1></div>${SHELL.setTabsHtml(SHELL.setKeyOf('S',tab))}`;
   if(tab==='time'){ h+=timeHubHtml();
-  } else if(tab==='users'){
-    h+=`<div class="callout" style="margin-bottom:12px">利用モードで、人ごとに使える機能を選べます。フル機能／報告＋勤怠（ホーム・報告・自分の予定・タイムカード）／報告のみ（ホーム・報告）／勤怠のみ（ホーム・タイムカード）。ログイン機能を入れたときは、この設定がそのまま権限になります。</div>`;
-    const allU=staffList(); const ul=allU.filter(s=>nameHit(s,F('u_q'))&&(!F('u_kind')||kindOf(s)===F('u_kind'))&&(!F('u_mode')||(s.mode||'full')===F('u_mode'))&&staffAtSite(s,F('u_site'),''));
-    h+=fBar([fSearch('u_q'),fSel('u_kind',[['','区分：すべて'],...Object.entries(KIND_L)],'区分'),fSel('u_mode',[['','利用モード：すべて'],...Object.entries(MODES)],'利用モード'),fSel('u_site',siteOptsF(),'現場','')],ul.length,allU.length,['u_q','u_kind','u_mode','u_site']);
-    h+=`<div class="panel"><h2>利用者<span class="sp"><button class="btn sm pri" data-act="editStaff">＋ 追加</button></span></h2><div class="pbody mlist"><div class="row h"><span>名前</span><span class="hm">区分</span><span class="hm">利用モード</span><span></span></div>${ul.map(s=>`<div class="row"><span><span class="dot" style="background:${pc(s)}"></span> ${esc(s.name)}</span><span class="hm">${s.kind==='協力会社'?'協力会社':esc(roleLbl(s.role))}</span><span class="hm"><span class="pill ${(s.mode||'full')==='full'?'a':'w'}">${MODES[s.mode||'full']}</span></span><span><button class="btn sm" data-act="editStaff" data-id="${s.id}">編集</button></span></div>`).join('')||'<div class="empty">まだ登録がありません</div>'}</div></div>`;
-  } else if(tab==='master'){
-    h+=`<div class="callout" style="margin-bottom:12px">ここに登録した名前（略称も）が、報告の本文から自動でタグ候補になります。顧客・現場・案件は「顧客・現場」「案件」と同じデータで、追加・編集もそちらと同じ画面で行います。略称（報告の本文から自動でタグを付ける名前）もそこで設定できます。</div><div class="stack">`;
-    h+=`<div class="panel"><h2>顧客<span class="sp"><button class="btn sm pri" data-act="editMaster" data-col="customers">＋ 追加</button></span></h2><div class="pbody mlist"><div class="row h"><span>顧客名</span><span class="hm">略称</span><span class="hm">現場数</span><span></span></div>${custs().map(c=>`<div class="row"><span>${esc(c.name)}</span><span class="hm small muted">${esc(c.aliases||'')}</span><span class="hm num">${sitesOf(c.id).length}</span><span><button class="btn sm" data-act="editMaster" data-col="customers" data-id="${c.id}">編集</button></span></div>`).join('')||'<div class="empty">まだ登録がありません</div>'}</div></div>`;
-    h+=`<div class="panel"><h2>現場<span class="sp"><button class="btn sm pri" data-act="editMaster" data-col="sites">＋ 追加</button></span></h2><div class="pbody mlist"><div class="row h"><span>現場名</span><span class="hm">顧客</span><span class="hm">略称</span><span></span></div>${sitesOf().map(s=>`<div class="row"><span>${esc(s.name)}</span><span class="hm small">${esc(custName(s.customerId))}</span><span class="hm small muted">${esc(s.aliases||'')}</span><span><button class="btn sm" data-act="editMaster" data-col="sites" data-id="${s.id}">編集</button></span></div>`).join('')||'<div class="empty">まだ登録がありません</div>'}</div></div>`;
-    h+=`<div class="panel"><h2>案件<span class="sp"><button class="btn sm pri" data-act="editMaster" data-col="jobs">＋ 追加</button></span></h2><div class="pbody mlist"><div class="row h"><span>案件名</span><span class="hm">顧客</span><span class="hm">現場</span><span></span></div>${jobsOf().map(j=>`<div class="row"><span>${esc(j.title)}</span><span class="hm small">${esc(custName(j.customerId))}</span><span class="hm small">${esc(siteName(j.siteId))}</span><span><button class="btn sm" data-act="editMaster" data-col="jobs" data-id="${j.id}">編集</button></span></div>`).join('')||'<div class="empty">まだ登録がありません</div>'}</div></div></div>`;
   } else if(tab==='cal'){ h+=resSettingsHtml();
   } else if(tab==='work'){ h+=workSettingsHtml();
   } else if(tab==='ai'){ h+=aiSettingsHtml();
   } else if(tab==='view'){
     h+=weekStartSec();
-    h+=`<div class="panel"><h2>表示の好み（この端末だけに保存）</h2><div class="pbody" style="display:flex;flex-direction:column;gap:14px">
+    h+=`<div class="panel"><h2>担当現場（あなたの設定・どの端末でも同じ）</h2><div class="pbody"><div class="small">${mySites().map(id=>esc(get('sites',id).name)).join('、')||'未設定'}　<button class="btn sm" data-act="editStaff" data-id="${meId()}">変更する</button></div><div class="hint">担当現場を決めておくと、シフト表・人別・出退勤・タイムカードの絞り込みが最初から担当現場になります。</div></div></div>`;
+    h+=`<div class="panel"><h2>この端末の表示（この端末だけに保存）</h2><div class="pbody" style="display:flex;flex-direction:column;gap:14px">
       <div class="fld"><span>色のテーマ</span><div class="popsw" role="group" aria-label="色のテーマ">${[['b','カラフル（標準）',['#1e2a5a','#ffcf33','#5b8cff','#ff6b6b']],['a','元気なポップ',['#cf4f1a','#ffd23f','#0f766e','#fff7ec']],['c','やわらかパステル',['#ffb3c7','#bde0fe','#d7c4ff','#caffbf']],['','シンプル（前の色）',['#ffffff','#2b4aad','#e2e8f8','#5a6476']]].map(([k,l,cs])=>`<button type="button" data-act="popTheme" data-v="${k}" aria-pressed="${(document.documentElement.dataset.pop||'')===k}"><span class="sw">${cs.map(c=>`<i style="background:${c};border:1px solid #0002"></i>`).join('')}</span><b>${l}</b></button>`).join('')}</div><div class="hint">押すとすぐ変わります（この端末に保存）。暗い表示（ダークモード）のときは色のテーマは使いません。</div></div>
-      <label class="fld"><span>カレンダーの初期表示</span><select class="inp auto" data-chg="calView"><option value="month" ${P.calView==='month'?'selected':''}>月</option><option value="week" ${P.calView==='week'?'selected':''}>週（差配）</option><option value="day" ${P.calView==='day'?'selected':''}>日</option></select></label>
-      <div class="fld"><span>担当現場（${esc(me()?.name||'')}さん）</span><div class="small">${mySites().map(id=>esc(get('sites',id).name)).join('、')||'未設定'}　<button class="btn sm" data-act="editStaff" data-id="${meId()}">変更する</button></div><div class="hint">担当現場を決めておくと、シフト表・人別・出退勤・タイムカードの絞り込みが最初から担当現場になります。</div></div>
+      <label class="fld"><span>カレンダーの初期表示</span><select class="inp auto" data-chg="calView"><option value="month" ${P.calView==='month'?'selected':''}>月</option><option value="day" ${P.calView==='day'?'selected':''}>日</option></select></label>
       <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-chg="openDetail" ${P.openDetail?'checked':''}> 予定・報告の「詳細項目」を最初から開いておく（こだわりたい人向け）</label>
       <div class="hint">標準では入力欄を最小限にしています。時刻・案件・関連予定・区分などは「詳細」に入っています。</div></div></div>`;
   } else {
@@ -2891,7 +2908,7 @@ SHEETS.auto=()=>{ const site=get('sites',VS.shSite); const a=get('areas',VS.shAr
 VIEWS.shiftset=()=>{
   const site=shCur(); const tab=VS.ssTab||'pat';
   const siteOpts=sitesOf().map(s=>`<option value="${s.id}" ${site?.id===s.id?'selected':''}>${esc(s.name)}</option>`).join('');
-  let h=`<div class="vhead"><h1>シフト設定</h1><button class="btn" data-act="go" data-r="shift">シフト表へ</button></div>
+  let h=`${SHELL.setTabOk('shift')?`<div class="vhead"><h1>設定</h1></div>${SHELL.setTabsHtml('shift')}`:''}<div class="vhead"><h2 style="margin:0;font-size:18px">シフト設定</h2><button class="btn" data-act="go" data-r="shift">シフト表へ</button></div>
   <div class="toolbar"><select class="inp auto" data-chg="shSite" aria-label="現場">${siteOpts}</select>${site?`<span class="small muted">略称：${esc(siteShort(site))}　<button class="btn sm ghost" data-act="editMaster" data-col="sites" data-id="${site.id}">現場の編集</button></span>`:''}</div>
   <div class="tabs" role="tablist">${[['pat','勤務パターン'],['area','持ち場と必要人数'],['staff','スタッフ条件'],['opt','その他'],...(BIZLIB?[['bz','BizLib連携（移行期間のみ）']]:[])].map(([k,l])=>`<button role="tab" aria-selected="${tab===k}" data-act="ssTab" data-v="${k}">${l}</button>`).join('')}</div>`;
   if(!site) return h+'<div class="empty">現場を登録してください</div>';
@@ -3065,6 +3082,7 @@ docOn('click',async ev=>{
     case 'poAsk': await poAsk(); break;
     case 'poOpenOrder': closeSheet(); SHELL.openOrder(el.dataset.id); break;
     case 'openAp': SHELL.openApprovals(); break;
+    case 'todoFix': VS.route='time'; VS.tTab=pendingFix().length?'fix':'leave'; render(); window.scrollTo(0,0); break;
     case 'ackNotice': SHELL.ackNotice(el.dataset.id); break;
     case 'openJob': SHELL.openJob(el.dataset.id); break;
     case 'monthClose': await monthClose(el.dataset.m); break;
@@ -3096,7 +3114,7 @@ docOn('click',async ev=>{
     case 'calView': P.calView=el.dataset.v; savePrefs(); render(); break;
     case 'calNav': { const n=+el.dataset.n; const v=P.calView; VS.calDate=v==='month'?ymAdd(ymOf(VS.calDate),n)+'-01':addDays(VS.calDate,v==='week'?7*n:n); if(v==='day') VS.calSel=VS.calDate; render(); break; }
     case 'calToday': VS.calDate=today(); VS.calSel=today(); render(); break;
-    case 'calDay': { const d=el.dataset.date; if(VS.wishMode&&isShiftStaff(me())){ VS.calSel=d; await cycleWish(meId(),d); break; } if(matchMedia('(max-width:900px)').matches||VS.calSel!==d||(P.calView||'month')==='month'&&P.calSide!==false){ VS.calSel=d; render(); } else newEvent(d); break; }
+    case 'calDay': { const d=el.dataset.date; if(VS.wishMode&&isShiftStaff(me())){ VS.calSel=d; await cycleWish(meId(),d); break; } if(matchMedia('(max-width:900px)').matches||VS.calSel!==d||(P.calView||'month')==='month'){ VS.calSel=d; render(); } else newEvent(d); break; }
     case 'dispatchOnly': P.dispatchOnly=!P.dispatchOnly; savePrefs(); render(); break;
     case 'popTheme': { const v=el.dataset.v||''; document.documentElement.dataset.pop=v; try{ localStorage.setItem('okcore-pop',v); }catch(_){} render(); toast('色のテーマを変えました'); break; }
     case 'repGroup': P.repGroup=el.dataset.v; savePrefs(); render(); break;
@@ -3573,7 +3591,7 @@ function poCard(p){
 }
 VIEWS.porders=()=>{
   const self=isPartnerUser();
-  let h=`<div class="vhead"><h1>${self?'発注書':'協力会社の発注確認'}</h1></div>`;
+  let h=`<div class="vhead"><h1>${self?'発注書':'協力会社の発注'}</h1></div>${self?'':SHELL.subTabs('orders','porders')}`;
   let list;
   if(self){
     list=myPorders();
@@ -3639,7 +3657,13 @@ async function poAsk(){
   await put('porders',p.id,{...p,thread:[...(p.thread||[]),{from:'p',by:meId(),byName:staffName(meId()),at:new Date().toISOString(),text}]});
   toast('質問を送りました。回答はこの画面に表示されます'); renderOverlay();
 }
-function poHomePanel(){ return poPartnerHome()+resHomePanel()+flowHomePanel()+apHomePanel()+poHomePanel0()+fieldHomePanel()+unregHomeNote()+planHomePanel(); }
+function poHomePanel(){ return poPartnerHome()+resHomePanel()+todoPanel()+planHomePanel(); }
+/* 確認待ち（自分がやること）を1か所に：ホームの欄と作業台の「確認待ち」は同じ中身 */
+function fixApprHome(){ const n=pendingFix().length+pendingLv().length; return n?`<div class="callout w" style="margin-bottom:10px"><span><b>打刻の修正・休みの申請が${n}件</b>あります（あなたが承認する分）。</span><button class="btn sm pri" data-act="todoFix">開く</button></div>`:''; }
+function todoInner(){ return flowHomePanel()+apHomePanel()+fixApprHome()+poHomePanel0()+fieldHomePanel()+unregHomeNote(); }
+function todoN(){ const m=meId(); if(isPartnerUser()) return 0; return SHELL.noticesFor(m).length+SHELL.flowMine(m).length+SHELL.apCount(m)+SHELL.poMine(m).length+(SHELL.apResults?SHELL.apResults(m):0)+(canReg()?unregDue().length:0)+pendingFix().length+pendingLv().length; }
+function todoPanel(){ if(isPartnerUser()) return ''; const inner=todoInner(); if(!inner) return ''; const n=todoN();
+  return `<div class="callout todo-sum" style="margin-bottom:12px"><span><b>確認待ちが${n}件</b>あります。右の作業台の「確認待ち」に出ています。</span></div><section class="panel todo-full" style="margin-bottom:14px"><h2>確認待ち <span class="num muted">${n}</span></h2><div class="pbody">${inner}</div></section>`; }
 function flowHomePanel(){
   const ns=SHELL.noticesFor(meId()), fs=SHELL.flowMine(meId()); let h='';
   if(ns.length) h+=`<div class="panel" style="margin-bottom:14px;border-color:var(--accent)"><h2>新しい作業の連絡 <span class="num muted">${ns.length}</span></h2><div class="pbody"><div class="list">${ns.map(n=>`<div class="li" style="cursor:default;align-items:flex-start"><span class="grow"><b>${esc(n.title)}</b><br><span class="small muted">${esc(jd(n.date))} ${esc(n.start||n.end?timeRange(n.start,n.end):'')}　${esc(n.from)}より</span>${n.text?`<div class="small" style="white-space:pre-wrap;margin-top:4px">${esc(n.text)}</div>`:''}</span><button class="btn sm pri" data-act="ackNotice" data-id="${n.id}">確認しました</button></div>`).join('')}</div></div></div>`;
@@ -4672,8 +4696,6 @@ function timeHubHtml(){
     <div class="panel"><h2>勤怠の締め</h2><div class="pbody"><div class="list">${ms.map(m=>{ const c=closeOf(m); return `<div class="li" style="cursor:default;align-items:center"><span class="tm">${+m.slice(5)}月</span><span class="grow">${c?`<span class="pill g">締め済み</span> <span class="small muted">${esc(staffName(c.by)||'')}　${c.at?jd(c.at.slice(0,10)):''}</span>`:'<span class="pill">未締め</span>'}</span></div>`; }).join('')}</div>
       <div class="small muted" style="margin-top:8px">締めは「出退勤・勤怠」の月の画面で行います。締めると、その月の打刻・修正申請・休み希望・シフトは変更できなくなり、シフトの時間も固定されます。${canC?'締めができるのは段階1・2の人（と個別に権限を追加した人）、締めの解除は管理者だけです。':'締めは段階1・2の人が行います。'}</div>
       <div class="toolbar" style="margin:10px 0 0"><button class="btn" data-act="go" data-r="time">出退勤・勤怠を開く</button></div></div></div>
-    <div class="panel"><h2>シフト</h2><div class="pbody"><div class="small">勤務パターン・持ち場と必要人数・スタッフ条件（入れる曜日・パターン）は、現場ごとに「シフト設定」で決めます。複数の店舗に行く人の「週の型・出勤指定」も、その人の勤務の予定から設定できます。</div>
-      <div class="toolbar" style="margin:10px 0 0"><button class="btn" data-act="go" data-r="shiftset">シフト設定を開く</button><button class="btn" data-act="go" data-r="shift">シフト表を開く</button></div></div></div>
   </div>`;
 }
 /* =========================================================
@@ -5636,7 +5658,7 @@ function attPaidTab(){
   const q=VS.pdQ||'', ss=staffList().filter(s=>usesTime(s)&&(!q||nameHit(s,q)));
   const rows=ss.map(s=>({s,p:paidState(s)})), warn=rows.filter(r=>r.p.five&&!r.p.five.ok&&addMonths(r.p.five.from,9)<=today());
   return `<div class="stack">${warn.length?`<div class="callout w" style="display:block"><b>年5日の取得が足りない人：${warn.length}人</b>（取得期限まで3か月を切っています）<div class="small">${warn.slice(0,10).map(r=>esc(r.s.name)+' '+dayFmt(r.p.five.used)+'（'+jd(r.p.five.to)+'まで）').join('、')}</div></div>`:''}
-    <div class="toolbar"><input class="inp search" id="pd-q" placeholder="名前で探す" value="${esc(q)}" style="max-width:200px"><span class="small muted">付与方式：${attCfg().paidMode==='fixed'?'基準日一斉（'+esc(attCfg().paidBase)+'）':'入社日基準'}（設定 → 勤怠・シフト）</span><button class="btn sm" data-act="pdCsv" style="margin-left:auto">年次有給休暇管理簿（CSV）</button></div>
+    <div class="toolbar"><input class="inp search" id="pd-q" placeholder="名前で探す" value="${esc(q)}" style="max-width:200px"><span class="small muted">付与方式：${attCfg().paidMode==='fixed'?'基準日一斉（'+esc(attCfg().paidBase)+'）':'入社日基準'}（設定 → 勤怠）</span><button class="btn sm" data-act="pdCsv" style="margin-left:auto">年次有給休暇管理簿（CSV）</button></div>
     <div class="panel scroll"><table class="t"><thead><tr><th>名前</th><th>入社日</th><th>直近の付与</th><th class="r">残り</th><th>年5日の取得</th></tr></thead><tbody>
     ${rows.map(({s,p})=>{ const g=p.grants.filter(g=>g.date<=today()).slice(-1)[0]; return `<tr class="click" data-act="pdOpen" data-staff="${s.id}"><td>${esc(s.name)}</td><td class="small num">${s.hireDate?jd(s.hireDate):'<span class="muted">未設定</span>'}</td><td class="small">${g?jd(g.date)+' '+g.days+'日'+(g.init?'（移行）':''):'—'}</td><td class="r num">${s.hireDate||s.paidInit?dayFmt(p.balance):'—'}</td><td class="small">${p.five?`<span class="pill ${p.five.ok?'g':'w'}">${dayFmt(p.five.used)}／5日</span> ${jd(p.five.to)}まで`:'—'}</td></tr>`; }).join('')}</tbody></table></div></div>`;
 }
@@ -7165,7 +7187,7 @@ async function aiSaveBooking(b){ const r=get('resources',b.rid); if(!r||r.active
 async function aiSaveSupply(r){ const ok=canStock()||myStockSites().includes(r.siteId); if(!r.siteId||!ok) return {ok:false,error:'その現場の補充は依頼できません（担当の現場だけ）'};
   const lines=(r.lines||[]).filter(l=>+l.qty>0&&get('items',l.itemId)); if(!lines.length&&!String(r.note||'').trim()) return {ok:false,error:'品名と数量がありません'};
   await put('supplyreqs',null,{siteId:r.siteId,lines:lines.map(l=>({itemId:l.itemId,qty:+l.qty})),note:r.note||'',staffId:meId(),at:new Date().toISOString(),status:'依頼中',aiBy:meId()}); return {ok:true,msg:'補充を依頼しました'}; }
-window.S_API={ wbToday:x=>wbToday(x), wbFixN:()=>pendingFix().length+pendingLv().length, wbFixOpen:()=>{ VS.tTab=pendingFix().length?'fix':'leave'; render(); }, newReport:o=>newReport(o),
+window.S_API={ todoInner:()=>todoInner(), todoN:()=>todoN(), wbToday:x=>wbToday(x), wbFixN:()=>pendingFix().length+pendingLv().length, wbFixOpen:()=>{ VS.tTab=pendingFix().length?'fix':'leave'; render(); }, newReport:o=>newReport(o),
   aiSaveBooking:b=>aiSaveBooking(b), aiSaveSupply:r=>aiSaveSupply(r),
   resOn:()=>resOn().map(r=>({id:r.id,name:r.name,cat:r.cat,catL:RES_CAT[r.cat]||'',qty:+r.qty||1,plate:r.plate||'',place:r.place||'',seats:r.seats||''})),
   resProblems:x=>resProblems(x,null), resCats:()=>({...RES_CAT}),
@@ -7552,7 +7574,7 @@ function render(){
 /* 作業台：この画面のタブ */
 const wbWide=()=>matchMedia('(min-width:1100px)').matches&&!document.documentElement.classList.contains('wb-min')&&document.documentElement.classList.contains('wb-on');
 function wbOwnG(){ const r=VS.route;
-  if(r==='schedule') return false;
+  if(r==='schedule') return [{k:'uns',l:'日程未定',html:VS._unsched||''}];
   if(r==='jobs'){ const j=VS.wbJob&&get('jobs',VS.wbJob);
     if(!j) return [{k:'job',l:'選んだ案件',html:'<div class="empty small">案件のカードを押すと、ここに要点が出ます。段階もここで変えられます。もう一度押すと詳細が開きます。</div>'}];
     const m=jobMoney(j), cur=STAGES.indexOf(j.stage||'依頼受付'); const t=today();
@@ -7662,7 +7684,7 @@ VIEWS.home={
     const active=all('jobs').filter(j=>!['完了','失注'].includes(j.stage));
     const fol=followups(), rec=recurringCandidates(), late=vs.filter(isLate);
     const unsT=tmV.filter(v=>!v.date&&isOpenVisit(v)).length, unsN=nmV.filter(v=>!v.date&&isOpenVisit(v)).length;
-    const fsN=flowStale().length; const alerts=[...apHomeAlerts(),...(fsN?[['w',fsN,'止まっている案件（要確認）','jobs','check']]:[]),...poHomeAlerts()];
+    const fsN=flowStale().length; const myN=window.S_API&&S_API.todoN?S_API.todoN():0; const alerts=[...(myN?[['r',myN,'あなたの確認待ち（承認・止まっている案件・申請など）','todo','']]:[]),...(fsN?[['w',fsN,'止まっている案件（会社全体）','jobs','check']]:[]),...poHomeAlerts()];
     if(late.length) alerts.push(['r',late.length,'予定日を過ぎて未完了の作業','schedule','late']);
     if(unsT) alerts.push(['w',unsT,`今月（${+tm.slice(5)}月）の定期作業で日程が未定`,'schedule','uns']);
     alerts.push(['a',nmV.length,`来月（${+nm.slice(5)}月）の定期作業${unsN?`／うち日程未定 ${unsN}件`:''}`,'schedule','next']);
@@ -7681,7 +7703,7 @@ VIEWS.home={
     </div>
     <div class="grid2">
       <section class="panel"><h2>対応が必要なこと</h2><div class="pbody"><div class="alerts">
-        ${alerts.map(([tone,n,l,r,f])=>`<button class="alert ${tone}" ${r==='po'?'data-sgo="go" data-m="S" data-r="porders"':r==='ap'?'data-act="ap-list"':r==='unreg'?'data-sgo="go" data-m="S" data-r="relations"':r==='rsend'?'data-act="rs-list"':`data-act="alert" data-r="${r}" data-f="${f}"`}><span class="bar"></span><b>${n}</b><span>${esc(l)}</span></button>`).join('')}
+        ${alerts.map(([tone,n,l,r,f])=>`<button class="alert ${tone}" ${r==='todo'?'data-sgo="wbhome"':r==='po'?'data-sgo="go" data-m="S" data-r="porders"':r==='ap'?'data-act="ap-list"':r==='unreg'?'data-sgo="go" data-m="S" data-r="relations"':r==='rsend'?'data-act="rs-list"':`data-act="alert" data-r="${r}" data-f="${f}"`}><span class="bar"></span><b>${n}</b><span>${esc(l)}</span></button>`).join('')}
       </div></div></section>
       <section class="panel"><h2>今日の作業　<span class="muted small">${jd(t)}</span></h2><div class="pbody">
         ${todays.length?`<div class="list">${todays.map(visitLi).join('')}</div>`:`<p class="empty">今日の予定はありません。</p>`}
@@ -7810,6 +7832,7 @@ VIEWS.schedule={
       ${late.length?`<div class="mgrp" style="color:var(--bad)">予定日を過ぎて未完了</div>${late.map(v=>`<button class="chip late ${isSelV(v.id)?'sel':''}" data-act="${VS.multi?'chip':'visit'}" data-id="${v.id}">${jd(v.date)} ${esc(visitTitle(v))}</button>`).join('')}`:''}
       ${Object.keys(groups).sort().map(m=>`<div class="mgrp">${m==='未設定'?'対象月なし':ymLabel(m)}${m<tm?' <span class="pill r">過去</span>':m===tm?' <span class="pill w">今月</span>':''} <button class="btn sm" data-act="multi-group" data-m="${m}" style="padding:1px 8px;font-size:11.5px">${VS.multi&&groups[m].every(v=>VS.multi.has(v.id))?'選択を外す':'まとめて選択（'+groups[m].length+'件）'}</button></div>${groups[m].slice(0,60).map(chip).join('')}${groups[m].length>60?`<p class="small muted">ほか${groups[m].length-60}件</p>`:''}`).join('')||'<p class="empty">日程未定の作業はありません。</p>'}
     </details>`;
+    VS._unsched=side.replace('<details class="unsched"','<details class="unsched wbuns" open').replace('id="unschedBox"','id="unschedBoxWb"');
     return `<div class="sched"><div style="min-width:0">${noRows}${main}</div>${side}</div>`;
   }
 };
@@ -7857,7 +7880,7 @@ VIEWS.contracts={
 
 /* ---- 顧客・現場 ---- */
 VIEWS.customers={
-  shell:()=>`<div class="vhead"><h1>顧客・現場</h1><button class="btn" data-act="new-site">＋ 現場</button><button class="btn pri" data-act="new-customer">＋ 顧客</button></div>
+  shell:()=>`<div class="vhead"><h1>顧客・現場</h1><button class="btn" data-act="new-site">＋ 現場</button><button class="btn pri" data-act="new-customer">＋ 顧客</button></div>${SHELL.subTabs('cust','customers')}
     <div class="toolbar"><input class="inp search" id="custQ" placeholder="顧客・現場で検索" value="${esc(VS.custQ)}"><span class="toolbar" id="tools" style="margin:0"></span></div>`,
   tools:()=>`<div class="seg" role="group" aria-label="表示">${[['cust','顧客ごと'],['site','現場ごと']].map(([k,l])=>`<button data-act="custview" data-v="${k}" aria-pressed="${(VS.custView||'cust')===k}">${l}</button>`).join('')}</div>`,
   body(){
@@ -9845,7 +9868,7 @@ async function qsAct(a,id){
 function openSurvey(jid){ const j=get('jobs',jid); if(!j) return; openSheet({kind:'newVisit',live:false,draft:{jobId:jid,date:today(),title:`${j.title} 現地調査`,staffId:j.ownerId||SHELL.meId(),survey:true}}); }
 /* 承認の画面（メニューから） */
 VIEWS.approvals={
-  shell:()=>`<div class="vhead"><h1>承認</h1></div>`,
+  shell:()=>`<div class="vhead"><h1>承認</h1></div>${SHELL.subTabs('appr','approvals')}`,
   body(){ const s=SHEETS.approvals(); setTimeout(()=>{ try{ s.after&&s.after(); }catch(_){} },800); return `<div class="panel"><div class="pbody">${s.body}</div></div>`; }
 };
 /* ---------- メールに添付：スマホは共有メニューで添付、パソコンはPDFを保存してからメールを開く ---------- */
@@ -9960,7 +9983,7 @@ function partnerRows(pid){
   return rows.sort(by(r=>(r.now?'0':'1')+r.cust+r.site+r.work));
 }
 VIEWS.partners={
-  shell:()=>`<div class="vhead"><h1>協力会社別の発注</h1></div><div class="toolbar" id="tools" style="flex-wrap:wrap;align-items:center"></div>`,
+  shell:()=>`<div class="vhead"><h1>協力会社の発注</h1></div>${SHELL.subTabs('orders','partners')}<div class="toolbar" id="tools" style="flex-wrap:wrap;align-items:center"></div>`,
   tools:()=>`${VS.pvSel?`<button class="btn" data-act="pv-open" data-id="">← 全社の集計</button>`:''}<select class="inp auto" id="pvSel" aria-label="協力会社" style="width:auto;max-width:360px;flex:0 1 auto;color:var(--fg);background:var(--surface);font-weight:700"><option value="">協力会社を選ぶ（全社の集計）</option>${partners().map(p=>`<option value="${p.id}" ${VS.pvSel===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select>
     ${VS.pvSel?`<div class="seg" role="group" aria-label="状態">${[['now','依頼中'],['past','過去'],['all','すべて']].map(([k,l])=>`<button data-act="pvF" data-v="${k}" aria-pressed="${(VS.pvF||'now')===k}">${l}</button>`).join('')}</div>
     <label class="small" style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="pvNoPo" ${VS.pvNoPo?'checked':''}> 発注書なしだけ</label>`:''}
@@ -10551,7 +10574,7 @@ Object.assign(ACT_G,{
   'un-clear'(){ VS.unQ=''; render(); },
   'un-none'(){ if(VS.multi) VS.multi.clear(); render(); },
 });
-docOn('input',e=>{ const t=e.target; if(t.id!=='un-q') return; VS.unQ=t.value; const pos=t.selectionStart; render(); const n=$('#un-q'); if(n){ n.focus(); try{ n.setSelectionRange(pos,pos); }catch(_){} } });
+docOn('input',e=>{ const t=e.target; if(t.id!=='un-q') return; VS.unQ=t.value; const pos=t.selectionStart; const inWb=!!t.closest('.wb'); render(); const n=inWb?ROOT.querySelector('.wb #un-q'):$('#un-q'); if(n){ n.focus(); try{ n.setSelectionRange(pos,pos); }catch(_){} } });
 document.head.insertAdjacentHTML('beforeend',`<style>
 #G .unsched .unq{display:flex;gap:6px;align-items:center;margin:8px 0 4px}#G .unsched .unq .inp{flex:1;min-width:0}
 #G .unsched .unqbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between;background:var(--accent-soft,#e2e8f8);border-radius:8px;padding:6px 8px;margin:4px 0}
@@ -13355,7 +13378,7 @@ window.qrcode=module.exports;})();
   const has=(hay,q)=>!q||lc(hay).includes(lc(q).trim());
 
   /* ---- 組み込みのマニュアル（help_search 用） ---- */
-  const HELP=[["基本", "ログイン", "ログイン パスワード 忘れた 社員ID 入れない", "配られたURLを開き、メールアドレスか社員IDとパスワードで入る。最初は管理者から聞いたパスワード。忘れたら管理者か責任者に再発行してもらう（設定 → 利用者・権限 → その人 → ログインの設定）。"], ["基本", "ホーム画面に追加", "ホーム画面 追加 アイコン QR インストール ショートカット", "メニューの下（スマホは「その他」）の「ホーム画面に追加・QRコード」。Androidは「ホーム画面に追加する」→「インストール」、iPhoneは共有ボタン（□に↑）→「ホーム画面に追加」。「QRコードを印刷（掲示用）」で掲示用のQRも作れる。"], ["基本", "メニューを縮める・画面の見方", "メニュー 縮める アイコン 見方 その他 数字 橙", "パソコンは左上の ≡ でメニューをアイコンだけに縮められる。スマホは下によく使うメニュー、残りは「その他」。橙色の数字はやることが残っている件数で、ホームの「今日の確認リスト」にまとめて出る。"], ["基本", "表示の設定（この端末）", "表示 設定 週の始まり 初期表示 担当現場 詳細項目 好み", "設定 → 「表示（この端末）」。週の始まりの曜日（カレンダー・日常報告の週・予約・差配に使う）、カレンダーの初期表示（月／週（差配）／日）、担当現場（シフト表・出退勤・タイムカードの絞り込みが最初から担当現場になる）、予定・報告の「詳細項目」を最初から開くか、を決められる。"], ["基本", "入力のコツ・元に戻す", "入力 検索 候補 元に戻す 間違えた 取り消し", "選ぶものが多い欄は押すと検索つきの一覧が開き、最近選んだものが上に出る。保存すると画面下に「保存しました」と出て、間違えたときはそこの「元に戻す」で戻せることがある。"], ["基本", "退職者・利用者を止める", "退職 無効 ログインできない 止める 削除", "設定 → 利用者・権限 → その人を開いて「無効にする」。無効の人はログインできない。記録は残る。"], ["ホーム", "ホームの見方", "ホーム 今日の確認リスト チームの状況 今日の予定 今日の報告", "ホームには「出勤／退勤」、今日の確認リスト（見積未送付・発注書未送付・承認待ちなど、やること）、今日の予定（「＋ 予定」で追加）、今日の報告（「報告を書く」）が出る。事務所の人には「チームの状況」（勤務中の人数・本日の報告の数・今日の差配の件数）も出て、押すとその一覧に移る。"], ["カレンダー", "カレンダーを見る", "カレンダー 予定 月 週 日 自分 表示 切り替え", "カレンダーで「月」「週（差配）」「日」を切り替える。「自分▾」で見る人を変えられる。「✓ 予定」「✓ 報告」で表示するものを選び、「差配のみ」で作業の差配だけにできる。"], ["基本", "マニュアルを見る", "マニュアル 説明書 使い方 手順書 更新履歴 変更点 どこ", "パソコンは左のメニューのいちばん下「マニュアル（使い方）」、スマホは下の「その他」→「マニュアル（使い方）」で、OKcoreの操作マニュアルが別の画面で開く。上の欄で言葉を入れると、その言葉がある所だけに絞って色が付く。目次から段階別の章（管理者・責任者・営業事務・社員・パート・協力会社）や「画面ごとの使い方」に飛べる。最後の「更新履歴」に、日付ごとの機能の追加・変更が載っている。"], ["カレンダー", "日をまたぐ予定（数日にわたる予定）を入れる", "日をまたぐ 数日 連日 出張 研修 複数日 終了日 期間", "予定を追加する画面で、日付の下の「＋ 日をまたぐ（数日にわたる予定）」を押すと終了日の欄が出る。開始日・開始時刻・終了日・終了時刻を入れて保存。カレンダーでは毎日に「（2/3日目）」のように出て、どの日を押しても同じ予定が開く。時刻は1日目の開始と最終日の終了。元に戻すときは「1日の予定に戻す」。繰り返しの予定にはできない。種別「作業」で顧客を選ぶと、日程・差配に1日ずつ作業予定が入る。"], ["カレンダー", "予定を入れる", "予定 追加 入れる 繰り返し 種別 会議 訪問 休み 私用 ひな形", "カレンダーかホームの「＋ 予定」。タイトル・日付・開始/終了・繰り返し・種別（作業／訪問・営業／社内・会議／休み・私用／シフト）を入れる。顧客を選ぶと差配にも入る。担当は複数選べ、協力会社も入れられる。よく使う形は「ひな形に保存」。種別の名前・色は設定 → カレンダー・予約で変える。"], ["日常報告", "日常報告（日報）を書く", "日報 日常報告 書く 報告 保存", "日常報告 →「＋ 報告を書く」、またはホームの「報告を書く」。顧客・現場は予定から入り、作業内容は一覧から選べる。退勤を押したときに書いていなければ下書きが開く。"], ["日常報告", "日報を探す・絞り込む", "日報 探す 絞り込み 担当 所属 顧客 現場 作業内容 期間", "日常報告で「日／週／月／期間指定／全期間」を選び、「担当▾」「所属▾」「顧客・現場▾」「作業内容▾」で絞り込む。"], ["日常報告", "日報のテキスト書き出し", "日報 書き出し テキスト 週次 分析 BizLib ファイル", "日常報告 →「テキストで書き出す」。期間（先週・今週・画面の期間）と対象（全員／画面の絞り込みどおり）を選び、「ファイルに保存」か「コピー」。BizLibの業務報告検索と同じ形で出る。"], ["日常報告", "Plaudから日報の下書き", "Plaud 録音 文字起こし 要約 日報 下書き AI", "「AIに聞く」（スマホは「AI」）にPlaudの要約やメモを貼って「日報にして」と送ると、日常報告の入力画面が下書き入りで開く。確かめて自分で「保存」を押す。"], ["出退勤・勤怠", "出勤・退勤・休憩", "出勤 退勤 打刻 休憩", "ホームの「出勤」「退勤」を押す。休憩は「休憩」を押し、戻ったらもう一度押す。共用端末では名前 → 暗証番号 →「出勤」か「退勤」。"], ["出退勤・勤怠", "打刻を直す（修正申請）", "打刻 忘れ 修正 申請 間違え", "出退勤・勤怠 →「タイムカード」の「＋ 休暇・勤務の申請」で打刻の修正を申請する。責任者が「修正申請」タブで承認すると直る。"], ["出退勤・勤怠", "休暇を申請する", "有給 休暇 休み 申請 代休 振替 特別休暇", "出退勤・勤怠 →「休暇・申請」（タイムカードの「＋ 休暇・勤務の申請」）。有給・代休・振替休日・特別休暇・残業・早出などを選ぶ。責任者が承認する。"], ["出退勤・勤怠", "今日の出退勤を確かめる（事務所）", "今日の出退勤 勤務中 未出勤 報告 未提出 打刻 直す 事務所", "出退勤・勤怠 →「今日の出退勤」。状態（勤務中・未出勤・退勤済・今日の予定がある人・報告が未提出）、現場、区分で絞り込める。行を押すとその人の打刻を直せる（修正の履歴が残る）。"], ["出退勤・勤怠", "有給の付与と残りを管理する", "有給 付与 残り 年5日 管理簿 入社日 基準日", "付与方式は設定 → 勤怠・シフト の「有給の付与方式」（入社日基準／基準日に一斉付与）。入社日と、移行時の有給残は 設定 → 利用者・権限 でその人を開いて入れる。出退勤・勤怠 →「有給」タブで、直近の付与・残り・年5日の取得状況を見られ、「年次有給休暇管理簿（CSV）」も出せる。"], ["出退勤・勤怠", "月次集計・CSV", "月次 集計 CSV 給与 残業 深夜 出力 列", "出退勤・勤怠 →「月次集計・CSV」で月を選ぶと、出勤日数・実働・所定内・残業・深夜・休日労働・有給・欠勤が出る。「CSVの列の設定」で列を選び、「CSVを出力」。金額は給与ソフトで計算する。"], ["出退勤・勤怠", "会計用CSV（日別タイムカード）", "会計 経理 日別 タイムカード CSV Shift_JIS 時間外 残業 深夜 外出 振替 渡す", "出退勤・勤怠 →「月次集計・CSV」で月を選び「会計用CSV（日別）」。全員分を人ごと（氏名・雇用区分 → 見出し → 1日ずつの行）に並べたShift_JISのCSVが出る。名前の欄で絞るとその人だけ。列は日付・種類・出勤・退勤・外出・就業・時間外・残業・遅刻・早退・残業申請・早出申請・早朝・深夜・休憩・外出時間・修正理由・備考・シフト・変則。時間外＝始業〜終業（シフトがある日はシフトの時間）の外で働いた時間、残業＝1日8時間を超えた分。始業・終業・休憩の時間帯は 設定 → 勤怠・シフト、人ごとは 利用者・権限 で変える。雇用区分も 利用者・権限 で選ぶ。"], ["出退勤・勤怠", "外出・戻りを記録する", "外出 戻り 中抜け 私用 抜ける 外出時間", "勤務中にホームの「外出（私用・中抜け）」を押し、戻ったら「戻り」。外出の時間は実働から引かれる。押し忘れたときは打刻の修正申請の「外出」欄に「11:00-12:30」の形で入れる（責任者は打刻の修正で直せる）。"], ["出退勤・勤怠", "勤怠を締める・締めを解除する", "締め 月末 解除 確定 勤怠", "責任者が修正申請・休暇の未処理を承認してから、「月次集計・CSV」の「○月を締める」。締めた月は打刻もシフトも変えられなくなり、現場別費用も確定する。締めを解除できるのは管理者だけ。"], ["出退勤・勤怠", "現場別費用（日常清掃の人件費と粗利）", "現場別費用 人件費 粗利 原価 日常清掃 資材 費用", "出退勤・勤怠 →「現場別費用」。日常清掃の現場ごとに、売上・予定時間・実績時間・人件費（予定/実績）・資材・粗利が月ごとに出る。今月以降は予定（シフト）で計算する。人件費＝時間×時給（残業・深夜・法定休日の割増）×（1＋法定福利費）＋交通費。掛け持ちの日はその日のシフト時間の割合で分ける。資材は在庫から現場へ出した金額。割増率と法定福利費は「割増・法定福利費」で変える。時給が未設定の人は人件費に入らないので「設定する」から入れる。"], ["出退勤・勤怠", "時給を入れる（個人・店舗・全体の3段）", "時給 入れる 設定 パート アルバイト 店舗 全体 個人 雇用区分 優先 交通費", "出退勤・勤怠 →「現場別費用」→「時給の設定」（時給・手当の設定）。時給は 個人 → 店舗 → 全体（雇用区分） の順に、先に入っているものを使う。全体・有給タブで雇用区分ごとの基本の時給、店舗タブで店舗の時給（その店舗で働いた時間に使う）、人ごとタブで個人の時給を入れる。個人の時給を空にすると店舗・全体の時給に戻る。人ごとの「店舗別・履歴」で、その人のその店舗だけの時給も入れられる。いまの時給の横の印（個人／店舗／全体）でどこから来た時給か分かる。"], ["出退勤・勤怠", "時給を変更する（昇給・最低賃金の改定）", "時給 変更 昇給 最低賃金 改定 まとめて 一律 適用開始", "時給・手当の設定で、変える欄に新しい時給と「適用開始日」を入れて「変更をまとめて保存」。過去の月はその時点の時給で計算される。何人か一度に変えるときは、人ごと・店舗タブでチェックして「まとめて変更」（○円にする・○円上げる・個人の時給をやめる）。最低賃金は「全体・有給」タブに入れると、下回る設定が一覧で出て「全部を○円にする」で一度に直せる。人ごとタブの「最低賃金を下回る人」で絞り込める。"], ["出退勤・勤怠", "時給をExcelで出して直して取り込む", "時給 Excel エクセル 出す 取り込む 貼り付け 一括 修正", "時給・手当の設定の右上「Excelに出す」で、全体・店舗・個人のシートが入った.xlsxが出る。時給・交通費・適用開始・有給の方式を直して「Excelから取り込む」でファイルを選ぶと、変わる所が一覧で出るので確かめて取り込む。IDの列は変えない。個人の時給をやめるときは空にする。Excelを出した後にOKcoreで変えた設定は印が付く。名前と時給の列をコピーして貼り付けるやり方は、旧画面と同じく人ごとの一括入力として使える。"], ["出退勤・勤怠", "手当・時給の加算を設定する（土日・夜勤・深夜など）", "手当 加算 土日 夜勤 深夜 日額 月額 リーダー 早朝 祝日", "時給・手当の設定 →「手当・加算」タブ →「＋ 手当・加算を追加」。種類は、時給に加算（条件に合う時間に1時間○円）、日額の手当（条件に合う日に1日○円。例：土日1,000円、22〜5時に働いた日は夜勤2,000円）、月額の手当（その月に働いた人に○円）。対象は全員・店舗・人・雇用区分から選び、曜日・祝日・時間帯・期間で条件を付ける。やめるときは終了日を入れる。"], ["出退勤・勤怠", "有給の賃金（通常の賃金・平均賃金・標準報酬日額）", "有給 賃金 平均賃金 通常の賃金 標準報酬日額 方式 計算 支給", "時給・手当の設定 →「全体・有給」で雇用区分ごとの方式、「人ごと」で人ごとの方式を選ぶ（人ごとが優先）。通常の賃金＝時給×その日の所定時間。平均賃金＝直前3か月の賃金合計÷暦日数（働いた日数で割った額の60%の方が高ければそちら。入社3か月未満は入社後の期間）。標準報酬日額＝標準報酬月額÷30（人ごとに標準報酬月額を入れる）。「月の見込み」タブで名前を押すと計算の内訳が見られる。有給の賃金は現場別の人件費にも入る。"], ["出退勤・勤怠", "月の支給見込みを一覧で見る", "支給 見込み 給与 一覧 月 合計 手当 有給 Excel", "時給・手当の設定 →「月の見込み」タブ。打刻の実績から、人ごとに時給分・割増・時給加算・日額手当・月額手当・有給・交通費・合計を出す。店舗・区分・名前で絞り込め、「この表をExcelに出す」で保存できる。名前を押すと日ごとの内訳。給与の確定は給与ソフトで行う。"], ["出退勤・勤怠", "時給を見られる人・変えられる人", "時給 権限 見る 変更 人件費 見られない", "時給と人件費は管理者のほか、設定 → 利用者・権限 でその人に追加の権限「時給・人件費を見る」を付けた人が見られる。時給を変えられるのは管理者と「時給の変更」を付けた人だけ。"], ["シフト", "シフト表を見る", "シフト 見る 現場別 人別 1か月 前半 後半 1週間 絞り込み", "シフトで「現場別」「人別（全現場）」、期間（1か月・前半・後半・1週間）を切り替える。「絞り込み」や「シフトがある人だけ」「希望が出ている人だけ」で人を絞る。"], ["シフト", "シフトの希望を出す", "シフト 希望 休み 出られない 希望休", "シフトで出られない日を希望として入れる。事務所が確定して公開すると、自分の予定に出る。"], ["シフト", "シフト設定（勤務パターン・必要人数・スタッフ条件）", "シフト設定 勤務パターン 記号 持ち場 必要人数 スタッフ条件 優先度", "シフト →「シフト設定」で現場を選ぶ。「勤務パターン」は記号・時間・休憩・色（実働は自動計算、現場・持ち場ごとに決められる）。「持ち場と必要人数」で曜日ごとの必要人数、「スタッフ条件」でその現場に入る人・入れる曜日・パターン・優先度・連勤などを決める。"], ["シフト", "週の型・出勤指定", "週の型 出勤指定 いつもの曜日 固定 掛け持ち 毎週", "シフト表で人の名前を押す（またはスタッフ条件の「週の型・出勤指定」）。週の型＝いつもの曜日・現場・勤務パターン、出勤指定＝日にちを決めた出勤。シフト表の「週の型・指定を入れる」でその月に入る（希望休・有給・固定休の日には入れない）。"], ["シフト", "シフトを自動作成する", "シフト 自動作成 自動 割り当て 作り直す", "シフト →「自動作成」。「空いているところだけ埋める」か「作り直す（固定したマスは残す）」を選んで「作成する」。必要人数・スタッフ条件・希望休／有給・前月末からの連勤・他の現場の予定をもとに割り当てる。"], ["シフト", "シフトを確定して公開する", "シフト 確定 公開 取り消し", "シフト →「確定して公開」。スタッフの「自分の予定」に出る。もう一度押すと公開を取り消せる。「勤務パターン別の担当回数」で偏りを確かめられる。"], ["現場予定", "現場予定を見る", "現場予定 今日の現場 今月の現場 一緒に入る人", "現場予定に、今日の現場と月の現場の一覧（日付・時間・現場・内容・一緒に入る人）が出る。協力会社なら自社の分。事務所は協力会社で絞り込める。"], ["設備・車両の予約", "設備・車両を予約する", "設備 車両 予約 機材 資器材 会議室 空き", "設備・車両の予約で「日」「週」と区分（車両・資器材・会議室）を選んで空きを見て、「＋ 予約」。予約できるものの追加・変更は「登録・編集」（設定 → カレンダー・予約 でも可）。"], ["備品・物品の在庫", "品目を登録する", "備品 物品 在庫 品目 登録 発注点 定数", "備品・物品の在庫 →「＋ 品目」。品名・区分・単位・単価・発注先・品番、発注点（本社倉庫がこの数以下で発注の候補）、いつもの発注数、現場の置き在庫の定数を入れる。"], ["備品・物品の在庫", "補充を依頼する（現場）", "補充 依頼 洗剤 足りない 備品", "備品・物品の在庫 →「補充依頼」→「＋ 補充を依頼」。事務所が倉庫から出すか、まとめて発注する。"], ["備品・物品の在庫", "入出庫・現場の置き在庫・物品の発注", "入出庫 記録 払い出し 置き在庫 発注書 入荷 物品", "「入出庫を記録」で倉庫への入庫や現場への払い出しを入れる（記録は「入出庫の記録」）。「現場の置き在庫」で現場ごとの数と定数との差を見る。現場に出した金額はその現場の費用（現場別費用）に入る。「発注」タブの「＋ 発注書」で物品の発注書を作る。"], ["まとめ報告", "まとめ報告表を作る", "まとめ報告 表 作る 空調 フィルター 新しく", "まとめ報告 →「＋ まとめ報告表を作る」（今月の表がない現場は一覧の「表を作る」）。現場・まとめる単位（月ごと／日ごと）・対象月を選んで「作る」。その期間の作業予定から行ができ、書式は現場（なければ顧客）の設定を使う。初回は「並び順・フロアを変える」で紙の順に並べて「この並びを現場に保存」。"], ["まとめ報告", "まとめ報告表に入力・提出する", "まとめ報告 入力 全部 検収 サイン 提出", "表を開き「入力する日」が今日か確かめ、作業した行で「全部」を押す（台数が違えば直し、備考に書く）。最終日に「報告書の内容」を確かめ、「検収サインをもらって提出」。事務所は「確認して作業予定を完了にする」か「差し戻す」、「お客様に送る」でPDFを送る。"], ["案件", "新規案件を登録する", "案件 新規 登録 受付 問い合わせ きっかけ", "案件 →「＋ 新規案件」。案件名・顧客（ない顧客はその場で入力）・現場・種別（スポット／定期）・作業内容・営業担当・きっかけ・受注予定金額・メモを入れて「登録して開く」。"], ["案件", "案件の一覧・タブ", "案件 ボード 要確認 要フォロー 定期未提案 担当者別 過去 一覧", "案件のタブ：「ボード」（段階ごとのカード）、「要確認」「要フォロー」（止まっている案件）、「定期未提案」（完了したスポット案件で、その現場に有効な定期契約がないもの＝定期化の提案先）、「一覧」、「担当者別」、「過去の案件」（失注から一定日数たったもの。段階を戻すとボードに戻る）。「担当：すべて▾」で担当を絞る。"], ["案件", "見積を作る・送る", "見積 作る 価格表 テンプレート 過去の見積 粗利 送る 見積書", "案件のカードの「見積を作る」。明細は「価格表から追加」「テンプレート」「過去の見積から」「＋ 行を追加」で入れ、原価と粗利が出る。件名・提出日・有効期限・見積番号・備考を入れて保存し、「見積書を表示」で確かめて送る。金額によっては承認を通す。角印のあり／なしも選べる。"], ["案件", "失注にする", "失注 理由 断られた 負け", "案件を開いて状態を「失注」にし、理由を入れる。分析の「失注理由」に集まり、一定日数たつと「過去の案件」に移る。"], ["案件", "発注書を作る・送る", "発注書 協力会社 作る 送る 了承 外注", "受注した案件で発注書を作り、担当（社内・協力会社）に送る。協力会社が了承したかは「協力会社の発注確認」「協力会社別の発注」で確かめる。"], ["案件", "価格表・見積テンプレートを整える", "価格表 単価 原価 見積テンプレート 品目 フォルダ", "設定 →「価格表・見積」。「価格表」で品目・単位・単価・原価をフォルダ（作業区分）ごとに登録し、「見積テンプレート」でよく使う明細の組み合わせを作る。見積の「価格表から追加」「テンプレート」で選べる。"], ["日程・差配", "日程を差配する", "差配 日程 担当 割り当て 担当別月 週ボード 日別 畳む まとまり パート 協力会社 表示 絞る 見にくい", "日程・差配で「週ボード」「月カレンダー」「担当別月」「日別リスト」を切り替える。「担当別月」で人ごとの行に作業予定を入れる。担当は「本社勤務」「現場勤務」「協力会社」から検索して選ぶ。「＋ 作業予定」で単発の予定を作る。担当の行は「本社勤務」「現場勤務」「パート」「協力会社」「担当未定」のまとまりに分かれ、上のボタンで出すまとまりを選べる（最初はパートを出さない。選んだ状態は次に開いたときも残る）。表の中のまとまりの見出し（▾）を押すと、そのまとまりを畳める。1人ずつ選ぶときは「担当：すべて▾」。"], ["日程・差配", "日程未定の作業・まとめて動かす", "日程未定 まとめて 選んで動かす 複数選択 移動 絞る 検索 現場だけ 全選択", "日程・差配の横の「日程未定」に日付が決まっていない作業が並ぶ。上の欄に現場・顧客・作業の言葉（例：太田川）を入れると、その作業だけに絞れる。絞ったあと「この○件をまとめて選択」で、絞った分だけを選べる（月ごとの「まとめて選択」も絞った分だけが対象）。選んだ件数は「選択中 ○件」に出て、「選択をすべて外す」でやり直せる。選んだら配置先のマスを押すか、下の帯の「日付・担当をまとめて変更」で一度に動かす。"], ["日程・差配", "作業予定を1回だけ変える", "日付 ずらす 休み 1回 臨時 追加 戻す", "作業予定を開いて日付を変えるか「この回は休みにする」。「周期どおりの日に戻す」で戻る。臨時の回は定期契約の「＋ この契約の作業を1回追加」。"], ["日程・差配", "作業開始（施工前を撮る）", "作業開始 施工前 写真 撮る 前", "作業予定の「作業開始（施工前を撮る）」で報告書アプリが開き、施工前の枠だけが出る。撮った写真は自動で共有され、作業予定に「作業開始 9:05（山田）・施工前 3枚」のように出る。"], ["日程・差配", "完了報告を送る", "完了 報告 報告書 施工後 送る", "作業予定の「作業完了（施工後を撮って報告を送る）」→ 報告書アプリで施工後を撮り、チェック・サイン →「完了報告として送る」。報告書アプリを使わないときは作業の画面で写真を選んで「作業を完了にする」。"], ["日程・差配", "報告書をお客様に送る", "お客様 送る リンク メール LINE 報告書", "作業予定の「お客様に送る」で、メールに添付するか「リンクを作る」（LINE・メールに貼れる）。送った方法は記録され「未送付」から消える。協力会社の報告は先に「確認して完了にする」。"], ["協力会社（事務所）", "協力会社の発注確認", "協力会社 発注確認 了承 未確認 見え方", "協力会社の発注確認に、協力会社が見ている発注の状態（未確認・了承・完了など）が会社ごとに出る。発注書を「発行済」にすると自動で載る。"], ["協力会社（事務所）", "協力会社別の発注", "協力会社別 発注 現場数 年間 見込み CSV", "協力会社別の発注で、会社ごとの依頼中の件数・現場数・年間の発注見込み・過去12か月の発注を見る。会社を選ぶと依頼している現場の一覧が出る。「CSVで保存（全社）」で書き出せる。"], ["協力会社（事務所）", "協力会社の支払（月の締め）", "協力会社 支払 締め 支払明細書 請求書 作成", "協力会社の支払で締め月を選び「作成」（全社は「まとめて作成」）。明細を確かめ、違う行は「×」、追加は「＋ 行を追加」。支払明細書の会社は「協力会社に送る（確認を依頼）」、請求書の会社は「協力会社に請求書の作成を依頼」。確認・承認後、支払ったら「支払済みにする」。"], ["協力会社（事務所）", "締め日・支払日の設定", "締め日 支払日 方式 協力会社 個別 登録番号 振込先", "協力会社の支払 →「締め日・支払日の設定」。共通の締め日・支払月・支払日・方式・確認期限を決め、違う会社だけ「会社ごとの個別設定」で変える。登録番号と振込先もここ。"], ["協力会社", "発注書を了承する（協力会社）", "発注書 了承 確認 質問 協力会社", "メニューの「発注書」を開き、作業日程・内容・入館や駐車の情報を確かめて「内容を確認し、了承します」。わからない点は「質問・相談する」。"], ["協力会社", "請求・支払明細を確認・提出する（協力会社）", "請求 支払明細 確認 提出 請求書 協力会社", "メニューの「請求・支払明細」。支払明細書なら「内容を確認しました」か「違うところがある（差し戻す）」。請求書なら明細を確かめ「＋ 行を追加」で足し、請求日・番号・登録番号・振込先を入れて「請求書を提出する」。"], ["定期契約", "定期契約の一覧", "定期契約 一覧 定期清掃 日常清掃 要確認", "定期契約で「すべて」「定期清掃」「日常清掃」「要確認」を切り替える。一覧に周期・単価×数量・1回の金額・原価と粗利率・担当・今後の予定が出る。"], ["定期契約", "定期契約を登録する", "定期契約 登録 新しい 追加 月額 原価 計上月", "定期契約 →「＋ 定期契約」（日常清掃は「＋ 日常清掃」）。顧客・現場・作業内容・金額・数量・単位・原価・開始・終了（空欄は継続）・売上の計上月（作業した月／翌月）・状態を入れ、周期と担当を決めて保存。"], ["定期契約", "定期作業の周期", "定期 契約 周期 毎月 隔週 第 曜日 年 回 祝日", "定期契約を開き「周期」で決め方を選ぶ（実施する月を選ぶ／○か月ごと／日付・曜日で決める／日常・月額）。日曜・祝日の扱いも選ぶ。「次の10回」で確かめて保存すると12か月先まで予定ができる。途中から変わるときは「＋ 周期の切り替えを追加」。"], ["定期契約", "日常清掃の契約（請求と人件費）", "日常清掃 月額固定 時間単価 実績時間 請求 人件費 予算 上限時間", "日常清掃の契約の「日常清掃の条件」で、お客様への請求を「月額固定（毎月同じ金額）」か「時間単価 × 実績時間」から選ぶ。どちらでも人件費はシフトの時間 × 各人の時給で計算する（出退勤・勤怠 → 現場別費用）。人件費の予算（月）・上限時間（月）・作業する曜日と時間帯も入れられる。"], ["定期契約", "月額固定（何回入っても同じ金額）", "月額固定 月額 何回 複数回 月2回 1回ごと 金額の決め方 協力会社 支払 月額払い", "定期契約を開き「金額の決め方」で、お客様への請求を「1回ごと（単価×回数）」か「月額固定（何回入っても同じ）」から選ぶ。月額固定では「単価×数量」を1か月分として、周期で作業がある月に1回だけ売上に入れ、各回の作業予定は「月額に含む」になる。休館などで1回も作業しなかった月を計上しないときはチェックを入れる。協力会社への支払・原価も「1回ごと」か「月額固定」を選べ、月額固定なら支払明細に「○月分・○回」の1行で出る。一覧では「月額固定」の印が付く。"], ["定期契約", "重なっている作業予定を確かめる", "重なり 二重 重複 同じ月 日付なし 中止", "定期契約の画面の上に「同じ月に日付ありと日付なしの作業予定が重なっている」と出たら「確かめる」を押す。本当に月2回入る現場はチェックを外し、「チェックした○件の日付なしを中止にする」。中止にした予定は、作業予定を開けば戻せる。"], ["定期契約", "契約台帳（Excel）から取り込む", "Excel 取り込み 契約台帳 一括 登録 インポート", "定期契約 →「Excel（契約台帳）から取り込む」（設定 → データ でも可）。列の対応は自動で推測し、取り込む前に確認できる。月ごとの列に日付や●があれば、その月の作業予定も作る。"], ["定期契約", "日程をまとめて作成", "日程 まとめて 作成 作業予定 定期", "定期契約 →「日程をまとめて作成」で、まだ作業予定ができていない契約の予定をまとめて作る。"], ["定期契約", "年間作業予定表", "年間 作業予定表 印刷 PDF 1年", "現場の1年分の予定を「年間作業予定表」で印刷・PDFにしてお客様に渡せる。"], ["顧客・現場", "顧客・現場を登録する・見る", "顧客 現場 登録 追加 編集 一覧", "顧客・現場 →「＋ 顧客」「＋ 現場」で登録。「顧客ごと」「現場ごと」を切り替え、「契約・案件あり」「自分の担当」「すべて」で絞る。顧客を選ぶと現場・定期契約・案件のカードが並ぶ。"], ["顧客・現場", "現場の設定（報告書の形・休業日）", "現場 休業日 休館日 報告書の形 まとめ報告 単位", "現場を開いて、報告書の形（標準／簡易／写真のみ／報告書のみ）、まとめ報告表の単位、休業日・休館日を登録する。定期作業は休業日を避ける。"], ["顧客・担当別", "顧客・担当別", "顧客・担当別 担当 協力会社 次回 最新報告 状況", "顧客・担当別で「顧客」「現場」「担当（社員）」「協力会社」ごとに、予定の数・30日の報告数・案件数・次回の予定・最新の報告を一覧できる。"], ["分析", "分析を見る", "分析 集計 売上 発注額 担当 期 定期 日常 スポット 失注", "分析で期（‹ 前期／今期／来期 ›）と区分（すべて・定期・日常・スポット）、「発注額」「売上」を切り替える。月別売上・施工担当別・営業担当者別・きっかけ別・失注理由・顧客別が出る。「この条件を保存」で絞り込みを残せる。責任者は全員分を見られる。"], ["分析", "会計ソフトへ書き出す（FX仕訳）", "会計 会計ソフト FX TKC 仕訳 書き出し 売上 月次 経理 取引先コード 部門", "分析 →「会計ソフトへ書き出す」（管理者・責任者）。月を選ぶと、売上（借方1122 売掛金／貸方4111 売上高・税抜）と取引先×日付ごとの消費税（借方1122／貸方2164・切り捨て）が取引先ごとに一覧で出る。定期契約は計上月の月末日、スポットは作業日。取引先コード・部門が未設定の顧客は上に出るので、コードと部門を入れて「保存」（チェーンなど1つのコードでまとめて請求する顧客は「まとめて請求」にチェック）。未完了の作業が含まれると知らせが出る。「○月の仕訳を書き出す」でTKC FXの仕訳データ（タブ区切り・46列）を保存し、会計ソフトで取り込む。同じ月を2回書き出すときは確認が出る。入金・振込料は作らない。"], ["分析", "営業担当をまとめて設定", "営業担当 まとめて 一括 設定 未設定 割り当て", "分析 →「営業担当をまとめて設定」で、担当が未設定の顧客・契約にまとめて担当を割り当てる。"], ["承認", "承認する・自分の申請", "承認 見積 発注 差し戻し 自分の申請 承認待ち", "承認 →「あなたの承認待ち」から開き、金額・原価・粗利を確かめて「承認」か「差し戻す」（理由を書く）。「自分の申請」で自分が出したものの状況が見られる。承認ルールは設定 → 会社・承認ルール。"], ["設定", "利用者を追加する・権限", "利用者 追加 段階 権限 追加の権限 社員 パート", "設定 → 利用者・権限 →「＋ 利用者を追加」。名前・ふりがな・区分・段階・ログインのメールか社員ID・勤務区分を入れ、必要なら「追加の権限」にチェック。所定労働時間・所定勤務日・法定休日・入社日・有給残もその人の画面で入れる。"], ["設定", "会社・承認ルール", "会社情報 角印 承認ルール 案件ボード 自動 発注 了承 連携", "設定 →「会社・承認ルール」。角印（見積書・発注書）、会社情報（見積書に表示）、案件ボードの自動で進める条件・止まっている案件の日数、承認の流れとお金の情報、協力会社への発注（確認・了承）、完了報告書アプリとの連携を決める。"], ["設定", "勤怠・シフトの設定", "勤怠 設定 有給 付与 週の始まり 残業 年間休日 会社カレンダー", "設定 →「勤怠・シフト」。有給の付与方式、残業を数える週の始まり、会社の年間休日（「カレンダーで設定」）、勤怠の締めの状況を見る。本社勤務の人は会社カレンダーで休日を判定する。"], ["設定", "カレンダー・予約の設定", "予定の種別 色を変える 予定の色 予約できるもの 車両 会議室 追加", "設定 →「カレンダー・予約」。予定の種別（名前・色・終日・標準の長さ・使わない）と、予約できるもの（車両・資器材・会議室）を登録する。"], ["設定", "作業内容の一覧", "作業内容 候補 一覧 追加 使わない", "設定 →「作業内容」。日常報告や案件・契約の「作業内容」の候補を登録する。使わなくなったものは「使わない」。名前を変えても過去の報告は書き換わらない。"], ["設定", "データ（取り込み・バックアップ）", "データ 取り込み CSV Excel バックアップ 移行 書き出し", "設定 →「データ」。売上・仕入の照合CSVの取り込み、契約台帳（Excel）の取り込み、全データのバックアップ（月1回ほど）、定期契約のCSV保存、移行ファイルの取り込み（管理者のみ）。"], ["設定", "報告書アプリの設定・サーバー使用量", "報告書アプリ 形 テンプレート 指定書式 サーバー 使用量", "設定 →「報告書アプリ」。報告書の形・テンプレート・指定書式を決め、サーバーの使用量を確かめる（8割を超えると知らせが出る）。"], ["設定", "自分の段階・権限を確かめる", "段階 権限 一覧 確かめる 見られない", "設定 →「権限一覧」の上に「あなたは「3 営業・事務」です」のように出る。半年に1回「個別に追加している権限」を見直す。"], ["共用端末", "共用端末で打刻する", "共用端末 タブレット 暗証番号 打刻 キオスク", "名前の一覧から自分の名前 → 暗証番号（4桁以上）→「出勤」か「退勤」→「名前の一覧に戻る」。端末は 設定 → 利用者・権限 → ログインの設定 で専用ログインを作って入っておく。暗証番号は責任者が人ごとに決める。"], ["AIに聞く", "AIに聞く", "AI 質問 使い方 上限 新しい会話 幅", "パソコンは左メニュー上の「AIに聞く」、スマホは下の「AI」。使い方・画面の場所・日報や作業予定の検索・日報の下書き・売上の質問（段階1〜3）ができる。保存・送信・承認はしない。月の利用上限があり、パネル上部に使った割合が出る。"], ["AIに聞く", "AIの画面案内・チャット欄の置き方", "案内 光る 帯 次へ チャット欄 邪魔 畳む 画面を見る 並べる 重ねる 高さ 赤い点", "やり方を聞くと、画面の下に「手順 1/4」の帯が出て押す場所が光る。光った場所を押すと次が光り、入力の手順は「次へ」で進める。「チャット」で戻り、「×」でやめる。「▶ 画面でもう一度案内する」で見直せる。パソコンではチャット欄は画面の右に並び、「⧉／⇥」で重ねる表示に切り替えられる。スマホでは下半分に出て、上のつまみで高さを変え、「⤢」で全体に広げる。「画面を見る」で畳め、畳んでいる間に返事が来ると「AIに聞く」に赤い点が付く。"], ["AIに聞く", "AIに作ってもらう（〜して）・やり方を聞く（〜したい）", "作成 作って 入れて 申請して 登録して 予定 差配 日程 まとめて 有給 案件 顧客 現場 日報 打刻 修正 確認カード したい やり方", "「AIに聞く」で「〜して」と頼むとAIが作り、チャットに確認カードを出す。カードの「保存する」（申請なら「申請する」）を押したときだけ保存される。「画面で直す」で入力画面に移れ、「やめる」で取りやめ。作れるもの：予定・作業予定（例：明日の予定に 陶生病院 カビ除去 13:00からで作成して）、日程・差配のまとめ変更（例：今月の太田川のフィルター清掃は15日に入れて。変更前→後の一覧が出て、1件ずつチェックを外せる）、休暇・勤務の申請、打刻の修正申請、日報、案件、顧客・現場、設備・車両・会議室の予約（例：明日9時から3時間 車を予約して。空いているものから選ぶ）、備品の補充依頼（例：フードコートにトイレットペーパー3ケース補充して）。「〜したい」「やり方は？」と聞くと、作らずに画面を光らせて一歩ずつ案内する。どちらか分からないときはAIが「作って／やり方を教えて」のボタンを出す。名前が決まらないときは候補が出るので選ぶ。同じ予定がすでにあるときはカードに注意が出る。送信・承認・削除・締め・時給の変更はAIはしない。AIで作ったものは記録に残る。"], ["AIに聞く", "AIを使える人・上限・止める（設定）", "AI 設定 使える人 段階 パート 社員 開く 止める 上限 戻す", "管理者は 設定 →「AI」で、AIを使える段階（管理者・責任者・営業事務・社員・パート）にチェックを入れて「保存」。外せば戻る。「全員止める」でAIをすぐ止められる。1人あたりの月の上限（米ドル）は段階ごとに決められ、表の右に全員が上限まで使ったときの最大額が出る。上限に達した人はその月はAIが止まる。ほかの人の画面はアプリを開き直すと反映される。協力会社と共用端末には出ない。"], ["日常報告", "報告の並べ方（日付ごと・人ごと・顧客・現場ごと）", "並べ替え ソート まとめ方 人ごと 日付ごと 顧客ごと 現場ごと 並び", "日常報告の一覧の件数の右「まとめ方」で、日付ごと／人ごと／顧客・現場ごとに切り替えられる。人ごと・顧客ごとのときは、まとまりの中が新しい順で、各報告に日付が出る。選んだまとめ方は次に開いたときも残る。本文の先頭が【概要】の報告は、その概要が色付きで目立って出る。"], ["AIに聞く", "Plaudの録音から日報を作る", "Plaud プラウド 録音 要約 日報 下書き 連携", "「AIに聞く」の「Plaudから」を押す。最初の1回だけPlaudのログイン画面が開くので、自分のPlaudアカウントで許可する（OKcoreに戻る）。その日の録音の要約を読み込み、AIが日報の下書きを作る。顧客・店舗が違う話は別々の報告に分かれ、先頭に1行の概要が付く。中身を確かめて「保存」または「画面で直す」。「Plaudから」が出ないときは、管理者が 設定 → AI →「Plaudから日報」で使える人を決める（管理者だけ／AIを使える人全員／選んだ人だけ）。"], ["基本", "色のテーマを変える", "色 テーマ 地味 明るい カラフル ポップ パステル シンプル 見た目 変える", "設定 → 表示（この端末）→「色のテーマ」で選ぶ。カラフル（標準・紺のメニューと色付きの見出し）、元気なポップ（オレンジのメニュー・丸い文字）、やわらかパステル（淡い色・丸い文字）、シンプル（前の色）の4つ。押すとすぐ変わり、この端末に保存される。暗い表示（ダークモード）のときは色のテーマは使わない。"], ["シフト", "シフト表の名前からその人のシフト設定を開く", "名前 押す シフト設定 スタッフ条件 勤務パターン 曜日 週の型", "シフト表の名前（青い点線の下線）を押すと、「シフト設定 → スタッフ条件」に移って、その人の条件（持ち場・入れる勤務パターン・出勤できる曜日・詳細）がすぐ開く。閉じるとスタッフ条件の一覧に戻る。シフト表へは右上の「シフト表へ」で戻る。人ごとの表示では、名前の横の「週の型」で週の型・出勤指定を開ける。"], ["基本", "作業台（PCの右の欄）", "作業台 右 欄 たたむ 開く 今日 確認待ち 承認 選んだ案件", "PCでは画面の右に「作業台」が出る。タブで中身を切り替える。「今日」＝自分の今日の予定と報告（「今日の報告を書く」もここ）、「確認待ち」＝承認待ち・打刻修正や休みの申請・止まっている案件・現場からのお知らせ。画面によっては専用のタブがある（案件＝押した案件の要点と段階の変更、出退勤・勤怠＝承認、設備・車両の予約＝自分の予約）。案件ボードでは、カードを1回押すと作業台に要点、もう1回押すと詳細が開く。「» たたむ」で細くなり、「« 作業台を開く」で戻る。横幅が狭いPCでは最初はたたんである。カレンダー・日常報告・日程・差配は、画面の中に右の欄があるので作業台は出ない。AIを開いている間は作業台は隠れる。"], ["AIに聞く", "AIの欄を開く・閉じる", "AI 開く 閉じる メニュー ボタン", "PCは左のメニューの「AIに聞く」で開き、もう一度押す（「AIを閉じる」）と閉じる。スマホは下の「AI」で開き、もう一度押すと閉じる。スマホでは下のメニューを隠さずに、その上に出る。"], ["日常報告", "PCで報告を右に開いて次々に読む", "PC 右 詳細 次の報告 前の報告 並べて 素早く", "PC（横に広い画面）で日常報告の一覧の報告を押すと、右に全文が出る。「次の報告 ›」「‹ 前の報告」で一覧の順に読み進められる。写真の確認や編集は「開く（写真・編集）」。右の欄は赤い「✕ 閉じる」で閉じる。スマホ・狭い画面では今までどおり押すと開く。"], ["日程・差配", "何日か続く作業予定をまとめて入れる", "日をまたぐ 複数日 連日 期間 最終日 作業予定を追加", "「＋ 作業予定」で「最終日（日をまたぐとき）」を入れると、初日から最終日まで1日ずつ作業予定ができる（時間・担当は毎日同じ）。1回で62日まで。夜勤のように終了が開始より前の時刻なら翌日終了として扱う。"], ["カレンダー", "PCで選んだ日の予定・報告を右に出す", "カレンダー PC 右 選んだ日 予定 報告 一覧 たたむ", "PCのカレンダー（月）で日付を押すと、その日の予定と報告が右の欄に出る（スマホは下に出る）。右の欄の「›」でたためて、カレンダーが広くなる。たたんだあとは右端の「‹ ○日の予定」で開く。予定を作るのは右の欄の「＋ 予定」か上の「＋ 予定」。"], ["AIに聞く", "確認カードの出る場所（確認待ち）", "確認カード 見えない 消えた 流れた 上 確認待ち 連打 二重 置き換え スマホ", "AIが出した確認カードは、「保存する」か「やめる」を押すまでAIの欄の上の「確認待ち」に留まり、チャットが流れても見えなくならない。スマホではAIの欄が画面いっぱいに広がり、押し終わると元の高さに戻る。押し終わったカードは結果と一緒にチャットの中に戻る。同じ内容のカードがもう一度出たら古い方は自動でやめ（置き換え）、確認待ちのまま同じ文をもう一度送ると送らずにカードを光らせる。"], ["AIに聞く", "確認カードをその場で直す", "確認カード 直す 修正 変更 鉛筆 ✎ 日付 時間 担当 現場 数量 スマホ", "AIが出した確認カードで ✎ が付いた項目（名前・日付・時間・担当・現場・メモ・数量など）は、押すとその場で入力欄に変わり、直してから「保存する」を押せる。入力画面に戻らなくてよい。現場は名前を入れると一覧から探し、見つからないときは保存の前に止まって知らせる。予約は時間を直すと保存のときに空きをもう一度確かめる。"], ["AIに聞く", "ひとことで入力（入力画面の上の欄）", "ひとことで入力 入れる 自動入力 埋める 予定 申請 日報 打刻 修正 補充 予約 案件 スマホ 入力が面倒", "AIを使える人には、予定・休暇等の申請・日報・打刻の修正・補充依頼・予約・新規案件の入力画面の上に「ひとことで入力」の欄が出る。例：「明日13時から3時間 陶生病院 カビ除去」と書いて「入れる」を押すと、下の項目にAIが入れる。保存はされないので、確かめていつものボタンで保存する。見つからない名前は入れずに知らせる。日報は今の本文の後ろに足す。"], ["AIに聞く", "声で入力（マイク）", "マイク 声 音声 話す 音声入力 手袋 聞き取れない 許可", "AIの欄と「ひとことで入力」の欄にマイクのボタン（🎤）がある。押して話し、話し終わると止まって、そのまま送る（入れる）。赤く光っている間が聞き取り中で、もう一度押しても止まる。声は端末（iPhone・Android・ブラウザ）の音声認識で文字にする。マイクのボタンが出ない端末や、許可を求められて断った場合は、キーボードのマイクで話してもよい。"], ["報告書アプリ", "O&K報告書（OKcore連動）の使い方", "報告書アプリ 撮影 重ね撮り 箇所 追加 送信待ち 合言葉 サイン", "OKcoreの「作業開始」「作業完了」から開く。写真の枠を押して撮る（施工後は施工前が半透明で重なる）。箇所は「撮影する箇所を追加」。チェックとサインをもらい「完了報告として送る」。「送信待ち」は電波が戻れば自動で送る。「合言葉の期限が切れています」はOKcoreからもう一度開く。送った後に直したら「もう一度送る」。"]].map(([g,t,k,b])=>({g,t,k,b}));
+  const HELP=[["基本", "ログイン", "ログイン パスワード 忘れた 社員ID 入れない", "配られたURLを開き、メールアドレスか社員IDとパスワードで入る。最初は管理者から聞いたパスワード。忘れたら管理者か責任者に再発行してもらう（設定 → 利用者・権限 → その人 → ログインの設定）。"], ["基本", "ホーム画面に追加", "ホーム画面 追加 アイコン QR インストール ショートカット", "メニューの下（スマホは「その他」）の「ホーム画面に追加・QRコード」。Androidは「ホーム画面に追加する」→「インストール」、iPhoneは共有ボタン（□に↑）→「ホーム画面に追加」。「QRコードを印刷（掲示用）」で掲示用のQRも作れる。"], ["基本", "メニューを縮める・画面の見方", "メニュー 縮める アイコン 見方 その他 数字 橙", "パソコンは左上の ≡ でメニューをアイコンだけに縮められる。スマホは下によく使うメニュー、残りは「その他」。橙色の数字はやることが残っている件数で、ホームの「今日の確認リスト」にまとめて出る。"], ["基本", "表示の設定（この端末）", "表示 設定 週の始まり 初期表示 担当現場 詳細項目 好み", "設定 → 「自分の設定」。週の始まりの曜日（カレンダー・日常報告の週・予約・差配に使う）、カレンダーの初期表示（月／日）、担当現場（シフト表・出退勤・タイムカードの絞り込みが最初から担当現場になる）、予定・報告の「詳細項目」を最初から開くか、を決められる。"], ["基本", "入力のコツ・元に戻す", "入力 検索 候補 元に戻す 間違えた 取り消し", "選ぶものが多い欄は押すと検索つきの一覧が開き、最近選んだものが上に出る。保存すると画面下に「保存しました」と出て、間違えたときはそこの「元に戻す」で戻せることがある。"], ["基本", "退職者・利用者を止める", "退職 無効 ログインできない 止める 削除", "設定 → 利用者・権限 → その人を開いて「無効にする」。無効の人はログインできない。記録は残る。"], ["ホーム", "ホームの見方", "ホーム 今日の確認リスト チームの状況 今日の予定 今日の報告", "ホームには「出勤／退勤」、今日の確認リスト（見積未送付・発注書未送付・承認待ちなど、やること）、今日の予定（「＋ 予定」で追加）、今日の報告（「報告を書く」）が出る。事務所の人には「チームの状況」（勤務中の人数・本日の報告の数・今日の差配の件数）も出て、押すとその一覧に移る。"], ["カレンダー", "カレンダーを見る", "カレンダー 予定 月 週 日 自分 表示 切り替え", "カレンダーで「月」「日」を切り替える（担当者ごとの週・月の割り振りは「日程・差配を開く」から日程・差配で行う）。「自分▾」で見る人を変えられる。「✓ 予定」「✓ 報告」で表示するものを選び、「差配のみ」で作業の差配だけにできる。"], ["基本", "マニュアルを見る", "マニュアル 説明書 使い方 手順書 更新履歴 変更点 どこ", "パソコンは左のメニューのいちばん下「マニュアル（使い方）」、スマホは下の「その他」→「マニュアル（使い方）」で、OKcoreの操作マニュアルが別の画面で開く。上の欄で言葉を入れると、その言葉がある所だけに絞って色が付く。目次から段階別の章（管理者・責任者・営業事務・社員・パート・協力会社）や「画面ごとの使い方」に飛べる。最後の「更新履歴」に、日付ごとの機能の追加・変更が載っている。"], ["カレンダー", "日をまたぐ予定（数日にわたる予定）を入れる", "日をまたぐ 数日 連日 出張 研修 複数日 終了日 期間", "予定を追加する画面で、日付の下の「＋ 日をまたぐ（数日にわたる予定）」を押すと終了日の欄が出る。開始日・開始時刻・終了日・終了時刻を入れて保存。カレンダーでは毎日に「（2/3日目）」のように出て、どの日を押しても同じ予定が開く。時刻は1日目の開始と最終日の終了。元に戻すときは「1日の予定に戻す」。繰り返しの予定にはできない。種別「作業」で顧客を選ぶと、日程・差配に1日ずつ作業予定が入る。"], ["カレンダー", "予定を入れる", "予定 追加 入れる 繰り返し 種別 会議 訪問 休み 私用 ひな形", "カレンダーかホームの「＋ 予定」。タイトル・日付・開始/終了・繰り返し・種別（作業／訪問・営業／社内・会議／休み・私用／シフト）を入れる。顧客を選ぶと差配にも入る。担当は複数選べ、協力会社も入れられる。よく使う形は「ひな形に保存」。種別の名前・色は設定 → カレンダー・予約で変える。"], ["日常報告", "日常報告（日報）を書く", "日報 日常報告 書く 報告 保存", "日常報告 →「＋ 報告を書く」、またはホームの「報告を書く」。顧客・現場は予定から入り、作業内容は一覧から選べる。退勤を押したときに書いていなければ下書きが開く。"], ["日常報告", "日報を探す・絞り込む", "日報 探す 絞り込み 担当 所属 顧客 現場 作業内容 期間", "日常報告で「日／週／月／期間指定／全期間」を選び、「担当▾」「所属▾」「顧客・現場▾」「作業内容▾」で絞り込む。"], ["日常報告", "日報のテキスト書き出し", "日報 書き出し テキスト 週次 分析 BizLib ファイル", "日常報告 →「テキストで書き出す」。期間（先週・今週・画面の期間）と対象（全員／画面の絞り込みどおり）を選び、「ファイルに保存」か「コピー」。BizLibの業務報告検索と同じ形で出る。"], ["日常報告", "Plaudから日報の下書き", "Plaud 録音 文字起こし 要約 日報 下書き AI", "「AIに聞く」（スマホは「AI」）にPlaudの要約やメモを貼って「日報にして」と送ると、日常報告の入力画面が下書き入りで開く。確かめて自分で「保存」を押す。"], ["出退勤・勤怠", "出勤・退勤・休憩", "出勤 退勤 打刻 休憩", "ホームの「出勤」「退勤」を押す。休憩は「休憩」を押し、戻ったらもう一度押す。共用端末では名前 → 暗証番号 →「出勤」か「退勤」。"], ["出退勤・勤怠", "打刻を直す（修正申請）", "打刻 忘れ 修正 申請 間違え", "出退勤・勤怠 →「タイムカード」の「＋ 休暇・勤務の申請」で打刻の修正を申請する。責任者が「修正申請」タブで承認すると直る。"], ["出退勤・勤怠", "休暇を申請する", "有給 休暇 休み 申請 代休 振替 特別休暇", "出退勤・勤怠 →「休暇・申請」（タイムカードの「＋ 休暇・勤務の申請」）。有給・代休・振替休日・特別休暇・残業・早出などを選ぶ。責任者が承認する。"], ["出退勤・勤怠", "今日の出退勤を確かめる（事務所）", "今日の出退勤 勤務中 未出勤 報告 未提出 打刻 直す 事務所", "出退勤・勤怠 →「今日の出退勤」。状態（勤務中・未出勤・退勤済・今日の予定がある人・報告が未提出）、現場、区分で絞り込める。行を押すとその人の打刻を直せる（修正の履歴が残る）。"], ["出退勤・勤怠", "有給の付与と残りを管理する", "有給 付与 残り 年5日 管理簿 入社日 基準日", "付与方式は設定 → 勤怠 の「有給の付与方式」（入社日基準／基準日に一斉付与）。入社日と、移行時の有給残は 設定 → 利用者・権限 でその人を開いて入れる。出退勤・勤怠 →「有給」タブで、直近の付与・残り・年5日の取得状況を見られ、「年次有給休暇管理簿（CSV）」も出せる。"], ["出退勤・勤怠", "月次集計・CSV", "月次 集計 CSV 給与 残業 深夜 出力 列", "出退勤・勤怠 →「月次集計・CSV」で月を選ぶと、出勤日数・実働・所定内・残業・深夜・休日労働・有給・欠勤が出る。「CSVの列の設定」で列を選び、「CSVを出力」。金額は給与ソフトで計算する。"], ["出退勤・勤怠", "会計用CSV（日別タイムカード）", "会計 経理 日別 タイムカード CSV Shift_JIS 時間外 残業 深夜 外出 振替 渡す", "出退勤・勤怠 →「月次集計・CSV」で月を選び「会計用CSV（日別）」。全員分を人ごと（氏名・雇用区分 → 見出し → 1日ずつの行）に並べたShift_JISのCSVが出る。名前の欄で絞るとその人だけ。列は日付・種類・出勤・退勤・外出・就業・時間外・残業・遅刻・早退・残業申請・早出申請・早朝・深夜・休憩・外出時間・修正理由・備考・シフト・変則。時間外＝始業〜終業（シフトがある日はシフトの時間）の外で働いた時間、残業＝1日8時間を超えた分。始業・終業・休憩の時間帯は 設定 → 勤怠、人ごとは 利用者・権限 で変える。雇用区分も 利用者・権限 で選ぶ。"], ["出退勤・勤怠", "外出・戻りを記録する", "外出 戻り 中抜け 私用 抜ける 外出時間", "勤務中にホームの「外出（私用・中抜け）」を押し、戻ったら「戻り」。外出の時間は実働から引かれる。押し忘れたときは打刻の修正申請の「外出」欄に「11:00-12:30」の形で入れる（責任者は打刻の修正で直せる）。"], ["出退勤・勤怠", "勤怠を締める・締めを解除する", "締め 月末 解除 確定 勤怠", "責任者が修正申請・休暇の未処理を承認してから、「月次集計・CSV」の「○月を締める」。締めた月は打刻もシフトも変えられなくなり、現場別費用も確定する。締めを解除できるのは管理者だけ。"], ["出退勤・勤怠", "現場別費用（日常清掃の人件費と粗利）", "現場別費用 人件費 粗利 原価 日常清掃 資材 費用", "出退勤・勤怠 →「現場別費用」。日常清掃の現場ごとに、売上・予定時間・実績時間・人件費（予定/実績）・資材・粗利が月ごとに出る。今月以降は予定（シフト）で計算する。人件費＝時間×時給（残業・深夜・法定休日の割増）×（1＋法定福利費）＋交通費。掛け持ちの日はその日のシフト時間の割合で分ける。資材は在庫から現場へ出した金額。割増率と法定福利費は「割増・法定福利費」で変える。時給が未設定の人は人件費に入らないので「設定する」から入れる。"], ["出退勤・勤怠", "時給を入れる（個人・店舗・全体の3段）", "時給 入れる 設定 パート アルバイト 店舗 全体 個人 雇用区分 優先 交通費", "出退勤・勤怠 →「現場別費用」→「時給の設定」（時給・手当の設定）。時給は 個人 → 店舗 → 全体（雇用区分） の順に、先に入っているものを使う。全体・有給タブで雇用区分ごとの基本の時給、店舗タブで店舗の時給（その店舗で働いた時間に使う）、人ごとタブで個人の時給を入れる。個人の時給を空にすると店舗・全体の時給に戻る。人ごとの「店舗別・履歴」で、その人のその店舗だけの時給も入れられる。いまの時給の横の印（個人／店舗／全体）でどこから来た時給か分かる。"], ["出退勤・勤怠", "時給を変更する（昇給・最低賃金の改定）", "時給 変更 昇給 最低賃金 改定 まとめて 一律 適用開始", "時給・手当の設定で、変える欄に新しい時給と「適用開始日」を入れて「変更をまとめて保存」。過去の月はその時点の時給で計算される。何人か一度に変えるときは、人ごと・店舗タブでチェックして「まとめて変更」（○円にする・○円上げる・個人の時給をやめる）。最低賃金は「全体・有給」タブに入れると、下回る設定が一覧で出て「全部を○円にする」で一度に直せる。人ごとタブの「最低賃金を下回る人」で絞り込める。"], ["出退勤・勤怠", "時給をExcelで出して直して取り込む", "時給 Excel エクセル 出す 取り込む 貼り付け 一括 修正", "時給・手当の設定の右上「Excelに出す」で、全体・店舗・個人のシートが入った.xlsxが出る。時給・交通費・適用開始・有給の方式を直して「Excelから取り込む」でファイルを選ぶと、変わる所が一覧で出るので確かめて取り込む。IDの列は変えない。個人の時給をやめるときは空にする。Excelを出した後にOKcoreで変えた設定は印が付く。名前と時給の列をコピーして貼り付けるやり方は、旧画面と同じく人ごとの一括入力として使える。"], ["出退勤・勤怠", "手当・時給の加算を設定する（土日・夜勤・深夜など）", "手当 加算 土日 夜勤 深夜 日額 月額 リーダー 早朝 祝日", "時給・手当の設定 →「手当・加算」タブ →「＋ 手当・加算を追加」。種類は、時給に加算（条件に合う時間に1時間○円）、日額の手当（条件に合う日に1日○円。例：土日1,000円、22〜5時に働いた日は夜勤2,000円）、月額の手当（その月に働いた人に○円）。対象は全員・店舗・人・雇用区分から選び、曜日・祝日・時間帯・期間で条件を付ける。やめるときは終了日を入れる。"], ["出退勤・勤怠", "有給の賃金（通常の賃金・平均賃金・標準報酬日額）", "有給 賃金 平均賃金 通常の賃金 標準報酬日額 方式 計算 支給", "時給・手当の設定 →「全体・有給」で雇用区分ごとの方式、「人ごと」で人ごとの方式を選ぶ（人ごとが優先）。通常の賃金＝時給×その日の所定時間。平均賃金＝直前3か月の賃金合計÷暦日数（働いた日数で割った額の60%の方が高ければそちら。入社3か月未満は入社後の期間）。標準報酬日額＝標準報酬月額÷30（人ごとに標準報酬月額を入れる）。「月の見込み」タブで名前を押すと計算の内訳が見られる。有給の賃金は現場別の人件費にも入る。"], ["出退勤・勤怠", "月の支給見込みを一覧で見る", "支給 見込み 給与 一覧 月 合計 手当 有給 Excel", "時給・手当の設定 →「月の見込み」タブ。打刻の実績から、人ごとに時給分・割増・時給加算・日額手当・月額手当・有給・交通費・合計を出す。店舗・区分・名前で絞り込め、「この表をExcelに出す」で保存できる。名前を押すと日ごとの内訳。給与の確定は給与ソフトで行う。"], ["出退勤・勤怠", "時給を見られる人・変えられる人", "時給 権限 見る 変更 人件費 見られない", "時給と人件費は管理者のほか、設定 → 利用者・権限 でその人に追加の権限「時給・人件費を見る」を付けた人が見られる。時給を変えられるのは管理者と「時給の変更」を付けた人だけ。"], ["シフト", "シフト表を見る", "シフト 見る 現場別 人別 1か月 前半 後半 1週間 絞り込み", "シフトで「現場別」「人別（全現場）」、期間（1か月・前半・後半・1週間）を切り替える。「絞り込み」や「シフトがある人だけ」「希望が出ている人だけ」で人を絞る。"], ["シフト", "シフトの希望を出す", "シフト 希望 休み 出られない 希望休", "シフトで出られない日を希望として入れる。事務所が確定して公開すると、自分の予定に出る。"], ["シフト", "シフト設定（勤務パターン・必要人数・スタッフ条件）", "シフト設定 勤務パターン 記号 持ち場 必要人数 スタッフ条件 優先度", "シフト →「シフト設定」で現場を選ぶ。「勤務パターン」は記号・時間・休憩・色（実働は自動計算、現場・持ち場ごとに決められる）。「持ち場と必要人数」で曜日ごとの必要人数、「スタッフ条件」でその現場に入る人・入れる曜日・パターン・優先度・連勤などを決める。"], ["シフト", "週の型・出勤指定", "週の型 出勤指定 いつもの曜日 固定 掛け持ち 毎週", "シフト表で人の名前を押す（またはスタッフ条件の「週の型・出勤指定」）。週の型＝いつもの曜日・現場・勤務パターン、出勤指定＝日にちを決めた出勤。シフト表の「週の型・指定を入れる」でその月に入る（希望休・有給・固定休の日には入れない）。"], ["シフト", "シフトを自動作成する", "シフト 自動作成 自動 割り当て 作り直す", "シフト →「自動作成」。「空いているところだけ埋める」か「作り直す（固定したマスは残す）」を選んで「作成する」。必要人数・スタッフ条件・希望休／有給・前月末からの連勤・他の現場の予定をもとに割り当てる。"], ["シフト", "シフトを確定して公開する", "シフト 確定 公開 取り消し", "シフト →「確定して公開」。スタッフの「自分の予定」に出る。もう一度押すと公開を取り消せる。「勤務パターン別の担当回数」で偏りを確かめられる。"], ["現場予定", "現場予定を見る", "現場予定 今日の現場 今月の現場 一緒に入る人", "現場予定に、今日の現場と月の現場の一覧（日付・時間・現場・内容・一緒に入る人）が出る。協力会社なら自社の分。事務所は協力会社で絞り込める。"], ["設備・車両の予約", "設備・車両を予約する", "設備 車両 予約 機材 資器材 会議室 空き", "設備・車両の予約で「日」「週」と区分（車両・資器材・会議室）を選んで空きを見て、「＋ 予約」。予約できるものの追加・変更は「登録・編集」（設定 → カレンダー・予約 でも可）。"], ["備品・物品の在庫", "品目を登録する", "備品 物品 在庫 品目 登録 発注点 定数", "備品・物品の在庫 →「＋ 品目」。品名・区分・単位・単価・発注先・品番、発注点（本社倉庫がこの数以下で発注の候補）、いつもの発注数、現場の置き在庫の定数を入れる。"], ["備品・物品の在庫", "補充を依頼する（現場）", "補充 依頼 洗剤 足りない 備品", "備品・物品の在庫 →「補充依頼」→「＋ 補充を依頼」。事務所が倉庫から出すか、まとめて発注する。"], ["備品・物品の在庫", "入出庫・現場の置き在庫・物品の発注", "入出庫 記録 払い出し 置き在庫 発注書 入荷 物品", "「入出庫を記録」で倉庫への入庫や現場への払い出しを入れる（記録は「入出庫の記録」）。「現場の置き在庫」で現場ごとの数と定数との差を見る。現場に出した金額はその現場の費用（現場別費用）に入る。「発注」タブの「＋ 発注書」で物品の発注書を作る。"], ["まとめ報告", "まとめ報告表を作る", "まとめ報告 表 作る 空調 フィルター 新しく", "まとめ報告 →「＋ まとめ報告表を作る」（今月の表がない現場は一覧の「表を作る」）。現場・まとめる単位（月ごと／日ごと）・対象月を選んで「作る」。その期間の作業予定から行ができ、書式は現場（なければ顧客）の設定を使う。初回は「並び順・フロアを変える」で紙の順に並べて「この並びを現場に保存」。"], ["まとめ報告", "まとめ報告表に入力・提出する", "まとめ報告 入力 全部 検収 サイン 提出", "表を開き「入力する日」が今日か確かめ、作業した行で「全部」を押す（台数が違えば直し、備考に書く）。最終日に「報告書の内容」を確かめ、「検収サインをもらって提出」。事務所は「確認して作業予定を完了にする」か「差し戻す」、「お客様に送る」でPDFを送る。"], ["案件", "新規案件を登録する", "案件 新規 登録 受付 問い合わせ きっかけ", "案件 →「＋ 新規案件」。案件名・顧客（ない顧客はその場で入力）・現場・種別（スポット／定期）・作業内容・営業担当・きっかけ・受注予定金額・メモを入れて「登録して開く」。"], ["案件", "案件の一覧・タブ", "案件 ボード 要確認 要フォロー 定期未提案 担当者別 過去 一覧", "案件のタブ：「ボード」（段階ごとのカード）、「要確認」「要フォロー」（止まっている案件）、「定期未提案」（完了したスポット案件で、その現場に有効な定期契約がないもの＝定期化の提案先）、「一覧」、「担当者別」、「過去の案件」（失注から一定日数たったもの。段階を戻すとボードに戻る）。「担当：すべて▾」で担当を絞る。"], ["案件", "見積を作る・送る", "見積 作る 価格表 テンプレート 過去の見積 粗利 送る 見積書", "案件のカードの「見積を作る」。明細は「価格表から追加」「テンプレート」「過去の見積から」「＋ 行を追加」で入れ、原価と粗利が出る。件名・提出日・有効期限・見積番号・備考を入れて保存し、「見積書を表示」で確かめて送る。金額によっては承認を通す。角印のあり／なしも選べる。"], ["案件", "失注にする", "失注 理由 断られた 負け", "案件を開いて状態を「失注」にし、理由を入れる。分析の「失注理由」に集まり、一定日数たつと「過去の案件」に移る。"], ["案件", "発注書を作る・送る", "発注書 協力会社 作る 送る 了承 外注", "受注した案件で発注書を作り、担当（社内・協力会社）に送る。協力会社が了承したかは「協力会社 → 発注」の「確認が必要なもの」「協力会社ごと」で確かめる。"], ["案件", "価格表・見積テンプレートを整える", "価格表 単価 原価 見積テンプレート 品目 フォルダ", "設定 →「価格表・見積」。「価格表」で品目・単位・単価・原価をフォルダ（作業区分）ごとに登録し、「見積テンプレート」でよく使う明細の組み合わせを作る。見積の「価格表から追加」「テンプレート」で選べる。"], ["日程・差配", "日程を差配する", "差配 日程 担当 割り当て 担当別月 週ボード 日別 畳む まとまり パート 協力会社 表示 絞る 見にくい", "日程・差配で「週ボード」「月カレンダー」「担当別月」「日別リスト」を切り替える。「担当別月」で人ごとの行に作業予定を入れる。担当は「本社勤務」「現場勤務」「協力会社」から検索して選ぶ。「＋ 作業予定」で単発の予定を作る。担当の行は「本社勤務」「現場勤務」「パート」「協力会社」「担当未定」のまとまりに分かれ、上のボタンで出すまとまりを選べる（最初はパートを出さない。選んだ状態は次に開いたときも残る）。表の中のまとまりの見出し（▾）を押すと、そのまとまりを畳める。1人ずつ選ぶときは「担当：すべて▾」。"], ["日程・差配", "日程未定の作業・まとめて動かす", "日程未定 まとめて 選んで動かす 複数選択 移動 絞る 検索 現場だけ 全選択", "日程・差配の横の「日程未定」に日付が決まっていない作業が並ぶ。上の欄に現場・顧客・作業の言葉（例：太田川）を入れると、その作業だけに絞れる。絞ったあと「この○件をまとめて選択」で、絞った分だけを選べる（月ごとの「まとめて選択」も絞った分だけが対象）。選んだ件数は「選択中 ○件」に出て、「選択をすべて外す」でやり直せる。選んだら配置先のマスを押すか、下の帯の「日付・担当をまとめて変更」で一度に動かす。"], ["日程・差配", "作業予定を1回だけ変える", "日付 ずらす 休み 1回 臨時 追加 戻す", "作業予定を開いて日付を変えるか「この回は休みにする」。「周期どおりの日に戻す」で戻る。臨時の回は定期契約の「＋ この契約の作業を1回追加」。"], ["日程・差配", "作業開始（施工前を撮る）", "作業開始 施工前 写真 撮る 前", "作業予定の「作業開始（施工前を撮る）」で報告書アプリが開き、施工前の枠だけが出る。撮った写真は自動で共有され、作業予定に「作業開始 9:05（山田）・施工前 3枚」のように出る。"], ["日程・差配", "完了報告を送る", "完了 報告 報告書 施工後 送る", "作業予定の「作業完了（施工後を撮って報告を送る）」→ 報告書アプリで施工後を撮り、チェック・サイン →「完了報告として送る」。報告書アプリを使わないときは作業の画面で写真を選んで「作業を完了にする」。"], ["日程・差配", "報告書をお客様に送る", "お客様 送る リンク メール LINE 報告書", "作業予定の「お客様に送る」で、メールに添付するか「リンクを作る」（LINE・メールに貼れる）。送った方法は記録され「未送付」から消える。協力会社の報告は先に「確認して完了にする」。"], ["協力会社（事務所）", "協力会社 → 発注（確認が必要なもの）", "協力会社 発注確認 了承 未確認 見え方", "協力会社 → 発注（確認が必要なもの）に、協力会社が見ている発注の状態（未確認・了承・完了など）が会社ごとに出る。発注書を「発行済」にすると自動で載る。"], ["協力会社（事務所）", "協力会社 → 発注（協力会社ごと）", "協力会社別 発注 現場数 年間 見込み CSV", "協力会社 → 発注（協力会社ごと）で、会社ごとの依頼中の件数・現場数・年間の発注見込み・過去12か月の発注を見る。会社を選ぶと依頼している現場の一覧が出る。「CSVで保存（全社）」で書き出せる。"], ["協力会社（事務所）", "協力会社の支払（月の締め）", "協力会社 支払 締め 支払明細書 請求書 作成", "協力会社の支払で締め月を選び「作成」（全社は「まとめて作成」）。明細を確かめ、違う行は「×」、追加は「＋ 行を追加」。支払明細書の会社は「協力会社に送る（確認を依頼）」、請求書の会社は「協力会社に請求書の作成を依頼」。確認・承認後、支払ったら「支払済みにする」。"], ["協力会社（事務所）", "締め日・支払日の設定", "締め日 支払日 方式 協力会社 個別 登録番号 振込先", "協力会社の支払 →「締め日・支払日の設定」。共通の締め日・支払月・支払日・方式・確認期限を決め、違う会社だけ「会社ごとの個別設定」で変える。登録番号と振込先もここ。"], ["協力会社", "発注書を了承する（協力会社）", "発注書 了承 確認 質問 協力会社", "メニューの「発注書」を開き、作業日程・内容・入館や駐車の情報を確かめて「内容を確認し、了承します」。わからない点は「質問・相談する」。"], ["協力会社", "請求・支払明細を確認・提出する（協力会社）", "請求 支払明細 確認 提出 請求書 協力会社", "メニューの「請求・支払明細」。支払明細書なら「内容を確認しました」か「違うところがある（差し戻す）」。請求書なら明細を確かめ「＋ 行を追加」で足し、請求日・番号・登録番号・振込先を入れて「請求書を提出する」。"], ["定期契約", "定期契約の一覧", "定期契約 一覧 定期清掃 日常清掃 要確認", "定期契約で「すべて」「定期清掃」「日常清掃」「要確認」を切り替える。一覧に周期・単価×数量・1回の金額・原価と粗利率・担当・今後の予定が出る。"], ["定期契約", "定期契約を登録する", "定期契約 登録 新しい 追加 月額 原価 計上月", "定期契約 →「＋ 定期契約」（日常清掃は「＋ 日常清掃」）。顧客・現場・作業内容・金額・数量・単位・原価・開始・終了（空欄は継続）・売上の計上月（作業した月／翌月）・状態を入れ、周期と担当を決めて保存。"], ["定期契約", "定期作業の周期", "定期 契約 周期 毎月 隔週 第 曜日 年 回 祝日", "定期契約を開き「周期」で決め方を選ぶ（実施する月を選ぶ／○か月ごと／日付・曜日で決める／日常・月額）。日曜・祝日の扱いも選ぶ。「次の10回」で確かめて保存すると12か月先まで予定ができる。途中から変わるときは「＋ 周期の切り替えを追加」。"], ["定期契約", "日常清掃の契約（請求と人件費）", "日常清掃 月額固定 時間単価 実績時間 請求 人件費 予算 上限時間", "日常清掃の契約の「日常清掃の条件」で、お客様への請求を「月額固定（毎月同じ金額）」か「時間単価 × 実績時間」から選ぶ。どちらでも人件費はシフトの時間 × 各人の時給で計算する（出退勤・勤怠 → 現場別費用）。人件費の予算（月）・上限時間（月）・作業する曜日と時間帯も入れられる。"], ["定期契約", "月額固定（何回入っても同じ金額）", "月額固定 月額 何回 複数回 月2回 1回ごと 金額の決め方 協力会社 支払 月額払い", "定期契約を開き「金額の決め方」で、お客様への請求を「1回ごと（単価×回数）」か「月額固定（何回入っても同じ）」から選ぶ。月額固定では「単価×数量」を1か月分として、周期で作業がある月に1回だけ売上に入れ、各回の作業予定は「月額に含む」になる。休館などで1回も作業しなかった月を計上しないときはチェックを入れる。協力会社への支払・原価も「1回ごと」か「月額固定」を選べ、月額固定なら支払明細に「○月分・○回」の1行で出る。一覧では「月額固定」の印が付く。"], ["定期契約", "重なっている作業予定を確かめる", "重なり 二重 重複 同じ月 日付なし 中止", "定期契約の画面の上に「同じ月に日付ありと日付なしの作業予定が重なっている」と出たら「確かめる」を押す。本当に月2回入る現場はチェックを外し、「チェックした○件の日付なしを中止にする」。中止にした予定は、作業予定を開けば戻せる。"], ["定期契約", "契約台帳（Excel）から取り込む", "Excel 取り込み 契約台帳 一括 登録 インポート", "定期契約 →「Excel（契約台帳）から取り込む」（設定 → データ でも可）。列の対応は自動で推測し、取り込む前に確認できる。月ごとの列に日付や●があれば、その月の作業予定も作る。"], ["定期契約", "日程をまとめて作成", "日程 まとめて 作成 作業予定 定期", "定期契約 →「日程をまとめて作成」で、まだ作業予定ができていない契約の予定をまとめて作る。"], ["定期契約", "年間作業予定表", "年間 作業予定表 印刷 PDF 1年", "現場の1年分の予定を「年間作業予定表」で印刷・PDFにしてお客様に渡せる。"], ["顧客・現場", "顧客・現場を登録する・見る", "顧客 現場 登録 追加 編集 一覧", "顧客・現場 →「＋ 顧客」「＋ 現場」で登録。「顧客ごと」「現場ごと」を切り替え、「契約・案件あり」「自分の担当」「すべて」で絞る。顧客を選ぶと現場・定期契約・案件のカードが並ぶ。"], ["顧客・現場", "現場の設定（報告書の形・休業日）", "現場 休業日 休館日 報告書の形 まとめ報告 単位", "現場を開いて、報告書の形（標準／簡易／写真のみ／報告書のみ）、まとめ報告表の単位、休業日・休館日を登録する。定期作業は休業日を避ける。"], ["顧客・現場（担当・活動の様子）", "顧客・現場（担当・活動の様子）", "顧客・現場（担当・活動の様子） 担当 協力会社 次回 最新報告 状況", "顧客・現場（担当・活動の様子）で「顧客」「現場」「担当（社員）」「協力会社」ごとに、予定の数・30日の報告数・案件数・次回の予定・最新の報告を一覧できる。"], ["分析", "分析を見る", "分析 集計 売上 発注額 担当 期 定期 日常 スポット 失注", "分析で期（‹ 前期／今期／来期 ›）と区分（すべて・定期・日常・スポット）、「発注額」「売上」を切り替える。月別売上・施工担当別・営業担当者別・きっかけ別・失注理由・顧客別が出る。「この条件を保存」で絞り込みを残せる。責任者は全員分を見られる。"], ["分析", "会計ソフトへ書き出す（FX仕訳）", "会計 会計ソフト FX TKC 仕訳 書き出し 売上 月次 経理 取引先コード 部門", "分析 →「会計ソフトへ書き出す」（管理者・責任者）。月を選ぶと、売上（借方1122 売掛金／貸方4111 売上高・税抜）と取引先×日付ごとの消費税（借方1122／貸方2164・切り捨て）が取引先ごとに一覧で出る。定期契約は計上月の月末日、スポットは作業日。取引先コード・部門が未設定の顧客は上に出るので、コードと部門を入れて「保存」（チェーンなど1つのコードでまとめて請求する顧客は「まとめて請求」にチェック）。未完了の作業が含まれると知らせが出る。「○月の仕訳を書き出す」でTKC FXの仕訳データ（タブ区切り・46列）を保存し、会計ソフトで取り込む。同じ月を2回書き出すときは確認が出る。入金・振込料は作らない。"], ["分析", "営業担当をまとめて設定", "営業担当 まとめて 一括 設定 未設定 割り当て", "分析 →「営業担当をまとめて設定」で、担当が未設定の顧客・契約にまとめて担当を割り当てる。"], ["承認", "承認する・自分の申請", "承認 見積 発注 差し戻し 自分の申請 承認待ち", "承認 →「あなたの承認待ち」から開き、金額・原価・粗利を確かめて「承認」か「差し戻す」（理由を書く）。「自分の申請」で自分が出したものの状況が見られる。承認ルールは設定 → 会社・承認ルール。"], ["設定", "利用者を追加する・権限", "利用者 追加 段階 権限 追加の権限 社員 パート", "設定 → 利用者・権限 →「＋ 利用者を追加」。名前・ふりがな・区分・段階・ログインのメールか社員ID・勤務区分を入れ、必要なら「追加の権限」にチェック。所定労働時間・所定勤務日・法定休日・入社日・有給残もその人の画面で入れる。"], ["設定", "会社・承認ルール", "会社情報 角印 承認ルール 案件ボード 自動 発注 了承 連携", "設定 →「会社・承認ルール」。角印（見積書・発注書）、会社情報（見積書に表示）、案件ボードの自動で進める条件・止まっている案件の日数、承認の流れとお金の情報、協力会社への発注（確認・了承）、完了報告書アプリとの連携を決める。"], ["設定", "勤怠の設定", "勤怠 設定 有給 付与 週の始まり 残業 年間休日 会社カレンダー", "設定 →「勤怠」。有給の付与方式、残業を数える週の始まり、会社の年間休日（「カレンダーで設定」）、勤怠の締めの状況を見る。本社勤務の人は会社カレンダーで休日を判定する。"], ["設定", "カレンダー・予約の設定", "予定の種別 色を変える 予定の色 予約できるもの 車両 会議室 追加", "設定 →「カレンダー・予約」。予定の種別（名前・色・終日・標準の長さ・使わない）と、予約できるもの（車両・資器材・会議室）を登録する。"], ["設定", "作業内容の一覧", "作業内容 候補 一覧 追加 使わない", "設定 →「作業内容」。日常報告や案件・契約の「作業内容」の候補を登録する。使わなくなったものは「使わない」。名前を変えても過去の報告は書き換わらない。"], ["設定", "データ（取り込み・バックアップ）", "データ 取り込み CSV Excel バックアップ 移行 書き出し", "設定 →「データ」。売上・仕入の照合CSVの取り込み、契約台帳（Excel）の取り込み、全データのバックアップ（月1回ほど）、定期契約のCSV保存、移行ファイルの取り込み（管理者のみ）。"], ["設定", "報告書アプリの設定・サーバー使用量", "報告書アプリ 形 テンプレート 指定書式 サーバー 使用量", "設定 →「報告書アプリ」。報告書の形・テンプレート・指定書式を決め、サーバーの使用量を確かめる（8割を超えると知らせが出る）。"], ["設定", "自分の段階・権限を確かめる", "段階 権限 一覧 確かめる 見られない", "設定 →「権限一覧」の上に「あなたは「3 営業・事務」です」のように出る。半年に1回「個別に追加している権限」を見直す。"], ["共用端末", "共用端末で打刻する", "共用端末 タブレット 暗証番号 打刻 キオスク", "名前の一覧から自分の名前 → 暗証番号（4桁以上）→「出勤」か「退勤」→「名前の一覧に戻る」。端末は 設定 → 利用者・権限 → ログインの設定 で専用ログインを作って入っておく。暗証番号は責任者が人ごとに決める。"], ["AIに聞く", "AIに聞く", "AI 質問 使い方 上限 新しい会話 幅", "パソコンは左メニュー上の「AIに聞く」、スマホは下の「AI」。使い方・画面の場所・日報や作業予定の検索・日報の下書き・売上の質問（段階1〜3）ができる。保存・送信・承認はしない。月の利用上限があり、パネル上部に使った割合が出る。"], ["AIに聞く", "AIの画面案内・チャット欄の置き方", "案内 光る 帯 次へ チャット欄 邪魔 畳む 画面を見る 並べる 重ねる 高さ 赤い点", "やり方を聞くと、画面の下に「手順 1/4」の帯が出て押す場所が光る。光った場所を押すと次が光り、入力の手順は「次へ」で進める。「チャット」で戻り、「×」でやめる。「▶ 画面でもう一度案内する」で見直せる。パソコンではチャット欄は画面の右に並び、「⧉／⇥」で重ねる表示に切り替えられる。スマホでは下半分に出て、上のつまみで高さを変え、「⤢」で全体に広げる。「画面を見る」で畳め、畳んでいる間に返事が来ると「AIに聞く」に赤い点が付く。"], ["AIに聞く", "AIに作ってもらう（〜して）・やり方を聞く（〜したい）", "作成 作って 入れて 申請して 登録して 予定 差配 日程 まとめて 有給 案件 顧客 現場 日報 打刻 修正 確認カード したい やり方", "「AIに聞く」で「〜して」と頼むとAIが作り、チャットに確認カードを出す。カードの「保存する」（申請なら「申請する」）を押したときだけ保存される。「画面で直す」で入力画面に移れ、「やめる」で取りやめ。作れるもの：予定・作業予定（例：明日の予定に 陶生病院 カビ除去 13:00からで作成して）、日程・差配のまとめ変更（例：今月の太田川のフィルター清掃は15日に入れて。変更前→後の一覧が出て、1件ずつチェックを外せる）、休暇・勤務の申請、打刻の修正申請、日報、案件、顧客・現場、設備・車両・会議室の予約（例：明日9時から3時間 車を予約して。空いているものから選ぶ）、備品の補充依頼（例：フードコートにトイレットペーパー3ケース補充して）。「〜したい」「やり方は？」と聞くと、作らずに画面を光らせて一歩ずつ案内する。どちらか分からないときはAIが「作って／やり方を教えて」のボタンを出す。名前が決まらないときは候補が出るので選ぶ。同じ予定がすでにあるときはカードに注意が出る。送信・承認・削除・締め・時給の変更はAIはしない。AIで作ったものは記録に残る。"], ["AIに聞く", "AIを使える人・上限・止める（設定）", "AI 設定 使える人 段階 パート 社員 開く 止める 上限 戻す", "管理者は 設定 →「AI」で、AIを使える段階（管理者・責任者・営業事務・社員・パート）にチェックを入れて「保存」。外せば戻る。「全員止める」でAIをすぐ止められる。1人あたりの月の上限（米ドル）は段階ごとに決められ、表の右に全員が上限まで使ったときの最大額が出る。上限に達した人はその月はAIが止まる。ほかの人の画面はアプリを開き直すと反映される。協力会社と共用端末には出ない。"], ["日常報告", "報告の並べ方（日付ごと・人ごと・顧客・現場ごと）", "並べ替え ソート まとめ方 人ごと 日付ごと 顧客ごと 現場ごと 並び", "日常報告の一覧の件数の右「まとめ方」で、日付ごと／人ごと／顧客・現場ごとに切り替えられる。人ごと・顧客ごとのときは、まとまりの中が新しい順で、各報告に日付が出る。選んだまとめ方は次に開いたときも残る。本文の先頭が【概要】の報告は、その概要が色付きで目立って出る。"], ["AIに聞く", "Plaudの録音から日報を作る", "Plaud プラウド 録音 要約 日報 下書き 連携", "「AIに聞く」の「Plaudから」を押す。最初の1回だけPlaudのログイン画面が開くので、自分のPlaudアカウントで許可する（OKcoreに戻る）。その日の録音の要約を読み込み、AIが日報の下書きを作る。顧客・店舗が違う話は別々の報告に分かれ、先頭に1行の概要が付く。中身を確かめて「保存」または「画面で直す」。「Plaudから」が出ないときは、管理者が 設定 → AI →「Plaudから日報」で使える人を決める（管理者だけ／AIを使える人全員／選んだ人だけ）。"], ["基本", "色のテーマを変える", "色 テーマ 地味 明るい カラフル ポップ パステル シンプル 見た目 変える", "設定 → 自分の設定→「色のテーマ」で選ぶ。カラフル（標準・紺のメニューと色付きの見出し）、元気なポップ（オレンジのメニュー・丸い文字）、やわらかパステル（淡い色・丸い文字）、シンプル（前の色）の4つ。押すとすぐ変わり、この端末に保存される。暗い表示（ダークモード）のときは色のテーマは使わない。"], ["シフト", "シフト表の名前からその人のシフト設定を開く", "名前 押す シフト設定 スタッフ条件 勤務パターン 曜日 週の型", "シフト表の名前（青い点線の下線）を押すと、「シフト設定 → スタッフ条件」に移って、その人の条件（持ち場・入れる勤務パターン・出勤できる曜日・詳細）がすぐ開く。閉じるとスタッフ条件の一覧に戻る。シフト表へは右上の「シフト表へ」で戻る。人ごとの表示では、名前の横の「週の型」で週の型・出勤指定を開ける。"], ["基本", "確認待ち（自分がやること）", "確認待ち やること 承認待ち 止まっている案件 申請 お知らせ ホーム 作業台", "自分がやること（承認待ち、打刻の修正・休みの申請、止まっている案件、現場からのお知らせ、協力会社の発注で対応が必要なもの、申請の結果、登録をすすめる訪問先）は「確認待ち」1か所にまとまっている。ホームの「確認待ち」の欄と、PCの作業台の「確認待ち」タブは同じ中身。PCで作業台を開いているときは、ホームには件数の1行だけが出る。業務ダッシュボードの「あなたの確認待ち」を押すとここに来る。"], ["基本", "承認（見積・価格など／勤怠・休み）", "承認 受付箱 見積 発注 単価 勤怠 休み 修正申請 タブ", "メニューの「承認」は、上のタブで「見積・価格など」と「勤怠・休み」を切り替える。勤怠・休みは「出退勤・勤怠」の修正申請・休暇の画面に移る。メニューの「承認」の数字は両方の合計。"], ["基本", "メニューの並び（協力会社のまとまり）", "メニュー 協力会社 発注 支払 現場予定 まとめ報告 顧客 担当 並び 場所", "メニューは「毎日の業務」「営業・現場管理」「協力会社」「設定」の4つのまとまり。協力会社に関するもの（発注・支払・現場予定・まとめ報告）は「協力会社」にある。「発注」は上のタブで「確認が必要なもの」「協力会社ごと」、「顧客・現場」は「顧客・現場の一覧」「担当・活動の様子」を切り替える。シフト設定は 設定 →「シフト設定」（シフト表からも開ける）。自分の週の始まり・担当現場・色のテーマは 設定 →「自分の設定」。"], ["基本", "作業台（PCの右の欄）", "作業台 右 欄 たたむ 開く 今日 確認待ち 承認 選んだ案件", "PCでは画面の右に「作業台」が出る。タブで中身を切り替える。「今日」＝自分の今日の予定と報告（「今日の報告を書く」もここ）、「確認待ち」＝承認待ち・打刻修正や休みの申請・止まっている案件・現場からのお知らせ。画面によっては専用のタブがある（案件＝押した案件の要点と段階の変更、出退勤・勤怠＝承認、設備・車両の予約＝自分の予約）。案件ボードでは、カードを1回押すと作業台に要点、もう1回押すと詳細が開く。「» たたむ」で細くなり、「« 作業台を開く」で戻る。横幅が狭いPCでは最初はたたんである。カレンダーは「選んだ日」、日常報告は「選んだ報告」、日程・差配は「日程未定」のタブが作業台に出る。AIを開いている間は作業台は隠れる。"], ["AIに聞く", "AIの欄を開く・閉じる", "AI 開く 閉じる メニュー ボタン", "PCは左のメニューの「AIに聞く」で開き、もう一度押す（「AIを閉じる」）と閉じる。スマホは下の「AI」で開き、もう一度押すと閉じる。スマホでは下のメニューを隠さずに、その上に出る。"], ["日常報告", "PCで報告を右に開いて次々に読む", "PC 右 詳細 次の報告 前の報告 並べて 素早く", "PC（横に広い画面）で日常報告の一覧の報告を押すと、右に全文が出る。「次の報告 ›」「‹ 前の報告」で一覧の順に読み進められる。写真の確認や編集は「開く（写真・編集）」。右の欄は赤い「✕ 閉じる」で閉じる。スマホ・狭い画面では今までどおり押すと開く。"], ["日程・差配", "何日か続く作業予定をまとめて入れる", "日をまたぐ 複数日 連日 期間 最終日 作業予定を追加", "「＋ 作業予定」で「最終日（日をまたぐとき）」を入れると、初日から最終日まで1日ずつ作業予定ができる（時間・担当は毎日同じ）。1回で62日まで。夜勤のように終了が開始より前の時刻なら翌日終了として扱う。"], ["カレンダー", "PCで選んだ日の予定・報告を右に出す", "カレンダー PC 右 選んだ日 予定 報告 一覧 たたむ", "PCのカレンダー（月）で日付を押すと、その日の予定と報告が右の作業台の「選んだ日」に出る。作業台をたたんでいるときやスマホでは、カレンダーの下に出る。もう一度同じ日を押すとその日の予定を作れる。"], ["AIに聞く", "確認カードの出る場所（確認待ち）", "確認カード 見えない 消えた 流れた 上 確認待ち 連打 二重 置き換え スマホ", "AIが出した確認カードは、「保存する」か「やめる」を押すまでAIの欄の上の「確認待ち」に留まり、チャットが流れても見えなくならない。スマホではAIの欄が画面いっぱいに広がり、押し終わると元の高さに戻る。押し終わったカードは結果と一緒にチャットの中に戻る。同じ内容のカードがもう一度出たら古い方は自動でやめ（置き換え）、確認待ちのまま同じ文をもう一度送ると送らずにカードを光らせる。"], ["AIに聞く", "確認カードをその場で直す", "確認カード 直す 修正 変更 鉛筆 ✎ 日付 時間 担当 現場 数量 スマホ", "AIが出した確認カードで ✎ が付いた項目（名前・日付・時間・担当・現場・メモ・数量など）は、押すとその場で入力欄に変わり、直してから「保存する」を押せる。入力画面に戻らなくてよい。現場は名前を入れると一覧から探し、見つからないときは保存の前に止まって知らせる。予約は時間を直すと保存のときに空きをもう一度確かめる。"], ["AIに聞く", "ひとことで入力（入力画面の上の欄）", "ひとことで入力 入れる 自動入力 埋める 予定 申請 日報 打刻 修正 補充 予約 案件 スマホ 入力が面倒", "AIを使える人には、予定・休暇等の申請・日報・打刻の修正・補充依頼・予約・新規案件の入力画面の上に「ひとことで入力」の欄が出る。例：「明日13時から3時間 陶生病院 カビ除去」と書いて「入れる」を押すと、下の項目にAIが入れる。保存はされないので、確かめていつものボタンで保存する。見つからない名前は入れずに知らせる。日報は今の本文の後ろに足す。"], ["AIに聞く", "声で入力（マイク）", "マイク 声 音声 話す 音声入力 手袋 聞き取れない 許可", "AIの欄と「ひとことで入力」の欄にマイクのボタン（🎤）がある。押して話し、話し終わると止まって、そのまま送る（入れる）。赤く光っている間が聞き取り中で、もう一度押しても止まる。声は端末（iPhone・Android・ブラウザ）の音声認識で文字にする。マイクのボタンが出ない端末や、許可を求められて断った場合は、キーボードのマイクで話してもよい。"], ["報告書アプリ", "O&K報告書（OKcore連動）の使い方", "報告書アプリ 撮影 重ね撮り 箇所 追加 送信待ち 合言葉 サイン", "OKcoreの「作業開始」「作業完了」から開く。写真の枠を押して撮る（施工後は施工前が半透明で重なる）。箇所は「撮影する箇所を追加」。チェックとサインをもらい「完了報告として送る」。「送信待ち」は電波が戻れば自動で送る。「合言葉の期限が切れています」はOKcoreからもう一度開く。送った後に直したら「もう一度送る」。"]].map(([g,t,k,b])=>({g,t,k,b}));
   /* 日本語の質問でも当たるように、2文字ずつ（bi-gram）の重なりで点数をつける */
   const NG=x=>{ const a=String(x||'').toLowerCase().replace(/[\s　、。，．,.!?！？「」『』（）()・\/]+/g,' ').trim(); const out=new Set(); a.split(' ').forEach(w=>{ if(w.length===1) out.add(w); for(let i=0;i<w.length-1;i++) out.add(w.slice(i,i+2)); }); return out; };
   const STOP=new Set(['する','して','した','たい','方法','どう','どこ','です','ます','ない','には','から','まで','ので','のは','とき','場合','教え','えて','知り','りた','たら','ださ','くだ','さい','いい','よい','れば','すれ','ばい','この','その','あの','こと','もの','やり','り方','を変','る方','の方','法は','を入','を教']);
