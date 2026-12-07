@@ -305,6 +305,7 @@ body.kiosk-on .app,body.kiosk-on #shell-tab{display:none}
 #G .pill.w{background:var(--warn-soft);color:var(--warn)}
 #G .pill.g{background:var(--ok-soft);color:var(--ok)}
 #G .pill.r{background:var(--bad-soft);color:var(--bad)}
+.pill.bzp{background:var(--surface-2);color:var(--muted);font-weight:500}
 #G .badge{font-family:var(--f-num);font-size:11px;min-width:20px;text-align:center;padding:0 6px;border-radius:999px;background:var(--warn);color:var(--surface);font-weight:500}
 #G .muted{color:var(--muted)}
 #G .small{font-size:12.5px}
@@ -1275,6 +1276,7 @@ const SHELL=(()=>{
   const reportApi=b=>SB?sbFnX('report-api',b):Promise.reject(new Error('本番（ログインあり）の画面で使えます'));
   const aiApi=b=>SB?sbFnX('ai-assist',b):Promise.reject(new Error('本番（ログインあり）の画面で使えます'));
   const plaudApi=b=>SB?sbFnX('plaud-link',b):Promise.reject(new Error('本番（ログインあり）の画面で使えます'));
+  const bizlibApi=b=>SB?sbReady.then(()=>sbFnX('bizlib-sync',b)):Promise.reject(new Error('本番（ログインあり）の画面で使えます'));
   const loginApi={ get live(){ return !!SB; }, call:(a,b)=>SB?sbFn(a,b):Promise.reject(new Error('本番（ログインあり）の画面で使えます')), kioskDemo:()=>kioskDemo() };
   function use(n){
     if(cache[n]) return cache[n];
@@ -1649,8 +1651,10 @@ const SHELL=(()=>{
     try{ Object.assign(st,JSON.parse(localStorage.getItem('shin-sogo-route')||'{}')); }catch(_){}
     go(st.m,st.r);
   }
-  return {subTabs,wbPaint,setTabsHtml,goSet,setTabOk,setKeyOf,fileBlob,loginStaffId,sPut,sList,sDel,loginApi,reportApi,aiApi,plaudApi,use,sync,seed,start,go,openVisit,canMakeVisits,apResults,poRepOk,visitInfo,visitDone,visitAttach,visitPatch,openEvent,flowMine,noticesFor,ackNotice,openJob,meId,canApproveFor,apCount,openApprovals,poState,poOpenQ,poMine,openOrder,moveEvent,eventToVisit,demoCountS,delDemoS,openMaster,visitsAsEvents,eventsAsVisits,get preview(){return preview;}};
+  return {subTabs,wbPaint,setTabsHtml,goSet,setTabOk,setKeyOf,fileBlob,loginStaffId,sPut,sList,sDel,loginApi,reportApi,aiApi,plaudApi,bizlibApi,use,sync,seed,start,go,openVisit,canMakeVisits,apResults,poRepOk,visitInfo,visitDone,visitAttach,visitPatch,openEvent,flowMine,noticesFor,ackNotice,openJob,meId,canApproveFor,apCount,openApprovals,poState,poOpenQ,poMine,openOrder,moveEvent,eventToVisit,demoCountS,delDemoS,openMaster,visitsAsEvents,eventsAsVisits,get preview(){return preview;}};
 })();
+/* BizLib同期（毎朝の定期タスクがこの画面から呼ぶ。管理者だけ）：OKBZ.begin() → 合言葉 → BizLibのタブで bizlib-sync.js を動かす */
+window.OKBZ={ begin:(o={})=>SHELL.bizlibApi({...o,action:'begin'}), status:()=>SHELL.bizlibApi({action:'status'}) };
 
 </script>
 <script>
@@ -2049,7 +2053,7 @@ function dayView(ids){
 const repSum=b=>{ const m=/^【概要】([^\n]*)\n?/.exec(String(b||'')); return m?{sum:m[1].trim(),rest:String(b).slice(m[0].length).replace(/^\n+/,'')}:{sum:'',rest:String(b||'')}; };
 function repCard(r,showDate){
   const need=r.kind==='要対応・クレーム'; const RS=repSum(r.body);
-  return `<button class="rcard${VS.repSel===r.id?' sel':''}" data-act="openReport" data-id="${r.id}" ${VS.repSel===r.id?'aria-current="true"':''}><div class="rh"><span class="dot" style="background:${pc(get('staff',r.staffId))}"></span><b ${VS.route==='reports'&&!isSimple()?`class="rf-by" data-act="rfBy" data-k="who" data-v="${r.staffId}" title="この人で絞り込み"`:''}>${esc(staffName(r.staffId))}</b>${r.kind&&r.kind!=='日報'?`<span class="pill ${need?(r.resolved?'g':'r'):''}">${esc(r.kind)}${need&&r.resolved?' 対応済':''}</span>`:''}${r.work?`<span class="pill ${VS.route==='reports'?'rf-by':''}" ${VS.route==='reports'?`data-act="rfBy" data-k="work" data-v="${esc(r.work)}" title="この作業内容で絞り込み"`:''}>${esc(r.work)}</span>`:''}${r.title?`<b>${esc(r.title)}</b>`:''}<span class="small muted" style="margin-left:auto">${showDate&&r.date?jd(r.date)+' ':''}${r.time||''}</span></div>${RS.sum?`<div class="rsum">${esc(RS.sum)}</div>`:''}
+  return `<button class="rcard${VS.repSel===r.id?' sel':''}" data-act="openReport" data-id="${r.id}" ${VS.repSel===r.id?'aria-current="true"':''}><div class="rh"><span class="dot" style="background:${pc(get('staff',r.staffId))}"></span><b ${VS.route==='reports'&&!isSimple()?`class="rf-by" data-act="rfBy" data-k="who" data-v="${r.staffId}" title="この人で絞り込み"`:''}>${esc(staffName(r.staffId))}</b>${r.kind&&r.kind!=='日報'?`<span class="pill ${need?(r.resolved?'g':'r'):''}">${esc(r.kind)}${need&&r.resolved?' 対応済':''}</span>`:''}${r.work?`<span class="pill ${VS.route==='reports'?'rf-by':''}" ${VS.route==='reports'?`data-act="rfBy" data-k="work" data-v="${esc(r.work)}" title="この作業内容で絞り込み"`:''}>${esc(r.work)}</span>`:''}${r.title?`<b>${esc(r.title)}</b>`:''}${r.src==='bizlib'?'<span class="pill bzp" title="BizLibから取り込んだ報告。直すときはBizLibで（翌朝の同期で反映）">BizLibから</span>':''}<span class="small muted" style="margin-left:auto">${showDate&&r.date?jd(r.date)+' ':''}${r.time||''}</span></div>${RS.sum?`<div class="rsum">${esc(RS.sum)}</div>`:''}
     <div class="rb">${esc(RS.rest.length>(RS.sum?200:300)?RS.rest.slice(0,RS.sum?200:300)+'…':RS.rest)}</div>${reportTags(r).length||(r.unreg||[]).length?`<div class="tags">${reportTags(r).map(t=>`<span class="tag t-${t.k} ${VS.route==='reports'&&['customer','site','partner'].includes(t.k)?'rf-by':''}" ${VS.route==='reports'&&['customer','site','partner'].includes(t.k)?`data-act="rfBy" data-k="tag" data-v="${t.k}:${t.id}" title="この${TAGK[t.k]}で絞り込み"`:''}><span class="k">${TAGK[t.k]}</span>${esc(tagName(t))}</span>`).join('')}${(r.unreg||[]).map(u=>`<span class="tag" style="border:1px dashed var(--line,#ccc)"><span class="k">${u.k==='site'?'現場':'顧客'}（未登録）</span>${esc(u.name)}</span>`).join('')}</div>`:''}</button>`;
 }
 /* PCの一覧の右に出す報告の詳細（案B） */
@@ -2057,7 +2061,7 @@ const wideRep=()=>matchMedia('(min-width:1100px)').matches&&document.documentEle
 function repDetail(r,order){ if(!r) return '';
   const RS=repSum(r.body); const i=order.indexOf(r.id); const need=r.kind==='要対応・クレーム';
   return `<aside class="rdet" aria-label="選んだ報告"><div class="rdh"><b class="grow">${esc(r.title||rpWhere(r)||'報告')}</b><button class="btn xclose" data-act="repSelClose" aria-label="詳細を閉じる">✕ 閉じる</button></div>
-  <div class="small muted">${jd(r.date)}${r.time?' '+esc(r.time):''}　${esc(staffName(r.staffId))}${r.kind&&r.kind!=='日報'?`　<span class="pill ${need?(r.resolved?'g':'r'):''}">${esc(r.kind)}${need&&r.resolved?' 対応済':''}</span>`:''}${r.work?`　<span class="pill">${esc(r.work)}</span>`:''}</div>
+  <div class="small muted">${jd(r.date)}${r.time?' '+esc(r.time):''}${r.end?'〜'+esc(r.end):''}　${esc(staffName(r.staffId))}${r.kind&&r.kind!=='日報'?`　<span class="pill ${need?(r.resolved?'g':'r'):''}">${esc(r.kind)}${need&&r.resolved?' 対応済':''}</span>`:''}${r.work?`　<span class="pill">${esc(r.work)}</span>`:''}${r.src==='bizlib'?'<span class="pill bzp" title="BizLibから取り込んだ報告。直すときはBizLibで（翌朝の同期で反映）">BizLibから</span>':''}</div>
   ${RS.sum?`<div class="rsum">${esc(RS.sum)}</div>`:''}
   <div class="rdb">${esc(RS.rest)}</div>
   ${reportTags(r).length?`<div class="tags">${reportTags(r).map(t=>`<span class="tag t-${t.k}"><span class="k">${TAGK[t.k]}</span>${esc(tagName(t))}</span>`).join('')}</div>`:''}
@@ -2151,6 +2155,7 @@ VIEWS.time=()=>{
   if((tab==='fix'||tab==='leave')&&['admin','lead','manager'].includes(roleS())) h=h.replace('<div class="tabs" role="tablist">',SHELL.subTabs('appr','time')+'<div class="tabs" role="tablist">');
   if(tab==='fix'){ const done=all('fixreqs').filter(f=>f.status!=='申請中').sort(by(f=>f.reviewedAt||'',-1)).slice(0,30);
     return h+`<div class="stack"><div class="panel"><h2>承認待ち</h2><div class="pbody">${fixListHtml(pendingFix(),true)}</div></div><div class="panel"><h2>処理済み</h2><div class="pbody">${fixListHtml(done,false)}</div></div></div>`; }
+  if(!simple&&roleS()==='admin'){ const z=get('meta','bizlibsync'), r=z&&z.lastResult; if(r) h+=`<div class="hint" style="margin:-4px 0 10px">BizLib同期（毎朝9:30・勤怠/日報/シフトはBizLibが正）：${esc(String(r.at||'').slice(5,16).replace('T',' ').replace('-','/'))} ${r.ok?`打刻 ${r.punches||0}・有給 ${r.leaves||0}・シフト ${r.shiftCells||0}・日報 ${r.reports||0}${(r.unmatched||[]).length?`・<span title="${esc((r.unmatched||[]).join('、'))}">OKcoreにいない名前 ${(r.unmatched||[]).length}</span>`:''}`:`<b style="color:var(--bad)">失敗：${esc(r.error||'')}</b>`}</div>`; }
   if(tab==='leave') return h+attLeaveTab();
   if(tab==='paid') return h+attPaidTab();
   if(tab==='sum') return h+attSumTab();
@@ -2173,7 +2178,7 @@ VIEWS.time=()=>{
   let tw=0,tot=0,cnt=0,edits=0;
   let rows=days.map(d=>{ const p=punchOf(sid,d); const w=workMin(p); const o=otMin(p); if(w!=null){tw+=w;tot+=o;cnt++;} if(p?.edits?.length) edits++; const wd=wdOf(d);
     const fx=fixFor(sid,d);
-    return `<tr class="click ${wd===0||wd===6?'wk':''}" data-act="${simple?'openFix':'openPunch'}" data-staff="${sid}" data-date="${d}"><td class="num ${wd===0?'sun':wd===6?'sat':''}">${jd(d)}</td><td class="num">${p?.in||''}</td><td class="num">${p?.out||''}</td><td class="r num">${p?.in?fmtMin(+p.breakMin||0):''}</td><td class="r num">${w!=null?fmtMin(w):''}</td><td class="r num">${o?fmtMin(o):''}</td><td>${fx?`<span class="pill ${FIX_TONE[fx.status]}">${fx.status==='承認'?'修正承認済':fx.status}</span> `:p?.edits?.length?'<span class="pill w">修正</span> ':''}${esc(p?.note||'')}</td></tr>`; }).join('');
+    return `<tr class="click ${wd===0||wd===6?'wk':''}" data-act="${simple?'openFix':'openPunch'}" data-staff="${sid}" data-date="${d}"><td class="num ${wd===0?'sun':wd===6?'sat':''}">${jd(d)}</td><td class="num">${p?.in||''}</td><td class="num">${p?.out||''}</td><td class="r num">${p?.in?fmtMin(+p.breakMin||0):''}</td><td class="r num">${w!=null?fmtMin(w):''}</td><td class="r num">${o?fmtMin(o):''}</td><td>${fx?`<span class="pill ${FIX_TONE[fx.status]}">${fx.status==='承認'?'修正承認済':fx.status}</span> `:p?.edits?.length?'<span class="pill w">修正</span> ':''}${p?.src==='bizlib'?'<span class="pill bzp" title="BizLibのタイムカードから取り込み。直すときはBizLibで（翌朝の同期で反映）">BizLib</span> ':''}${esc(p?.note||'')}</td></tr>`; }).join('');
   const tcList=staffList().filter(s=>usesTime(s)&&nameHit(s,F('tc_q'))&&staffAtSite(s,F('tc_site',siteDef()),m));
   h+=`<div class="toolbar">${simple?'':`${fSearch('tc_q','担当を名前で探す')}${fSel('tc_site',siteOptsF(),'現場',siteDef())}<select class="inp auto" data-chg="tStaff" aria-label="担当">${(tcList.some(s=>s.id===sid)?tcList:[get('staff',sid),...tcList].filter(Boolean)).map(s=>`<option value="${s.id}" ${s.id===sid?'selected':''}>${esc(s.name)}</option>`).join('')}</select><span class="small muted">${tcList.length}名</span>`}
     <span style="display:inline-flex;gap:4px;align-items:center"><button class="btn sm" data-act="tMonth" data-n="-1" aria-label="前月">‹</button><b style="min-width:84px;text-align:center">${ymLabel(m)}</b><button class="btn sm" data-act="tMonth" data-n="1" aria-label="翌月">›</button></span>
@@ -2506,6 +2511,7 @@ SHEETS.punch=()=>{
     <label class="fld"><span>外出（私用・中抜け。複数はカンマ区切り）</span><input class="inp" data-pf="outsT" value="${esc(p.outsT!=null?p.outsT:outsText(p))}" placeholder="例：11:00-12:30, 15:00-15:20"></label>
     <label class="fld"><span>備考・修正理由</span><input class="inp" data-pf="note" value="${esc(p.note||'')}" placeholder="例：打刻忘れ、直行直帰"></label>
     <div class="small muted">実働 ${fmtMin(workMin(p.outsT!=null?{...p,outs:parseOuts(p.outsT)}:p))}（退勤が出勤より前なら日またぎとして計算。外出の時間は実働から引きます）</div></div>
+    ${p.src==='bizlib'?`<div class="callout small" style="margin-top:8px">BizLibのタイムカードから取り込んだ打刻です${p.bz&&p.bz.in?`（BizLibの計上：${esc(p.bz.in)}〜${esc(p.bz.out||'')}${p.bz.work?' 就業'+esc(p.bz.work):''}）`:''}。勤怠はBizLibが正なので、直すときはBizLibで直してください（翌朝の同期でこちらも直ります）。</div>`:''}
     ${(p.edits||[]).length?`<div class="sec"><b class="small">修正履歴</b>${p.edits.slice().reverse().map(x=>`<div class="small">${esc(x.at.slice(0,16).replace('T',' '))}　${esc(x.f)}：${esc(x.from||'—')} → ${esc(x.to||'—')}${x.by?`　<span class="muted">${esc(x.by)}</span>`:''}</div>`).join('')}</div>`:''}`;
   const foot=`${sheet.exists?'<button class="btn danger l" data-act="punchDel">打刻を削除</button>':''}<button class="btn" data-act="close">キャンセル</button><button class="btn pri" data-act="punchSave">保存</button>`;
   return {title:'打刻の修正',body,foot};
