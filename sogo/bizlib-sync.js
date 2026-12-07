@@ -33,7 +33,7 @@
     return {...p,days}; }
   // 業務報告（期間の全員分。参照用の画面から、報告ID・担当者つきで読む）
   async function reports(s,e){ const f=document.querySelector('select[name="data[Search][layout]"]')?.form; let action=f?f.getAttribute('action'):'/reports/feed_index';
-    const fd=new FormData(f||undefined); const o={'data[Submit][do_search]':'1','data[Search][user_id]':'0','data[Search][user_id2]':'0','data[Search][user_id_all]':'1','data[Search][date_start]':s,'data[Search][date_end]':e,'data[Search][order_set]':'asc','data[Search][layout]':'small','edit':'検索'}; for(const [k,v] of Object.entries(o)) fd.set(k,v);
+    const fd=f?new FormData(f):new FormData(); const o={'_method':'POST','data[Search][customer_id]':'','data[Search][comment]':'','data[Submit][do_search]':'1','data[Search][user_id]':'0','data[Search][user_id2]':'0','data[Search][user_id_all]':'1','data[Search][date_start]':s,'data[Search][date_end]':e,'data[Search][order_set]':'asc','data[Search][layout]':'small','edit':'検索'}; for(const [k,v] of Object.entries(o)) fd.set(k,v);
     const d=dom(await getHtml(action,{method:'POST',body:fd})); const rows=[];
     d.querySelectorAll('[onclick*="reportTopDetail"]').forEach(a=>{ const id=((a.getAttribute('onclick')||'').match(/reportTopDetail\("?(\d+)"?\)/)||[])[1]; const tr=a.closest('tr'); if(!id||!tr) return; const c=[...tr.children];
       const dt=txt(c[0]); const dm=/(\d{4}-\d\d-\d\d)/.exec(dt)||[]; const t=dt.match(/(\d{1,2}:\d\d)/g)||[];
@@ -55,14 +55,18 @@
       for(const ym of months){ const list=ppl.filter(p=>p.ym===ym); const got=[];
         await pool(list,6,async p=>{ try{ got.push(await card(p)); }catch(e){ if(/ログイン/.test(e.message)) throw e; P.stats.errors.push(p.name+' '+ym+'：'+e.message); } P.done++; });
         for(let i=0;i<got.length;i+=25){ buf=got.slice(i,i+25); await flush(); } }
+      // タイムカードをパートの会社（root=1047）で開くとBizLibの表示会社が切り替わるので、本社（1013）に戻す。業務報告も本社で読む
+      const home=async()=>{ const [y,m]=a.today.split('-').map(Number); await getHtml(`/timecards/all/${y}/${m}/1?root=1013`); };
+      await home();
       P.phase='rep';
       for(let s=a.from; s<=a.today; ){ let e=new Date(Date.parse(s+'T00:00:00Z')+6*864e5).toISOString().slice(0,10); if(e>a.today) e=a.today;
         P.note=`業務報告 ${s}〜${e}`; const rows=await reports(s,e);
         for(let i=0;i<rows.length;i+=150) add(await post({action:'rep',items:rows.slice(i,i+150)}));
         P.stats.repRead=(P.stats.repRead||0)+rows.length;
         s=new Date(Date.parse(e+'T00:00:00Z')+864e5).toISOString().slice(0,10); }
+      if(!(P.stats.repRead>0)) P.stats.errors.push('業務報告が0件でした（BizLibの表示会社を確認）');
       P.stats.sec=Math.round((Date.now()-P.t0)/1000);
       await post({action:'end',stats:P.stats}); P.phase='done';
-    }catch(e){ P.err=e.message||String(e); P.phase='error'; try{ await post({action:'end',error:P.err,stats:P.stats}); }catch(_){ } }
+    }catch(e){ P.err=e.message||String(e); P.phase='error'; try{ const [y,m]=a.today.split('-').map(Number); await getHtml(`/timecards/all/${y}/${m}/1?root=1013`); }catch(_){ } try{ await post({action:'end',error:P.err,stats:P.stats}); }catch(_){ } }
     return P; };
 })();
