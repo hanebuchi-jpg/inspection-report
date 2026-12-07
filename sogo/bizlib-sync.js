@@ -38,7 +38,7 @@
     d.querySelectorAll('[onclick*="reportTopDetail"]').forEach(a=>{ const id=((a.getAttribute('onclick')||'').match(/reportTopDetail\("?(\d+)"?\)/)||[])[1]; const tr=a.closest('tr'); if(!id||!tr) return; const c=[...tr.children];
       const dt=txt(c[0]); const dm=/(\d{4}-\d\d-\d\d)/.exec(dt)||[]; const t=dt.match(/(\d{1,2}:\d\d)/g)||[];
       const cont=txt(c[4]).split('\n'); let title=''; if(/^タイトル：/.test(cont[0]||'')) title=cont.shift().replace(/^タイトル：/,'').trim();
-      rows.push({id,date:dm[1]||'',start:t[0]||'',end:t[1]||'',cust:txt(c[1]),staff:txt(c[2]).replace(/[ \t\r\n]+/g,' '),cat:txt(c[3]),title,body:cont.join('\n').trim()}); });
+      rows.push({id,date:dm[1]||'',start:t[0]||'',end:t[1]||'',cust:txt(c[1]),staff:txt(c[2]).replace(/[○◯●◎✓✔]/g,'').replace(/[ \t\r\n]+/g,' ').trim(),cat:txt(c[3]),title,body:cont.join('\n').trim()}); });
     return rows; }
 
   window.OKBZ_RUN=async function(a){
@@ -48,7 +48,7 @@
     try{
       if(!a||!a.ticket) throw new Error('合言葉（ticket）がありません');
       const roots=a.roots||['1013','1047']; const months=a.months||[];
-      let ppl=[]; for(const ym of months) for(const r of roots){ P.note=`一覧 ${ym} ${r}`; ppl.push(...await people(r,ym)); }
+      let ppl=[]; if(a.only!=='rep') for(const ym of months) for(const r of roots){ P.note=`一覧 ${ym} ${r}`; ppl.push(...await people(r,ym)); }
       P.phase='tc'; P.total=ppl.length;
       let buf=[]; const flush=async()=>{ if(!buf.length) return; const b=buf; buf=[]; add(await post({action:'tc',items:b})); };
       // 読む順番：月ごと（同じ月をまとめて送る）
