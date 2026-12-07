@@ -1959,7 +1959,7 @@ const homeBody=()=>{
 function evRow(e){
   if(e.rp) return rpRow(e);
   if(e.lv) return `<button class="li" data-act="lvShow" data-id="${e.lv.id}"><span class="tm">${e.start||'終日'}</span><span class="grow"><b>${esc(e.title)}</b> <span class="small muted">${esc(staffName(e.lv.staffId))}・承認済み</span></span></button>`;
-  return `<button class="li ty${tyIdx(e.type)}" data-act="openEvent" data-id="${e.id}"><span class="tm">${timeRange(e.start,e.end)}</span><span class="grow"><b>${e.seriesId?'↻ ':''}${esc(e.title)}</b> <span class="pill" style="background:var(--cs);color:var(--c)">${esc(typeName(e.type))}</span>${(e.res||[]).length?` <span class="small muted">［${esc(e.res.map(x=>resNameOf(x.id)).join('・'))}］</span>`:''}${isDispatch(e)?' <span class="pill a">差配連動</span>':''}<div class="tags">${eventTags(e).filter(t=>t.k!=='staff'||(e.staffIds||[]).length>1).map(tagSpan).join('')}</div></span></button>`;
+  return `<button class="li ty${tyIdx(e.type)}" data-act="openEvent" data-id="${e.id}"><span class="tm">${timeRange(e.start,e.end)}</span><span class="grow"><b>${e.seriesId?'↻ ':''}${esc(e.title)}</b> <span class="pill" style="background:var(--cs);color:var(--c)">${esc(typeName(e.type))}</span>${(e.res||[]).length?` <span class="small muted">［${esc(e.res.map(x=>resNameOf(x.id)).join('・'))}］</span>`:''}${isDispatch(e)?' <span class="pill a">差配連動</span>':''}${e.src==='bizlib'?' <span class="pill bzp" title="BizLibから転記した予定。直すときはBizLibで（翌朝の同期で反映）">BizLib</span>':''}<div class="tags">${eventTags(e).filter(t=>t.k!=='staff'||(e.staffIds||[]).length>1).map(tagSpan).join('')}</div></span></button>`;
 }
 
 /* ================= カレンダー ================= */
