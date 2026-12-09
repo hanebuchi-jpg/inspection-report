@@ -1964,12 +1964,19 @@ async function renderPages(onProgress,sel){
       }
     }
     footer(g,rep,p+1,total);
-    out.push(cv.toDataURL("image/jpeg",.9));
+    out.push(pageURL(cv,pg&&pg.big));
     if(onProgress)onProgress(p+1,total);
   }
   return out;
 }
 /* 写真の大きさ（標準／大きく＝1ページ2箇所／最大＝1ページ1箇所）。施工中もあるときは2×2や縦並び、縦向きの写真は縦長の枠で並べる */
+/* 「大きく」「最大」の写真ページは写真が大きい分PDFが重くなるので、少し縮めて書き出す（メール・共有で壊れないように） */
+function pageURL(cv,big){
+  if(!big)return cv.toDataURL("image/jpeg",.9);
+  const c=document.createElement("canvas");c.width=Math.round(cv.width*.75);c.height=Math.round(cv.height*.75);
+  const x=c.getContext("2d");x.imageSmoothingQuality="high";x.drawImage(cv,0,0,c.width,c.height);
+  const u=c.toDataURL("image/jpeg",.82);c.width=c.height=0;return u;
+}
 function normPS(v){return v==="large"||v==="max"?v:"std"}
 function bigPlan(plan,slots,PS,top){
   const k=PS==="max"?1:2,h=(BOT-top)/k;
