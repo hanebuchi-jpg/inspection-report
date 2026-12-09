@@ -1,4 +1,4 @@
-const VERSION = "v21";
+const VERSION = "v22";
 const CACHE = "okboard-" + VERSION;
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "../okcommon.js", "../okmanual.js",
   "./kanban-icon-192.png", "./kanban-icon-512.png", "./kanban-icon-maskable-512.png", "./kanban-apple-touch-icon.png",
