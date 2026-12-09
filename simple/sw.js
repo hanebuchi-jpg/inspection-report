@@ -1,6 +1,6 @@
-const VERSION = "v20";
+const VERSION = "v21";
 const CACHE = "okboard-" + VERSION;
-const CORE = ["./", "./index.html", "./manifest.webmanifest",
+const CORE = ["./", "./index.html", "./manifest.webmanifest", "../okcommon.js", "../okmanual.js",
   "./kanban-icon-192.png", "./kanban-icon-512.png", "./kanban-icon-maskable-512.png", "./kanban-apple-touch-icon.png",
   "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js",
   "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js",
@@ -18,7 +18,7 @@ self.addEventListener("fetch", e => {
   const url = new URL(req.url);
   if (url.origin === self.location.origin) {
     // 新しい版を優先し、電波がないときは保存済みの版を使う
-    e.respondWith(fetch(req).then(res => {
+    e.respondWith(fetch(req, {cache: "no-cache"}).then(res => {
       if (res.ok) { const cp = res.clone(); caches.open(CACHE).then(c => c.put(req, cp)); }
       return res;
     }).catch(() => caches.match(req, {ignoreSearch: true}).then(r => r || caches.match("./index.html"))));

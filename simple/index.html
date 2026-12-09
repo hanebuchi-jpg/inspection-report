@@ -220,6 +220,7 @@ textarea.list{width:100%;border:1px solid var(--line);border-radius:6px;padding:
 .pv-hint{margin:0 0 8px;text-align:center;font-size:12px;color:#bbb}
 </style>
 
+<script src="../okcommon.js"></script>
 </head>
 <body>
 <header class="top">
@@ -323,6 +324,7 @@ textarea.list{width:100%;border:1px solid var(--line);border-radius:6px;padding:
       <button class="btn pri" id="btnSaveSet">設定を保存</button>
       <div id="setConfirm"></div>
     </div>
+    <div id="okManual"></div>
   </section>
 </main>
 
@@ -1396,8 +1398,10 @@ const OM_CFG={key:"ok-board-photo-mail-v1",siteWord:"現場",
 /* ---------- boot ---------- */
 (function pwa(){
   let inFrame=false;try{inFrame=window.top!==window}catch(e){inFrame=true}
+  /* 更新のお知らせ（押すと入れ替わる）と、設定の最後のマニュアル。../okcommon.js / ../okmanual.js */
+  if(window.OKC){OKC.init({sw:"sw.js",commonJs:"../okcommon.js",manualJs:"../okmanual.js"});OKC.manual(document.getElementById("okManual"),"simple","O&K看板写真 使い方マニュアル")}
+  else if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
   if(inFrame||location.protocol!=="https:")return;
-  if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
   const standalone=window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
   let closed=false;try{closed=localStorage.getItem(LS+"-install")==="closed"}catch(e){}
   if(standalone||closed)return;

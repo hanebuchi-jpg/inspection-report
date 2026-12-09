@@ -1,6 +1,6 @@
-const VERSION = "v117";
+const VERSION = "v118";
 const CACHE = "inspect-" + VERSION;
-const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./apple-touch-icon.png",
+const CORE = ["./", "./index.html", "./okcommon.js", "./okmanual.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./apple-touch-icon.png",
   "./sagyo.html", "./manifest-sagyo.webmanifest", "./sagyo-icon-192.png", "./sagyo-icon-512.png", "./sagyo-icon-maskable-512.png", "./sagyo-apple-touch-icon.png",
   "./kanryo.html", "./manifest-kanryo.webmanifest", "./kanryo-icon-192.png?v=1", "./kanryo-icon-512.png?v=1", "./kanryo-icon-maskable-512.png?v=1", "./kanryo-apple-touch-icon.png?v=1",
   "./renkei.html", "./manifest-renkei.webmanifest", "./renkei-icon-192.png?v=1", "./renkei-icon-512.png?v=1", "./renkei-icon-maskable-512.png?v=1", "./renkei-apple-touch-icon.png?v=1",
@@ -20,8 +20,8 @@ self.addEventListener("fetch", e => {
   const url = new URL(req.url);
   const sameOrigin = url.origin === self.location.origin;
   if (sameOrigin) {
-    // network first so updates arrive; cache when offline
-    e.respondWith(fetch(req).then(res => {
+    // network first (always check for a newer copy) so updates arrive; cache when offline
+    e.respondWith(fetch(req, {cache: "no-cache"}).then(res => {
       if (res.ok) { const cp = res.clone(); caches.open(CACHE).then(c => c.put(req, cp)); }
       return res;
     }).catch(() => caches.match(req, {ignoreSearch: true}).then(r => r || caches.match("./index.html"))));

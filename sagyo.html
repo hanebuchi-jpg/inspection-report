@@ -215,13 +215,14 @@ body{margin:0}
 @media print{
   :root{padding:0}
   body{background:#fff}
-  body::before,.top,#view-in,#view-out>.actions,.overlay,.mailbar,.md{display:none!important}
+  body::before,.top,#view-in,#view-help,#view-out>.actions,.overlay,.mailbar,.md{display:none!important}
   main{padding:0}
   #view-out{display:block!important;max-width:none}
   .paper-wrap{box-shadow:none;border-radius:0;width:auto!important;height:auto!important;overflow:visible}
   #paper{transform:none!important;width:210mm;min-height:296mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 </style>
+<script src="okcommon.js"></script>
 </head>
 <body>
 
@@ -231,6 +232,7 @@ body{margin:0}
   <div class="tabs" role="tablist">
     <button id="tab-in" role="tab" aria-selected="true" data-tab="in">入力</button>
     <button id="tab-out" role="tab" aria-selected="false" data-tab="out">報告書</button>
+    <button id="tab-help" role="tab" aria-selected="false" data-tab="help">使い方</button>
   </div>
 </div></header>
 
@@ -313,6 +315,11 @@ body{margin:0}
     </div>
   </div>
   <div class="paper-wrap" id="paperWrap"><div id="paper" class="paper"></div></div>
+</div>
+
+<!-- 使い方・更新 -->
+<div class="wrap" id="view-help" hidden>
+  <div id="okManual"></div>
 </div>
 </main>
 
@@ -809,10 +816,10 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('#mset'
 
 /* ---- タブ ---- */
 function show(t){
-  $('#view-in').hidden=t!=='in';$('#view-out').hidden=t!=='out';
-  $('#tab-in').setAttribute('aria-selected',t==='in');$('#tab-out').setAttribute('aria-selected',t==='out');
+  $('#view-in').hidden=t!=='in';$('#view-out').hidden=t!=='out';$('#view-help').hidden=t!=='help';
+  $('#tab-in').setAttribute('aria-selected',t==='in');$('#tab-out').setAttribute('aria-selected',t==='out');$('#tab-help').setAttribute('aria-selected',t==='help');
   sharePrep=null;$('#pdfShare').textContent='PDFを共有';pdfMsg('');
-  if(t==='out')renderPaper();else{padW=0;sizePad()}
+  if(t==='out')renderPaper();else if(t==='in'){padW=0;sizePad()}
   window.scrollTo(0,0);
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)show(b.dataset.tab)});
@@ -820,7 +827,9 @@ $('#toOut').onclick=()=>show('out');
 
 fillSimple();renderRows();renderWorkers();
 requestAnimationFrame(sizePad);
-if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+/* 更新のお知らせ（押すと入れ替わる）と、使い方タブのマニュアル。okcommon.js / okmanual.js */
+if(window.OKC){OKC.init({sw:'sw.js'});OKC.manual($('#okManual'),'sagyo','作業報告書 使い方マニュアル')}
+else if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 </script>
 
 </body>

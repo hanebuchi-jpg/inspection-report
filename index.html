@@ -294,6 +294,7 @@ details.more[open] summary{margin-bottom:8px}
 
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
+<script src="okcommon.js"></script>
 </head>
 <body>
 <header class="top">
@@ -572,6 +573,7 @@ details.more[open] summary{margin-bottom:8px}
       <button class="btn pri" id="btnSaveSet">この報告に設定を保存</button>
       <div id="setConfirm"></div>
     </div>
+    <div id="okManual"></div>
   </section>
 </main>
 
@@ -2623,12 +2625,9 @@ window.addEventListener("pagehide",stopStream);
 (function pwa(){
   if(!document.querySelector('link[rel="manifest"]'))return;
   const standalone=(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true;
-  if("serviceWorker" in navigator){
-    navigator.serviceWorker.register("sw.js").then(reg=>{
-      reg.addEventListener("updatefound",()=>{const w=reg.installing;if(!w)return;
-        w.addEventListener("statechange",()=>{if(w.state==="installed"&&navigator.serviceWorker.controller)toast("新しい版を読み込みました。次回起動から反映されます")})});
-    }).catch(()=>{});
-  }
+  /* 更新のお知らせ（押すと入れ替わる）と、設定の最後のマニュアル。okcommon.js / okmanual.js */
+  if(window.OKC){OKC.init({sw:"sw.js"});OKC.manual(document.getElementById("okManual"),"index","O&K報告書 使い方マニュアル")}
+  else if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
   if(standalone)return;
   const card=$("#installCard");
   try{if(localStorage.getItem(LS+"-installClosed"))return}catch(e){}
