@@ -316,6 +316,8 @@ textarea.list{width:100%;border:1px solid var(--line);border-radius:6px;padding:
       <label class="f">備考の位置<select id="setNotePos"><option value="right">写真の右</option><option value="below">写真の下</option></select></label>
       <p class="hint">「写真の下」にすると、写真が大きくなり（幅 約1.3倍）、ページ数は少し増えます。備考欄は、どちらも文字数に合わせて下に広がります。</p>
       <label class="tg"><input type="checkbox" id="setHideEmpty"> 写真が1枚もない箇所は報告書に載せない</label>
+      <label class="f">写真の大きさ（写真ページ）<select id="setPhotoSize"><option value="std">標準（今の並べ方）</option><option value="large">大きく（1ページ2箇所）</option><option value="max">最大（1ページ1箇所）</option></select></label>
+      <p class="hint">「大きく」「最大」は写真が大きくなる分、写真ページが増えます。施工中もあるときは2×2や縦並びに、縦向きで撮った写真は縦長の枠で並べます。</p>
     </div>
     <div class="savebar">
       <button class="btn pri" id="btnSaveSet">設定を保存</button>
@@ -859,7 +861,7 @@ function fillSettings(){
   STAGES.forEach(([v,l])=>{const lb=document.createElement("label");lb.className="tg";const i=document.createElement("input");i.type="checkbox";i.value=v;i.id="stg-"+v;i.checked=c.stages.includes(v);i.onchange=drawBoardPreview;lb.append(i," "+l);box.appendChild(lb)});
   $("#setSlots").value=c.slots.map(s=>s.name).join("\n");
   $("#bdOn").checked=c.board.on;$("#bdLink").checked=c.board.link!==false;$("#bdPos").value=c.board.pos;$("#bdSize").value=c.board.size;$("#bdColor").value=c.board.color||"green";
-  $("#setCompany").value=c.company||"";$("#setTitle").value=c.title||"";$("#setHideEmpty").checked=c.hideEmpty!==false;$("#setNotePos").value=c.notePos==="below"?"below":"right";
+  $("#setCompany").value=c.company||"";$("#setTitle").value=c.title||"";$("#setHideEmpty").checked=c.hideEmpty!==false;$("#setPhotoSize").value=normPS(c.photoSize);$("#setNotePos").value=c.notePos==="below"?"below":"right";
   draftRows=clone(c.board.rows);renderBoardRows();updateCounters();$("#setConfirm").innerHTML="";
 }
 function updateCounters(){const n=lines($("#setSlots").value).length,el=$("#cntSlots");el.textContent=n+" / "+MAX+"件";el.classList.toggle("over",n>MAX)}
@@ -916,7 +918,7 @@ $("#btnSaveSet").onclick=()=>{
   const apply=async()=>{
     for(const k of lost)await delPhoto(k);
     const keep=new Set(slots.map(s=>s.id));Object.keys(D.notes).forEach(id=>{if(!keep.has(id))delete D.notes[id]});
-    Object.assign(D.cfg,{stages,slots,company:$("#setCompany").value.trim(),title:$("#setTitle").value.trim()||"作業写真報告書",hideEmpty:$("#setHideEmpty").checked,notePos:$("#setNotePos").value==="below"?"below":"right",
+    Object.assign(D.cfg,{stages,slots,company:$("#setCompany").value.trim(),title:$("#setTitle").value.trim()||"作業写真報告書",hideEmpty:$("#setHideEmpty").checked,photoSize:$("#setPhotoSize").value,notePos:$("#setNotePos").value==="below"?"below":"right",
       board:{on:$("#bdOn").checked,link:$("#bdLink").checked,pos:$("#bdPos").value,size:$("#bdSize").value,color:$("#bdColor").value,rows:draftRows.map(r=>({l:r.l.trim(),v:r.v.trim()})).filter(r=>r.l||r.v)}});
     persist();renderSlots();box.innerHTML="";toast("設定を保存しました");
     setDirty=false;if(afterSave){const f=afterSave;afterSave=null;f()}
@@ -974,6 +976,55 @@ function noteHeight(g,note,below,minH,maxH){
   const need=below?16+n*NOTE_LH:48+n*NOTE_LH+12;
   return Math.min(maxH,Math.max(minH,need));
 }
+/* 写真の大きさ（標準／大きく＝1ページ2箇所／最大＝1ページ1箇所）。施工中もあるときは2×2や縦並び、縦向きの写真は縦長の枠で並べる */
+function normPS(v){return v==="large"||v==="max"?v:"std"}
+function bigPlan(plan,slots,PS,top){
+  const k=PS==="max"?1:2,h=(BOT-top)/k;
+  for(let i=0;i<slots.length;i+=k)plan.push({t:"photos",big:true,units:slots.slice(i,i+k).map((s,j)=>({s,i:i+j,y:top+j*h,h}))});
+}
+function bigLayout(N,PS,port,H,hasNote){
+  const CW=PW-2*M,G=16,LB=30,IH=H-58,NB=hasNote?100:0,cells=[];let note=null;
+  const r=port?4/3:3/4; // 写真枠の 高さ÷幅
+  const fitWH=(w,h)=>{let cw=w,ch=cw*r;if(ch>h){ch=h;cw=ch/r}return [cw,ch]};
+  const grid2=()=>{const [cw,ch]=fitWH((CW-G)/2,(IH-G)/2-LB),p=ch+LB+G,x0=M+(CW-(2*cw+G))/2;
+    [[0,0],[1,0],[0,1]].forEach(([c,w])=>cells.push({x:x0+c*(cw+G),y:w*p+LB,w:cw,h:ch}));
+    if(hasNote)note={x:x0+cw+G,y:p,w:cw,h:ch+LB}};
+  const rowN=n=>{const [cw,ch]=fitWH((CW-G*(n-1))/n,IH-NB-LB),x0=M+(CW-(n*cw+G*(n-1)))/2;
+    for(let c=0;c<n;c++)cells.push({x:x0+c*(cw+G),y:LB,w:cw,h:ch});
+    if(hasNote)note={x:M,y:LB+ch+10,w:CW,h:IH-(LB+ch+10)}};
+  if(N>=3){
+    if(PS==="large"&&port)rowN(3);
+    else if(PS==="large"||port)grid2();
+    else{ // 最大・横向きの写真：上から縦に並べ、備考は右
+      const [cw,ch]=fitWH(CW-(hasNote?G+280:0),(IH-2*G)/3-LB),p=ch+LB+G,x0=hasNote?M:M+(CW-cw)/2;
+      for(let c=0;c<3;c++)cells.push({x:x0,y:c*p+LB,w:cw,h:ch});
+      if(hasNote)note={x:x0+cw+G,y:0,w:CW-cw-G,h:3*p-G}}
+  }else if(N===2){
+    if(PS==="max"&&!port){const [cw,ch]=fitWH(CW,(IH-G-NB)/2-LB),p=ch+LB+G,x0=M+(CW-cw)/2;
+      cells.push({x:x0,y:LB,w:cw,h:ch},{x:x0,y:p+LB,w:cw,h:ch});
+      if(hasNote)note={x:M,y:2*p-G+10,w:CW,h:IH-(2*p-G+10)}}
+    else rowN(2);
+  }else rowN(1);
+  return {cells,note};
+}
+function bigNote(g,note,x,y,w,h){
+  g.fillStyle="#ffffff";g.fillRect(x,y,w,h);g.strokeStyle="#9aa8b1";g.lineWidth=1.5;g.strokeRect(x,y,w,h);
+  g.fillStyle="#e3e9ec";g.fillRect(x+1,y+1,w-2,34);
+  txt(g,"備考",x+14,y+18,19,{bold:true,color:"#3a4750"});
+  const fs=21,lh=31;g.font="400 "+fs+"px "+FONT;
+  let ls=wrapLines(g,String(note||"").trim(),w-28);const max=Math.max(1,Math.floor((h-52)/lh));
+  if(ls.length>max){ls=ls.slice(0,max);g.font="400 "+fs+"px "+FONT;ls[max-1]=fit(g,ls[max-1]+"…",w-28)}
+  ls.forEach((l,i)=>txt(g,l,x+14,y+54+lh/2+i*lh,fs));
+}
+async function drawBigBlock(g,u,st,ims,note,PS){
+  const t=String(note||"").trim(),have=ims.filter(Boolean);
+  const port=have.length>0&&have.every(im=>im.naturalHeight>im.naturalWidth);
+  g.font="700 22px "+FONT;txt(g,fit(g,String(u.i+1).padStart(2,"0")+"　"+u.s.name,PW-2*M),M,u.y+20,22,{bold:true});
+  const L=bigLayout(st.length,PS,port,u.h,!!t),y0=u.y+40;
+  L.cells.forEach((c,ci)=>{txt(g,STAGE_LABEL[st[ci]]||"",c.x+2,y0+c.y-15,19,{bold:true,color:"#5b6872"});drawContain(g,ims[ci],c.x,y0+c.y,c.w,c.h)});
+  if(L.note)bigNote(g,t,L.note.x,y0+L.note.y,L.note.w,L.note.h);
+  g.strokeStyle="#d3dade";g.lineWidth=1;g.beginPath();g.moveTo(M,u.y+u.h-9);g.lineTo(PW-M,u.y+u.h-9);g.stroke();
+}
 async function loadPhoto(s,stage){const b=await pGet(pk(s.id,stage));if(!b)return null;try{return await blobImg(b)}catch(e){return null}}
 async function renderPages(onProgress){
   try{await document.fonts.ready}catch(e){}
@@ -999,6 +1050,12 @@ async function renderPages(onProgress){
   items.forEach(it=>{const cur=plan[plan.length-1];
     if(cur.list.length&&yy+it.block>BOT){plan.push({list:[]});yy=topN}
     plan[plan.length-1].list.push(it);yy+=it.block});
+  // 写真の大きさ「大きく」「最大」は1ページの箇所数を決めて並べる
+  const PS=normPS(cfg.photoSize);
+  if(PS!=="std"){plan.length=0;const k=PS==="max"?1:2;
+    for(let a=0;a<slots.length;a+=k){const first=a===0,t=first?top1-34:topN-34,h=(BOT-t)/k;
+      plan.push({first,big:true,list:slots.slice(a,a+k).map((o,j)=>({s:o.s,i:o.i,y:t+j*h,h}))})}
+    if(!plan.length)plan.push({first:true,big:true,list:[]})}
   const total=plan.length,out=[];
   for(let p=0;p<total;p++){
     const pg=plan[p];
@@ -1015,11 +1072,13 @@ async function renderPages(onProgress){
         txt(g,k,M+16,y+RH/2,21,{bold:true});g.font="400 22px "+FONT;txt(g,fit(g,v,PW-2*M-lw-32),M+lw+16,y+RH/2,22);y+=RH});
       y+=40;
     }else{txt(g,"写真記録",M,70,30,{bold:true,display:true});y=110}
+    if(!pg.big){
     st.forEach((x,ci)=>txt(g,STAGE_LABEL[x],x0+ci*(iw+GAP)+iw/2,y+14,19,{bold:true,align:"center",color:"#5b6872"}));
     if(!below)txt(g,"備考",PW-M-NOTE_W/2,y+14,19,{bold:true,align:"center",color:"#5b6872"});
-    y+=34;
+    y+=34;}
     if(!pg.list.length)txt(g,"写真がまだありません",PW/2,y+120,24,{align:"center",color:"#9aa8b1"});
-    for(const {s,i,nh,block} of pg.list){
+    if(pg.big){for(const u of pg.list){const ims=[];for(const x of st)ims.push(await loadPhoto(u.s,x));await drawBigBlock(g,u,st,ims,D.notes[u.s.id],PS)}}
+    else for(const {s,i,nh,block} of pg.list){
       g.font="700 21px "+FONT;txt(g,fit(g,String(i+1).padStart(2,"0")+"　"+s.name,PW-2*M),M,y+16,21,{bold:true});
       for(let ci=0;ci<N;ci++){const im=await loadPhoto(s,st[ci]);drawContain(g,im,x0+ci*(iw+GAP),y+34,iw,ih)}
       if(below)drawNoteBelow(g,D.notes[s.id],M,y+34+ih+10,PW-2*M,nh);

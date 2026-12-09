@@ -570,6 +570,8 @@ body.rk-photo .note-in{display:none}
         <label class="f">チェック表・写真ページの見出し<input id="setTitle"></label>
       </div>
       <label class="tg"><input type="checkbox" id="setHideEmpty"> 写真が1枚もない箇所は報告書に載せない</label>
+      <label class="f">写真の大きさ（写真ページ）<select id="setPhotoSize"><option value="std">標準（今の並べ方）</option><option value="large">大きく（1ページ2箇所）</option><option value="max">最大（1ページ1箇所）</option></select></label>
+      <p class="hint">「大きく」「最大」は写真が大きくなる分、写真ページが増えます。施工中もあるときは2×2や縦並びに、縦向きで撮った写真は縦長の枠で並べます。</p>
       <label class="f">撮影箇所の備考の位置<select id="setNotePos"><option value="below">写真の下</option><option value="right">写真の右</option></select></label>
       <p class="hint">「写真の下」は備考を書いた箇所だけに枠が付き、写真の大きさは変わりません。「写真の右」は全箇所の右に備考の列ができ、その分写真が小さくなります。どちらも備考の文字数に合わせて枠が下に広がります。</p>
     </div>
@@ -713,12 +715,12 @@ function defaultTemplates(){
 }
 function cfgFromTpl(t){
   return {stages:[...t.stages],slots:t.slots.map(n=>({id:"s"+uid(),name:n})),items:t.items.map(x=>({id:"c"+uid(),text:x})),
-    board:clone(t.board),company:t.company||"",slogan:t.slogan||"",address:t.address||"",tel:t.tel||"",title:t.title||"点検報告書",hideEmpty:t.hideEmpty!==false,notePos:t.notePos==="right"?"right":"below",mode:normMode(t.mode),feat:normFeat(t.feat)};
+    board:clone(t.board),company:t.company||"",slogan:t.slogan||"",address:t.address||"",tel:t.tel||"",title:t.title||"点検報告書",hideEmpty:t.hideEmpty!==false,photoSize:normPS(t.photoSize),notePos:t.notePos==="right"?"right":"below",mode:normMode(t.mode),feat:normFeat(t.feat)};
 }
 function tplFromCfg(cfg,id,name,meta){
   const rows=meta&&Array.isArray(meta.rows)?meta.rows.filter(r=>r.place||r.content).map(r=>({place:r.place||"",content:r.content||"",type:r.type||""})):[];
   return {id,name,stages:[...cfg.stages],slots:cfg.slots.map(s=>s.name),items:cfg.items.map(i=>i.text),board:clone(cfg.board),
-    company:cfg.company,slogan:cfg.slogan||"",address:cfg.address||"",tel:cfg.tel||"",title:cfg.title,hideEmpty:cfg.hideEmpty,notePos:cfg.notePos==="right"?"right":"below",mode:normMode(cfg.mode),feat:normFeat(cfg.feat),rows,sales:meta?meta.sales||"":"",customer:meta?meta.customer||"":""};
+    company:cfg.company,slogan:cfg.slogan||"",address:cfg.address||"",tel:cfg.tel||"",title:cfg.title,hideEmpty:cfg.hideEmpty,photoSize:normPS(cfg.photoSize),notePos:cfg.notePos==="right"?"right":"below",mode:normMode(cfg.mode),feat:normFeat(cfg.feat),rows,sales:meta?meta.sales||"":"",customer:meta?meta.customer||"":""};
 }
 function blankMeta(){return {customer:"",site:"",date:today(),start:"",end:"",inspector:"",workers:[],rows:[{place:"",content:"",type:"定期"}],note:"",sales:"",signature:"",signedAt:0,signHash:""}}
 function fixMeta(m){
@@ -1396,7 +1398,7 @@ $("#btnAllOk").onclick=()=>{const rep=R();rep.cfg.items.forEach(it=>{const c=rep
 /* ---------- settings ---------- */
 let W=null; // draft board rows
 let SM={mode:"report"}; // settings target: the current report, or a template being edited
-function cfgOfTpl(t){return {stages:[...t.stages],slots:t.slots.map(n=>({name:n})),items:t.items.map(x=>({text:x})),board:clone(t.board||{on:true,link:true,pos:"bl",size:"m",rows:[]}),company:t.company||"",slogan:t.slogan||"",address:t.address||"",tel:t.tel||"",title:t.title||"",hideEmpty:t.hideEmpty!==false,notePos:t.notePos==="right"?"right":"below",mode:normMode(t.mode),feat:normFeat(t.feat)}}
+function cfgOfTpl(t){return {stages:[...t.stages],slots:t.slots.map(n=>({name:n})),items:t.items.map(x=>({text:x})),board:clone(t.board||{on:true,link:true,pos:"bl",size:"m",rows:[]}),company:t.company||"",slogan:t.slogan||"",address:t.address||"",tel:t.tel||"",title:t.title||"",hideEmpty:t.hideEmpty!==false,photoSize:normPS(t.photoSize),notePos:t.notePos==="right"?"right":"below",mode:normMode(t.mode),feat:normFeat(t.feat)}}
 function fillSettings(){
   if(SM.mode==="tpl"&&!D.templates.some(t=>t.id===SM.id))SM={mode:"report"};
   const tplMode=SM.mode==="tpl",tp=tplMode?D.templates.find(t=>t.id===SM.id):null;
@@ -1411,7 +1413,7 @@ function fillSettings(){
   $("#setItems").value=cfg.items.map(i=>i.text).join("\n");
   $("#bdOn").checked=!!cfg.board.on;$("#bdPos").value=cfg.board.pos||"bl";$("#bdSize").value=cfg.board.size||"m";$("#bdColor").value=cfg.board.color||"green";
   W.rows.forEach(r=>{r.src=rowSrc(r,cfg.board)});
-  $("#setCompany").value=cfg.company||"";$("#setTitle").value=cfg.title||"";$("#setHideEmpty").checked=cfg.hideEmpty!==false;$("#setNotePos").value=cfg.notePos==="right"?"right":"below";
+  $("#setCompany").value=cfg.company||"";$("#setTitle").value=cfg.title||"";$("#setHideEmpty").checked=cfg.hideEmpty!==false;$("#setPhotoSize").value=normPS(cfg.photoSize);$("#setNotePos").value=cfg.notePos==="right"?"right":"below";
   $("#setMode").value=normMode(cfg.mode);fillFeat(normMode(cfg.mode),cfg.feat);
   fillOrg(cfg);
   $("#tplDefaults").hidden=!tplMode;
@@ -1508,7 +1510,7 @@ function readDraft(){
   const board={on:$("#bdOn").checked,pos:$("#bdPos").value,size:$("#bdSize").value,color:$("#bdColor").value,
     rows:W.rows.map(r=>({l:String(r.l||"").trim(),v:String(r.v||"").trim(),src:r.src||""})).filter(r=>r.l||r.v||r.src).slice(0,MAX_BOARD)};
   const cfg={stages,slots,items,board,company:$("#setCompany").value.trim(),...orgVals(),
-    title:$("#setTitle").value.trim()||"点検報告書",hideEmpty:$("#setHideEmpty").checked,notePos:$("#setNotePos").value==="right"?"right":"below",...readFeat()};
+    title:$("#setTitle").value.trim()||"点検報告書",hideEmpty:$("#setHideEmpty").checked,photoSize:$("#setPhotoSize").value,notePos:$("#setNotePos").value==="right"?"right":"below",...readFeat()};
   return {cfg,lose,dropItems:ipool.map(x=>x.id),removedSlots:cur,removedItems:icur,arch,iarch};
 }
 async function commitDraft(d,keep){
@@ -1557,7 +1559,7 @@ function readTplDraft(){
     rows:W.rows.map(r=>({l:String(r.l||"").trim(),v:String(r.v||"").trim(),src:r.src||""})).filter(r=>r.l||r.v||r.src).slice(0,MAX_BOARD)};
   const rows=lines($("#tplRows").value).slice(0,MAX).map(l=>{const p=l.split(/[｜|]/).map(x=>x.trim());const tp=p[2]==="スポット"?"スポット":(p[2]==="定期"?"定期":"");return {place:p[0]||"",content:p[1]||"",type:tp||(p.length>2?"":"定期")}});
   return {tpl:{id:SM.id,name,stages,slots:names,items:texts,board,company:$("#setCompany").value.trim(),...orgVals(),
-    title:$("#setTitle").value.trim()||"点検報告書",hideEmpty:$("#setHideEmpty").checked,notePos:$("#setNotePos").value==="right"?"right":"below",...readFeat(),rows,sales:$("#tplSales").value.trim(),customer:$("#tplCustomer").value.trim()}};
+    title:$("#setTitle").value.trim()||"点検報告書",hideEmpty:$("#setHideEmpty").checked,photoSize:$("#setPhotoSize").value,notePos:$("#setNotePos").value==="right"?"right":"below",...readFeat(),rows,sales:$("#tplSales").value.trim(),customer:$("#tplCustomer").value.trim()}};
 }
 function saveTplDraft(){
   const d=readTplDraft();if(d.err){toast(d.err);return null}
@@ -1578,7 +1580,7 @@ $("#btnTplApply").onclick=async()=>{
   STAGES.forEach(([k])=>$("#st-"+k).checked=c.stages.includes(k));
   $("#setSlots").value=t.slots.join("\n");$("#setItems").value=t.items.join("\n");
   $("#bdOn").checked=!!c.board.on;$("#bdPos").value=c.board.pos||"bl";$("#bdSize").value=c.board.size||"m";$("#bdColor").value=c.board.color||"green";
-  $("#setCompany").value=c.company;fillOrg(c);$("#setTitle").value=c.title;$("#setHideEmpty").checked=c.hideEmpty;$("#setNotePos").value=c.notePos==="right"?"right":"below";$("#setMode").value=c.mode;fillFeat(c.mode,c.feat);
+  $("#setCompany").value=c.company;fillOrg(c);$("#setTitle").value=c.title;$("#setHideEmpty").checked=c.hideEmpty;$("#setPhotoSize").value=normPS(c.photoSize);$("#setNotePos").value=c.notePos==="right"?"right":"below";$("#setMode").value=c.mode;fillFeat(c.mode,c.feat);
   W={rows:clone(c.board.rows||[])};W.rows.forEach(r=>{r.src=rowSrc(r,c.board)});renderBoardRows();updateCounters();drawBoardPreview();
   const ok=await applySettings();
   if(ok){const rep=R();rep.tplId=t.id;rep.tplName=t.name;overwriteRows(rep);persist();renderWRows();renderTplList();renderReports();toast("テンプレート「"+t.name+"」の内容を表示中の報告に使い、作業箇所を上書きしました")}
@@ -1650,7 +1652,7 @@ function cleanTpl(t){
   return {name:str(t.name).trim()||"受け取ったテンプレート",stages,slots,items,
     board:{on:b.on!==false,link:b.link!==false,pos:["bl","br","tl","tr"].includes(b.pos)?b.pos:"bl",size:["s","m","l","xl"].includes(b.size)?b.size:"m",color:["green","white","black"].includes(b.color)?b.color:"green",
       rows:(Array.isArray(b.rows)?b.rows:[]).slice(0,MAX_BOARD).map(r=>({l:str(r&&r.l),v:str(r&&r.v),src:rowSrc(r,b)}))},
-    company:str(t.company),slogan:str(t.slogan),address:str(t.address),tel:str(t.tel),title:str(t.title)||"点検報告書",hideEmpty:t.hideEmpty!==false,notePos:t.notePos==="right"?"right":"below",mode:normMode(t.mode),feat:normFeat(t.feat),
+    company:str(t.company),slogan:str(t.slogan),address:str(t.address),tel:str(t.tel),title:str(t.title)||"点検報告書",hideEmpty:t.hideEmpty!==false,photoSize:normPS(t.photoSize),notePos:t.notePos==="right"?"right":"below",mode:normMode(t.mode),feat:normFeat(t.feat),
     rows:(Array.isArray(t.rows)?t.rows:[]).slice(0,MAX).map(r=>({place:str(r&&r.place),content:str(r&&r.content),type:["定期","スポット"].includes(r&&r.type)?r.type:""})),sales:str(t.sales),customer:str(t.customer)};
 }
 function tplFileName(t){return "O&K報告書テンプレート_"+t.name.replace(/[\\/:*?"<>|]/g,"").slice(0,40)+".json"}
@@ -1882,8 +1884,9 @@ async function renderPages(onProgress,sel){
 
   // 写真ページの割り付け（備考の文字数で箇所ごとの高さが変わる）
   const notes=rep.notes||{},right=cfg.notePos==="right",gap=20;
-  const L={right,list:N>=2||right};
-  if(L.list){
+  const L={right,list:N>=2||right},PS=normPS(cfg.photoSize);
+  if(PS!=="std")bigPlan(plan,slots,PS,110);
+  else if(L.list){
     const per=N===1?3:(N===3?4:3),top=130;
     L.top=top;L.h0=(BOT-130)/per-52;L.W=PW-2*M-(right?NOTE_W+gap:0);L.iw=(L.W-gap*(N-1))/N;
     if(right)L.h0=Math.min(L.h0,Math.round(L.iw*3/4)); // 備考が右のときは写真枠を4:3にして余白を作らない
@@ -1956,7 +1959,9 @@ async function renderPages(onProgress,sel){
       g.fillStyle="#1f4e5f";g.fillRect(0,0,PW,14);
       txt(g,"写真記録",M,70,32,{bold:true,display:true});
       g.font="400 20px "+FONT;txt(g,fit(g,[meta.site,fmtDate(meta.date)].filter(Boolean).join("　"),PW-2*M-260),PW-M,70,20,{align:"right",color:"#5b6872"});
-      if(!L.list){
+      if(pg.big){
+        for(const u of pg.units){const ims=[];for(const x of st)ims.push(await loadPhoto(rep,u.s,x));await drawBigBlock(g,u,st,ims,notes[u.s.id],PS)}
+      }else if(!L.list){
         for(const u of pg.units){
           g.font="700 20px "+FONT;txt(g,fit(g,String(u.i+1).padStart(2,"0")+"　"+u.s.name+"（"+STAGE_LABEL[st[0]]+"）",L.iw),u.x,u.y+18,20,{bold:true});
           const im=await loadPhoto(rep,u.s,st[0]);drawContain(g,im,u.x,u.y+38,L.iw,L.h0);
@@ -1978,6 +1983,55 @@ async function renderPages(onProgress,sel){
     if(onProgress)onProgress(p+1,total);
   }
   return out;
+}
+/* 写真の大きさ（標準／大きく＝1ページ2箇所／最大＝1ページ1箇所）。施工中もあるときは2×2や縦並び、縦向きの写真は縦長の枠で並べる */
+function normPS(v){return v==="large"||v==="max"?v:"std"}
+function bigPlan(plan,slots,PS,top){
+  const k=PS==="max"?1:2,h=(BOT-top)/k;
+  for(let i=0;i<slots.length;i+=k)plan.push({t:"photos",big:true,units:slots.slice(i,i+k).map((s,j)=>({s,i:i+j,y:top+j*h,h}))});
+}
+function bigLayout(N,PS,port,H,hasNote){
+  const CW=PW-2*M,G=16,LB=30,IH=H-58,NB=hasNote?100:0,cells=[];let note=null;
+  const r=port?4/3:3/4; // 写真枠の 高さ÷幅
+  const fitWH=(w,h)=>{let cw=w,ch=cw*r;if(ch>h){ch=h;cw=ch/r}return [cw,ch]};
+  const grid2=()=>{const [cw,ch]=fitWH((CW-G)/2,(IH-G)/2-LB),p=ch+LB+G,x0=M+(CW-(2*cw+G))/2;
+    [[0,0],[1,0],[0,1]].forEach(([c,w])=>cells.push({x:x0+c*(cw+G),y:w*p+LB,w:cw,h:ch}));
+    if(hasNote)note={x:x0+cw+G,y:p,w:cw,h:ch+LB}};
+  const rowN=n=>{const [cw,ch]=fitWH((CW-G*(n-1))/n,IH-NB-LB),x0=M+(CW-(n*cw+G*(n-1)))/2;
+    for(let c=0;c<n;c++)cells.push({x:x0+c*(cw+G),y:LB,w:cw,h:ch});
+    if(hasNote)note={x:M,y:LB+ch+10,w:CW,h:IH-(LB+ch+10)}};
+  if(N>=3){
+    if(PS==="large"&&port)rowN(3);
+    else if(PS==="large"||port)grid2();
+    else{ // 最大・横向きの写真：上から縦に並べ、備考は右
+      const [cw,ch]=fitWH(CW-(hasNote?G+280:0),(IH-2*G)/3-LB),p=ch+LB+G,x0=hasNote?M:M+(CW-cw)/2;
+      for(let c=0;c<3;c++)cells.push({x:x0,y:c*p+LB,w:cw,h:ch});
+      if(hasNote)note={x:x0+cw+G,y:0,w:CW-cw-G,h:3*p-G}}
+  }else if(N===2){
+    if(PS==="max"&&!port){const [cw,ch]=fitWH(CW,(IH-G-NB)/2-LB),p=ch+LB+G,x0=M+(CW-cw)/2;
+      cells.push({x:x0,y:LB,w:cw,h:ch},{x:x0,y:p+LB,w:cw,h:ch});
+      if(hasNote)note={x:M,y:2*p-G+10,w:CW,h:IH-(2*p-G+10)}}
+    else rowN(2);
+  }else rowN(1);
+  return {cells,note};
+}
+function bigNote(g,note,x,y,w,h){
+  g.fillStyle="#ffffff";g.fillRect(x,y,w,h);g.strokeStyle="#9aa8b1";g.lineWidth=1.5;g.strokeRect(x,y,w,h);
+  g.fillStyle="#e3e9ec";g.fillRect(x+1,y+1,w-2,34);
+  txt(g,"備考",x+14,y+18,19,{bold:true,color:"#3a4750"});
+  const fs=21,lh=31;g.font="400 "+fs+"px "+FONT;
+  let ls=wrapLines(g,String(note||"").trim(),w-28);const max=Math.max(1,Math.floor((h-52)/lh));
+  if(ls.length>max){ls=ls.slice(0,max);g.font="400 "+fs+"px "+FONT;ls[max-1]=fit(g,ls[max-1]+"…",w-28)}
+  ls.forEach((l,i)=>txt(g,l,x+14,y+54+lh/2+i*lh,fs));
+}
+async function drawBigBlock(g,u,st,ims,note,PS){
+  const t=String(note||"").trim(),have=ims.filter(Boolean);
+  const port=have.length>0&&have.every(im=>im.naturalHeight>im.naturalWidth);
+  g.font="700 22px "+FONT;txt(g,fit(g,String(u.i+1).padStart(2,"0")+"　"+u.s.name,PW-2*M),M,u.y+20,22,{bold:true});
+  const L=bigLayout(st.length,PS,port,u.h,!!t),y0=u.y+40;
+  L.cells.forEach((c,ci)=>{txt(g,STAGE_LABEL[st[ci]]||"",c.x+2,y0+c.y-15,19,{bold:true,color:"#5b6872"});drawContain(g,ims[ci],c.x,y0+c.y,c.w,c.h)});
+  if(L.note)bigNote(g,t,L.note.x,y0+L.note.y,L.note.w,L.note.h);
+  g.strokeStyle="#d3dade";g.lineWidth=1;g.beginPath();g.moveTo(M,u.y+u.h-9);g.lineTo(PW-M,u.y+u.h-9);g.stroke();
 }
 async function loadPhoto(rep,s,stage){const b=await pGet(pk(rep.id,s.id,stage));if(!b)return null;try{return await blobImg(b)}catch(e){return null}}
 let lastPages=null,lastMode=null,building=null;
