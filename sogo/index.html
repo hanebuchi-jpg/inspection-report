@@ -1084,6 +1084,28 @@ window.PD=(function(){
   return {WD,ngHit,check,text};
 })();
 </script>
+<script>
+/* 認印（作成・承認）：担当者の名字から朱色の丸印を作る。見積書・発注書・協力会社の画面で共通 */
+window.HANKO=(function(){
+  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  // 名字：印鑑用の名字（担当者に登録があればそれ）、なければ名前の最初の空白まで
+  function surname(s){ if(!s) return ''; if(s.sealName) return String(s.sealName).trim(); const n=String(s.name||'').replace(/[（(].*?[)）]/g,'').trim(); return (n.split(/[\s　]+/)[0]||n).slice(0,4); }
+  // 丸印（縦書き・名字のみ）。文字数に合わせて字の大きさを変え、丸からはみ出さないようにする
+  function svg(name,mm){ const ch=[...String(name||'').replace(/[\s　]/g,'')].slice(0,4); if(!ch.length) return ''; const n=ch.length;
+    const r=44, fs=n===1?50:n===2?36:n===3?24:19, gap=n===1?0:n===2?34:n===3?24.5:18.5;
+    const y0=50-(gap*(n-1))/2;
+    const txt=ch.map((c,i)=>`<text x="50" y="${(y0+gap*i).toFixed(1)}" font-size="${fs}" text-anchor="middle" dominant-baseline="central" fill="#d0261c" font-family="'Yu Mincho','YuMincho','Hiragino Mincho ProN','Noto Serif JP','MS Mincho',serif" font-weight="700">${esc(c)}</text>`).join('');
+    const w=mm||15; return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="${w}mm" height="${w}mm" role="img" aria-label="${esc(ch.join(''))}の印"><circle cx="50" cy="50" r="${r+2}" fill="none" stroke="#d0261c" stroke-width="4.5"/>${txt}</svg>`; }
+  // 押印欄：左が「承認」、右が「作成」。作成者本人が承認したときは「承認」1つだけ
+  function box(st){ if(!st||!st.make) return ''; const mk=st.make, ap=st.ap||null; const self=ap&&ap.by===mk.by;
+    const th='border:1px solid #111;padding:1px 0;font-size:10px;font-weight:400;text-align:center;width:21mm;background:#fff;color:#111;letter-spacing:.1em';
+    const td='border:1px solid #111;height:19mm;width:21mm;text-align:center;vertical-align:middle;padding:0;background:#fff';
+    const cell=x=>x?svg(x.seal,15):'';
+    const cols=self?[['承認',ap]]:[['承認',ap],['作成',mk]];
+    return `<table class="hanko-box" style="border-collapse:collapse;margin:8px 0 0 auto;width:auto;table-layout:fixed"><tr>${cols.map(([l])=>`<th style="${th}">${l}</th>`).join('')}</tr><tr>${cols.map(([,x])=>`<td style="${td}">${cell(x)}</td>`).join('')}</tr></table>`; }
+  return {surname,svg,box};
+})();
+</script>
 <script>try{var _p=localStorage.getItem('okcore-pop');document.documentElement.dataset.pop=_p===null?'b':_p;}catch(e){document.documentElement.dataset.pop='b';}</script>
 </head><body>
 <div class="app">
@@ -8629,7 +8651,7 @@ function quotePaperHtml(q){
   <div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap"><div><div style="font-size:15px;border-bottom:1px solid #111;padding-bottom:2px;min-width:220px">${esc(custName(j.customerId))}　御中</div><p>下記の通りお見積り申し上げます。</p>
   <div>件名：${esc(q.title||j.title||'')}</div><div>現場：${esc(siteName(j.siteId))}</div><div>有効期限：${esc(exp||'発行日から'+(q.validDays??s.quoteValidDays)+'日間')}</div>
   <div style="font-size:16px;margin-top:8px;font-weight:700">合計金額　${yen(c.total)}（税込）</div></div>
-  <div style="text-align:right">${esc(s.companyName)}<br>${esc(s.companyAddr)}<br>${s.companyTel?'TEL '+esc(s.companyTel):''}</div></div>
+  <div style="text-align:right">${esc(s.companyName)}<br>${esc(s.companyAddr)}<br>${s.companyTel?'TEL '+esc(s.companyTel):''}${HANKO.box(q.stamps)}</div></div>
   <table><thead><tr><th style="text-align:left">品名</th><th>数量</th><th>単位</th><th style="text-align:right">単価</th><th style="text-align:right">金額</th></tr></thead><tbody>${(q.lines||[]).map(l=>`<tr><td>${esc(l.name)}</td><td style="text-align:center">${esc(l.qty)}</td><td style="text-align:center">${esc(l.unit)}</td><td style="text-align:right">${yen(l.price)}</td><td style="text-align:right">${yen(num(l.qty)*num(l.price))}</td></tr>`).join('')}</tbody></table>
   <table style="width:auto;margin-left:auto"><tr><td>小計</td><td style="text-align:right">${yen(c.sub)}</td></tr><tr><td>消費税（${s.taxRate}%）</td><td style="text-align:right">${yen(c.tax)}</td></tr><tr><td><b>合計</b></td><td style="text-align:right"><b>${yen(c.total)}</b></td></tr></table>
   ${q.note?`<p style="margin-top:12px;white-space:pre-wrap">備考：${esc(q.note)}</p>`:''}</div>`;
@@ -8678,7 +8700,7 @@ function orderPaperHtml(o){
   <div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap"><div><div style="font-size:15px;border-bottom:1px solid #111;padding-bottom:2px;min-width:220px">${esc(sup.company||sup.name||'')}　御中</div><p>下記の通り発注いたします。</p>
   <div>件名：${esc(o.title||j.title||'')}</div><div>現場：${esc(custName(j.customerId))}　${esc(siteName(j.siteId))}</div><div>作業日程：${orderRows(o).length?orderRows(o).map(r=>`${esc(jd(r.date))}${timeRange(r.start,r.end)?' '+esc(timeRange(r.start,r.end)):''}`).join('、'):'別途調整'}</div>
   <div style="font-size:16px;margin-top:8px;font-weight:700">発注金額　${yen(c.total)}（税込）</div></div>
-  <div style="text-align:right">${esc(s.companyName)}<br>${esc(s.companyAddr)}<br>${s.companyTel?'TEL '+esc(s.companyTel):''}</div></div>
+  <div style="text-align:right">${esc(s.companyName)}<br>${esc(s.companyAddr)}<br>${s.companyTel?'TEL '+esc(s.companyTel):''}${HANKO.box(o.stamps)}</div></div>
   <table><thead><tr><th style="text-align:left">品名</th><th>数量</th><th>単位</th><th style="text-align:right">単価</th><th style="text-align:right">金額</th></tr></thead><tbody>${(o.lines||[]).map(l=>`<tr><td>${esc(l.name)}</td><td style="text-align:center">${esc(l.qty)}</td><td style="text-align:center">${esc(l.unit)}</td><td style="text-align:right">${yen(l.price)}</td><td style="text-align:right">${yen(num(l.qty)*num(l.price))}</td></tr>`).join('')}</tbody></table>
   <table style="width:auto;margin-left:auto"><tr><td>小計</td><td style="text-align:right">${yen(c.sub)}</td></tr><tr><td>消費税（${s.taxRate}%）</td><td style="text-align:right">${yen(c.tax)}</td></tr><tr><td><b>合計</b></td><td style="text-align:right"><b>${yen(c.total)}</b></td></tr></table>
   ${o.note?`<p style="margin-top:12px;white-space:pre-wrap">備考：${esc(o.note)}</p>`:''}</div>`;
