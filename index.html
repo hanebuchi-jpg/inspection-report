@@ -415,7 +415,7 @@ details.more[open] summary{margin-bottom:8px}
       <div class="chkrow" role="group" aria-label="報告書に入れるもの">
         <label class="tg" data-feat="work"><input type="checkbox" class="outSel" id="out-cover" value="cover" checked> 作業報告書（1ページ目）</label>
         <label class="tg" data-feat="check"><input type="checkbox" class="outSel" id="out-checks" value="checks" checked> チェック表</label>
-        <label class="tg"><input type="checkbox" class="outSel" id="out-photos" value="photos" checked> 撮影箇所の写真</label>
+        <label class="tg" data-feat="photo"><input type="checkbox" class="outSel" id="out-photos" value="photos" checked> 撮影箇所の写真</label>
         <label class="tg" data-feat="check"><input type="checkbox" class="outSel" id="out-ng" value="ng" checked> 異常箇所の写真</label>
       </div>
       <p class="hint" id="modeHint"></p>
@@ -485,6 +485,7 @@ details.more[open] summary{margin-bottom:8px}
         <option value="full">全部（すべての機能）</option>
         <option value="simple">簡易報告書版（チェックなし）</option>
         <option value="board">看板写真版（写真と看板だけ）</option>
+        <option value="nophoto">写真なし（報告書とチェックだけ）</option>
         <option value="custom">カスタム（使う機能を選ぶ）</option>
       </select></label>
       <div class="chkrow" id="featRow" role="group" aria-label="使う機能">
@@ -493,6 +494,7 @@ details.more[open] summary{margin-bottom:8px}
         <label class="tg"><input type="checkbox" id="ft-check"> チェック（チェック表・異常箇所の写真）</label>
         <label class="tg"><input type="checkbox" id="ft-work"> 作業報告書（報告書の1ページ目）</label>
         <label class="tg"><input type="checkbox" id="ft-folder"> 報告書フォルダ</label>
+        <label class="tg"><input type="checkbox" id="ft-photo"> 撮影箇所の写真（写真タブ・写真ページ）</label>
       </div>
       <p class="hint" id="featHint"></p>
     </div>
@@ -727,11 +729,12 @@ function newReport(tpl,prev){
     cfg:cfgFromTpl(tpl),checks:{}};
 }
 
-const FEAT_KEYS=["detail","sign","check","work","folder"];
+const FEAT_KEYS=["detail","sign","check","work","folder","photo"];
 const APP_MODES={
-  full:{label:"全部",f:{detail:1,sign:1,check:1,work:1,folder:1},hint:"すべての機能を使います。"},
-  simple:{label:"簡易報告書版",f:{detail:1,sign:1,check:0,work:1,folder:1},hint:"チェックを使わず、現場の入力・写真・サインから「作業報告書（1ページ目）＋写真」の報告書を作ります。"},
-  board:{label:"看板写真版",f:{detail:0,sign:0,check:0,work:0,folder:0},hint:"写真（施工看板入り）と写真ページの報告書だけを使います。現場名と作業日は写真タブの上で入力します。看板の行を作業内容・作業責任者と連動させていると空欄になるので、「連動しない」にして文字を入れてください。"},
+  full:{label:"全部",f:{detail:1,sign:1,check:1,work:1,folder:1,photo:1},hint:"すべての機能を使います。"},
+  simple:{label:"簡易報告書版",f:{detail:1,sign:1,check:0,work:1,folder:1,photo:1},hint:"チェックを使わず、現場の入力・写真・サインから「作業報告書（1ページ目）＋写真」の報告書を作ります。"},
+  board:{label:"看板写真版",f:{detail:0,sign:0,check:0,work:0,folder:0,photo:1},hint:"写真（施工看板入り）と写真ページの報告書だけを使います。現場名と作業日は写真タブの上で入力します。看板の行を作業内容・作業責任者と連動させていると空欄になるので、「連動しない」にして文字を入れてください。"},
+  nophoto:{label:"写真なし",f:{detail:1,sign:1,check:1,work:1,folder:1,photo:0},hint:"写真を撮らずに、現場の入力・チェック・サインから「作業報告書（1ページ目）＋チェック表」の報告書を作ります。チェックで「否」にした項目の異常箇所の写真は撮れます。"},
   custom:{label:"カスタム",hint:"使う機能にチェックを入れてください。チェックを外した機能は画面と報告書に出ません（入力済みの内容は残ります）。"}
 };
 /* ---------- state ---------- */
@@ -905,9 +908,9 @@ function readFeat(){
   return {mode,feat:mode==="custom"?feat:featsOf({mode})};
 }
 function applyFeatures(){
-  const rep=R(),f=featsOf(rep.cfg),infoOn=f.detail||f.sign;
+  const rep=R(),f=featsOf(rep.cfg),infoOn=f.detail||f.sign||!f.photo;
   document.querySelectorAll("[data-feat]").forEach(el=>{el.hidden=!f[el.dataset.feat]});
-  const tabOn={info:infoOn,check:f.check,folder:f.folder};
+  const tabOn={info:infoOn,check:f.check,folder:f.folder,photo:f.photo};
   Object.keys(tabOn).forEach(n=>{$("#tab-"+n).hidden=!tabOn[n]});
   // 現場タブを出さないときは、報告の切り替えと現場名・作業日を写真タブの上に移す
   const rc=$("#repCard"),sc=$("#siteCard"),pi=$("#p-info"),pp=$("#p-photo");
@@ -922,7 +925,7 @@ function applyFeatures(){
   $("#btnPdf").classList.toggle("pri",!f.folder);
   const lb=modeLabel(rep.cfg),hm=$("#hdrMode");hm.textContent=lb;hm.hidden=!lb;
   const cur=document.querySelector('.tabs button[aria-selected="true"]');
-  if(cur&&cur.hidden)showTab("photo",true);
+  if(cur&&cur.hidden)showTab(f.photo?"photo":"info",true);
 }
 
 /* ---------- header / tabs ---------- */
@@ -936,7 +939,7 @@ function renderHeader(){
   const rep=R();
   $("#hdrSite").textContent=(rep.meta.site||"現場名未入力")+"　"+fmtDate(rep.meta.date);
   const c=counts(rep),p=$("#hdrProg");p.innerHTML="";
-  const parts=[["写真",c.shot+"/"+c.cells]];
+  const parts=featsOf(rep.cfg).photo?[["写真",c.shot+"/"+c.cells]]:[];
   if(rep.cfg.items.length&&featsOf(rep.cfg).check)parts.push(["チェック",(rep.cfg.items.length-c.blank)+"/"+rep.cfg.items.length],["否",c.ng]);
   parts.forEach(([k,v])=>{const s=document.createElement("span");s.textContent=k+" "+v;p.appendChild(s)});
   applyFeatures();
@@ -2030,7 +2033,7 @@ async function drawBigBlock(g,u,st,ims,note,PS){
 async function loadPhoto(rep,s,stage){const b=await pGet(pk(rep.id,s.id,stage));if(!b)return null;try{return await blobImg(b)}catch(e){return null}}
 let lastPages=null,lastMode=null,building=null;
 const MODE_NAME={both:"写真付き報告書",checks:"チェック表",photos:"写真台帳"};
-function outSel(){const o={};document.querySelectorAll(".outSel").forEach(c=>o[c.value]=c.checked);const f=FT();if(!f.work)o.cover=false;if(!f.check){o.checks=false;o.ng=false}return o}
+function outSel(){const o={};document.querySelectorAll(".outSel").forEach(c=>o[c.value]=c.checked);const f=FT();if(!f.work)o.cover=false;if(!f.check){o.checks=false;o.ng=false}if(!f.photo)o.photos=false;return o}
 function selKey(){return JSON.stringify(outSel())}
 function outName(sel){
   sel=sel||outSel();const ph=sel.photos||sel.ng;
@@ -2060,7 +2063,7 @@ async function getPages(onProgress){
 }
 async function buildReport(){
   const rep=R(),c=counts(rep),st=$("#repStat");st.innerHTML="";
-  const parts=[["写真",c.shot+"/"+c.cells]];
+  const parts=featsOf(rep.cfg).photo?[["写真",c.shot+"/"+c.cells]]:[];
   const fe=featsOf(rep.cfg);
   if(rep.cfg.items.length&&fe.check)parts.push(["良",c.ok],["否",c.ng],["未記入",c.blank]);
   const ngN=fe.check?rep.cfg.items.reduce((a,it)=>a+ngKeysOf(rep,it).length,0):0;
