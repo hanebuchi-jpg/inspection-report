@@ -1968,7 +1968,7 @@ const NAV_FULL=[
 ];
 const navItems=()=>{ if(!isSimple()) return NAV_FULL; const r=[...(MODE_ROUTES[myMode()]||MODE_ROUTES.simple)]; if(isPartner(me())){ const k=r.indexOf('reports'); if(k>=0) r.splice(k,1); r.push('porders','genba'); if(!r.includes('bundles')) r.push('bundles'); r.push('pbills'); }
   if(!all('rbundles').length&&!['admin','lead','manager'].includes(me()?.role)){ const k=r.indexOf('bundles'); if(k>=0) r.splice(k,1); }
-  return NAV_FULL.filter(n=>r.includes(n[0])).map(n=>n[0]==='calendar'?[n[0],'自分の予定',n[2]]:n[0]==='porders'?[n[0],'発注書',n[2]]:n[0]==='pbills'?[n[0],'請求・支払明細',n[2]]:n[0]==='time'?[n[0],'タイムカード',n[2]]:n); };
+  return NAV_FULL.filter(n=>r.includes(n[0])).map(n=>n[0]==='calendar'?[n[0],isPartner(me())?'自社の予定':'自分の予定',n[2]]:n[0]==='porders'?[n[0],'発注書',n[2]]:n[0]==='pbills'?[n[0],'請求・支払明細',n[2]]:n[0]==='time'?[n[0],'タイムカード',n[2]]:n); };
 const VS={shCust:'',shSite:'',shArea:'',shView:'site',ssTab:'pat',ssArea:'',route:'home',calDate:today(),calSel:today(),repQ:'',repTag:'',repKind:'',repMonth:ymOf(today()),rp:null,tMonth:ymOf(today()),tStaff:'',tTab:'today',sMonth:ymAdd(ymOf(today()),1),gMonth:ymOf(today()),gStaff:'',wishMode:false,relKind:'customer',relQ:'',setTab:'users'};
 let sheet=null;
 let renderQueued=false;
@@ -2050,7 +2050,7 @@ const homeBody=()=>{
       <div class="panel"><h2>明日の現場　<span class="muted small" style="font-weight:400">${jd(tm)}</span></h2><div class="pbody">${tme.length?`<div class="list">${tme.map(e=>genbaCard(e,m.id)).join('')}</div>`:'<div class="empty">明日の現場はありません</div>'}</div></div></div>`; }
   h+=`<div class="grid2">`;
   if(!uR){ const mo=ymOf(t); const ps=all('punches').filter(x=>x.staffId===m.id&&ymOf(x.date)===mo); const w=ps.reduce((a,x)=>a+(workMin(x)||0),0); const o=ps.reduce((a,x)=>a+(otMin(x)||0),0);
-    h+=`<div class="panel"><h2>今日の予定<span class="sp"><button class="btn sm" data-act="go" data-r="calendar">自分の予定</button></span></h2><div class="pbody">${evs.length?`<div class="list">${evs.map(evRow).join('')}</div>`:'<div class="empty">今日の予定はありません</div>'}</div></div>`;
+    h+=`<div class="panel"><h2>今日の予定<span class="sp"><button class="btn sm" data-act="go" data-r="calendar">${isPartner(m)?'自社の予定':'自分の予定'}</button></span></h2><div class="pbody">${evs.length?`<div class="list">${evs.map(evRow).join('')}</div>`:'<div class="empty">今日の予定はありません</div>'}</div></div>`;
     h+=`<div class="panel"><h2>今月の勤務（${ymLabel(mo)}）<span class="sp"><button class="btn sm" data-act="go" data-r="time">タイムカード</button></span></h2><div class="pbody"><div class="kpis" style="margin:0"><div class="kpi"><div class="l">出勤日数</div><div class="v num">${ps.filter(x=>x.in).length}<small class="muted" style="font-size:13px"> 日</small></div></div><div class="kpi"><div class="l">実働合計</div><div class="v num">${fmtMin(w)}</div></div><div class="kpi"><div class="l">残業</div><div class="v num">${fmtMin(o)}</div></div></div></div></div>`;
     return h+`</div>`; }
   if(isSimple()&&myMode()==='report'){ h+=`<div class="panel"><h2>今日の報告<span class="sp"><button class="btn sm pri" data-act="newReport">${reps.length?'＋ 追加':'報告を書く'}</button></span></h2><div class="pbody">${reps.length?`<div class="rcards">${reps.map(repCard).join('')}</div>`:`<div class="callout w">まだ報告がありません。${evs.length?'今日の予定から下書きを作れます。':''}</div>`}</div></div>`;
@@ -2098,7 +2098,7 @@ VIEWS.calendar=()=>{
   const ids=whoIds();
   const whoSel=(isSimple()?'':cwBtn())+(P.dispatchOnly?'':cwToggles());
   let title=v==='month'?ymLabel(ymOf(VS.calDate)):v==='week'?`${jd(wkFirst(VS.calDate,1))} 〜 ${jd(addDays(wkFirst(VS.calDate,1),6))}`:jd(VS.calDate);
-  let h=`<div class="vhead"><h1>${isSimple()?'自分の予定':'カレンダー'}</h1><button class="btn pri" data-act="newEvent" data-date="${VS.calSel||today()}">＋ 予定</button></div>
+  let h=`<div class="vhead"><h1>${isPartner(me())?'自社の予定':isSimple()?'自分の予定':'カレンダー'}</h1><button class="btn pri" data-act="newEvent" data-date="${VS.calSel||today()}">＋ 予定</button></div>
   <div class="toolbar">
     <div class="seg" role="group" aria-label="表示">${[['month','月'],['day','日']].map(([k,l])=>`<button data-act="calView" data-v="${k}" aria-pressed="${v===k}">${l}</button>`).join('')}</div>
     <span style="display:inline-flex;gap:4px"><button class="btn sm" data-act="calNav" data-n="-1" aria-label="前へ">‹</button><button class="btn sm" data-act="calToday">今日</button><button class="btn sm" data-act="calNav" data-n="1" aria-label="次へ">›</button></span>
