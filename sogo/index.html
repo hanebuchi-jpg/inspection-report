@@ -1167,6 +1167,7 @@ const SHELL=(()=>{
       ['S','shift','シフト',I.shift],
       ['S','reserve','設備・車両の予約',I.car,'予約'],
       ['S','stock','備品・物品の在庫',I.box,'在庫'],
+      ['S','knowledge','ナレッジ','M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2zM4 5v16M8 7h7M8 11h7'],
     ]],
     ['営業・現場管理',[
       ['G','home','業務ダッシュボード',I.dash,'業務'],
@@ -1449,6 +1450,12 @@ const SHELL=(()=>{
   const sPut=(c,id,d)=>S_API.put(c,id,d), sList=c=>window.S_API?S_API.list(c):[], sDel=(c,id)=>S_API.del(c,id);
   const reportApi=b=>SB?sbFnX('report-api',b):Promise.reject(new Error('本番（ログインあり）の画面で使えます'));
   const aiApi=b=>SB?sbFnX('ai-assist',b):Promise.reject(new Error('本番（ログインあり）の画面で使えます'));
+  /* 会話ログ（本人の分だけ読める・非公開にできる） */
+  const aiLogs=async(op,a={})=>{ if(!SB) return null;
+    if(op==='priv'){ const { error }=await SB.from('ai_logs').update({private:!!a.priv}).eq('conv_id',a.conv); if(error) throw new Error(error.message); return true; }
+    if(op==='list'){ const { data, error }=await SB.from('ai_logs').select('id,conv_id,qidx,kind,q,a,at,private,model').eq('kind','chat').order('at',{ascending:false}).limit(a.n||200); if(error) throw new Error(error.message); return data||[]; }
+    if(op==='size'){ const { data, error }=await SB.rpc('ai_logs_size'); if(error) throw new Error(error.message); return data; }
+    return null; };
   const plaudApi=b=>SB?sbFnX('plaud-link',b):Promise.reject(new Error('本番（ログインあり）の画面で使えます'));
   const bizlibApi=b=>SB?sbReady.then(()=>sbFnX('bizlib-sync',b)):Promise.reject(new Error('本番（ログインあり）の画面で使えます'));
   const loginApi={ get live(){ return !!SB; }, call:(a,b)=>SB?sbFn(a,b):Promise.reject(new Error('本番（ログインあり）の画面で使えます')), kioskDemo:()=>kioskDemo() };
@@ -1834,7 +1841,7 @@ const SHELL=(()=>{
     try{ Object.assign(st,JSON.parse(localStorage.getItem('shin-sogo-route')||'{}')); }catch(_){}
     go(st.m,st.r);
   }
-  return {curMod:()=>cur,subTabs,wbShow,wbPaint,setTabsHtml,goSet,setTabOk,setKeyOf,fileBlob,loginStaffId,sPut,sList,sDel,loginApi,reportApi,aiApi,plaudApi,bizlibApi,use,sync,seed,start,go,openVisit,canMakeVisits,apResults,poRepOk,visitInfo,visitDone,visitAttach,visitPatch,openEvent,flowMine,noticesFor,ackNotice,openJob,meId,canApproveFor,apCount,openApprovals,poState,poOpenQ,poMine,openOrder,moveEvent,eventToVisit,demoCountS,delDemoS,openMaster,visitsAsEvents,eventsAsVisits,get preview(){return preview;}};
+  return {aiLogs,curMod:()=>cur,subTabs,wbShow,wbPaint,setTabsHtml,goSet,setTabOk,setKeyOf,fileBlob,loginStaffId,sPut,sList,sDel,loginApi,reportApi,aiApi,plaudApi,bizlibApi,use,sync,seed,start,go,openVisit,canMakeVisits,apResults,poRepOk,visitInfo,visitDone,visitAttach,visitPatch,openEvent,flowMine,noticesFor,ackNotice,openJob,meId,canApproveFor,apCount,openApprovals,poState,poOpenQ,poMine,openOrder,moveEvent,eventToVisit,demoCountS,delDemoS,openMaster,visitsAsEvents,eventsAsVisits,get preview(){return preview;}};
 })();
 /* BizLib同期（毎朝の定期タスクがこの画面から呼ぶ。管理者だけ）：OKBZ.begin() → 合言葉 → BizLibのタブで bizlib-sync.js を動かす */
 window.OKBZ={ begin:(o={})=>SHELL.bizlibApi({...o,action:'begin'}), status:()=>SHELL.bizlibApi({action:'status'}) };
@@ -1854,12 +1861,12 @@ const ROLE_L={admin:'1 管理者',lead:'2 責任者（上長）',manager:'3 営�
    予定（個人＋差配）・日常報告（タグ連動）・出退勤/タイムカード・顧客/担当別ビュー
    データ: 共有DB（db capability）。使えない環境ではメモリ上のサンプルで動作。
    ========================================================= */
-const COLS=['staff','customers','sites','jobs','events','reports','punches','wishes','fixreqs','meta','areas','patterns','shifts','bizlib','porders','pdates','resources','bookings','reslogs','prefs','leaves','wages','items','stockmoves','purchases','supplyreqs','seals','seallogs','rbundles','rbrows','pbills'];
+const COLS=['staff','customers','sites','jobs','events','reports','punches','wishes','fixreqs','meta','areas','patterns','shifts','bizlib','porders','pdates','resources','bookings','reslogs','prefs','leaves','wages','items','stockmoves','purchases','supplyreqs','seals','seallogs','rbundles','rbrows','pbills','knowledge'];
 const TYPES=['作業','訪問・営業','社内・会議','休み・私用','シフト'];
 const R_KINDS=['日報','訪問報告','要対応・クレーム','その他'];
 const MODES={full:'フル機能',simple:'報告＋勤怠',report:'報告のみ',time:'勤怠のみ'};
 const MODE_DESC={full:'すべての機能（カレンダー・シフト・差配・全員の報告と勤怠・修正申請の承認・顧客別・設定）',simple:'出退勤・日常報告・自分の予定・タイムカード',report:'日常報告・自分の予定（出退勤ボタンは出ません）',time:'出退勤・自分の予定・タイムカード（報告は出ません）'};
-const MODE_ROUTES={simple:['home','calendar','reports','time','reserve','stock','bundles'],report:['home','calendar','reports'],time:['home','calendar','time']};
+const MODE_ROUTES={simple:['home','calendar','reports','time','reserve','stock','bundles','knowledge'],report:['home','calendar','reports'],time:['home','calendar','time']};
 const usesTime=s=>!s||['full','simple','time'].includes(s.mode||'full');
 const usesReport=s=>!s||(s.kind!=='協力会社'&&['full','simple','report'].includes(s.mode||'full'));
 const modeTag=s=>(s.mode&&s.mode!=='full')?`（${MODES[s.mode]}）`:'';
@@ -2037,6 +2044,7 @@ const NAV_FULL=[
   ['reserve','設備・車両の予約','M3 13l2-6h14l2 6v5h-2M3 13v5h2M3 13h18M7 18a2 2 0 1 0 4 0 2 2 0 0 0-4 0M13 18a2 2 0 1 0 4 0 2 2 0 0 0-4 0'],
   ['stock','備品・物品の在庫','M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10'],
   ['bundles','まとめ報告','M4 4h16v16H4zM4 9h16M4 14h16M9 4v16'],
+  ['knowledge','ナレッジ','M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2zM4 5v16M8 7h7M8 11h7'],
   ['porders','協力会社の発注','M6 3h9l4 4v14H6zM14 3v5h5M9 14l2 2 4-4'],
   ['pbills','協力会社の支払','M4 6h16v12H4zM4 10h16M7 15h4M15 15h2'],
   ['reports','日常報告','M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7'],
@@ -2044,7 +2052,7 @@ const NAV_FULL=[
   ['relations','顧客・現場（担当別）','M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 20c0-3 3-5 6-5s6 2 6 5M14 15c3 0 8 1 8 5'],
   ['settings','設定','M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M16 4v4M10 10v4M18 16v4'],
 ];
-const navItems=()=>{ if(!isSimple()) return NAV_FULL; const r=[...(MODE_ROUTES[myMode()]||MODE_ROUTES.simple)]; if(isPartner(me())){ const k=r.indexOf('reports'); if(k>=0) r.splice(k,1); r.push('porders','genba'); if(!r.includes('bundles')) r.push('bundles'); r.push('pbills'); }
+const navItems=()=>{ if(!isSimple()) return NAV_FULL; const r=[...(MODE_ROUTES[myMode()]||MODE_ROUTES.simple)]; if(isPartner(me())){ const k=r.indexOf('reports'); if(k>=0) r.splice(k,1); const kk=r.indexOf('knowledge'); if(kk>=0) r.splice(kk,1); r.push('porders','genba'); if(!r.includes('bundles')) r.push('bundles'); r.push('pbills'); }
   if(!all('rbundles').length&&!['admin','lead','manager'].includes(me()?.role)){ const k=r.indexOf('bundles'); if(k>=0) r.splice(k,1); }
   return NAV_FULL.filter(n=>r.includes(n[0])).map(n=>n[0]==='calendar'?[n[0],isPartner(me())?'自社の予定':'自分の予定',n[2]]:n[0]==='porders'?[n[0],'発注書',n[2]]:n[0]==='pbills'?[n[0],'請求・支払明細',n[2]]:n[0]==='time'?[n[0],'タイムカード',n[2]]:n); };
 const VS={shCust:'',shSite:'',shArea:'',shView:'site',ssTab:'pat',ssArea:'',route:'home',calDate:today(),calSel:today(),repQ:'',repTag:'',repKind:'',repMonth:ymOf(today()),rp:null,tMonth:ymOf(today()),tStaff:'',tTab:'today',sMonth:ymAdd(ymOf(today()),1),gMonth:ymOf(today()),gStaff:'',wishMode:false,relKind:'customer',relQ:'',setTab:'users'};
@@ -2432,7 +2440,7 @@ VIEWS.settings=()=>{
   if(tab==='time'){ h+=timeHubHtml();
   } else if(tab==='cal'){ h+=resSettingsHtml();
   } else if(tab==='work'){ h+=workSettingsHtml();
-  } else if(tab==='ai'){ h+=aiSettingsHtml();
+  } else if(tab==='ai'){ h+=aiSettingsHtml(); setTimeout(async()=>{ const x=document.getElementById('ai_logSize'); if(!x) return; try{ const r=typeof SHELL!=='undefined'&&SHELL.aiLogs?await SHELL.aiLogs('size'):null; x.textContent=r?`${r.rows.toLocaleString('ja-JP')}件・${r.size}（データベース全体 ${r.db}／無料プランの上限 500MB）`:'—'; }catch(_){ x.textContent='—'; } },0);
   } else if(tab==='view'){
     h+=weekStartSec();
     h+=`<div class="panel"><h2>担当現場（あなたの設定・どの端末でも同じ）</h2><div class="pbody"><div class="small">${mySites().map(id=>esc(get('sites',id).name)).join('、')||'未設定'}　<button class="btn sm" data-act="editStaff" data-id="${meId()}">変更する</button></div><div class="hint">担当現場を決めておくと、シフト表・人別・出退勤・タイムカードの絞り込みが最初から担当現場になります。</div></div></div>`;
@@ -2450,6 +2458,89 @@ VIEWS.settings=()=>{
   }
   return h;
 };
+
+/* ================= 社内ナレッジ（共用ノート） =================
+   docs の knowledge に置く。読めるのは「作った本人」か「社内公開で、自分の段階が最低段階以上」の人（DBの権限で決まる。管理者でも他人の「自分のみ」は読めない）
+   確認済みにできるのは 設定 → AI の段階以上（既定は責任者） */
+const KN_RANK={admin:5,lead:4,manager:3,staff:2,part:1};
+const KN_ROLES=[['part','5 パート以上（社内全員）'],['staff','4 社員以上'],['manager','3 営業・事務以上'],['lead','2 責任者以上'],['admin','1 管理者だけ']];
+const KN_SRC=['OKcore AI','ChatGPT','Gemini','Claude','Muse','その他（手入力）'];
+const knRank=r=>KN_RANK[r]||0;
+const knVerifyRole=()=>get('meta','ai')?.kVerify||'lead';
+const knCanVerify=()=>!isPartner(me())&&knRank(me()?.role)>=knRank(knVerifyRole());
+const knMine=k=>k&&k.createdBy===meId();
+const knCanEdit=k=>knMine(k)?(k.status!=='verified'||knCanVerify()):(k.visibility==='shared'&&knCanVerify());
+const knList=()=>all('knowledge').filter(k=>k&&k.title!=null);
+const knRoleL=r=>(KN_ROLES.find(x=>x[0]===r)||KN_ROLES[0])[1];
+const knText=k=>[k.title,k.summary,k.body,(k.tags||[]).join(' '),get('customers',k.customerId)?.name,get('sites',k.siteId)?.name,k.worktype].filter(Boolean).join(' ').toLowerCase();
+function knBodyHtml(t){ return esc(String(t||'')).replace(/\n/g,'<br>'); }
+VIEWS.knowledge=()=>{
+  if(isPartner(me())) return '<div class="vhead"><h1>ナレッジ</h1></div><p class="empty">ナレッジは社内の人だけが使えます。</p>';
+  const L=knList(); const q=(VS.knQ||'').trim().toLowerCase(), st=VS.knSt||'', who=VS.knWho||'', tag=VS.knTag||'', cu=VS.knCust||'', wt=VS.knWt||'';
+  let list=L.filter(k=>(!st||(k.status||'draft')===st)&&(!who||(who==='mine'?knMine(k):!knMine(k)))&&(!tag||(k.tags||[]).includes(tag))&&(!cu||k.customerId===cu)&&(!wt||k.worktype===wt)&&(!q||q.split(/\s+/).every(w=>knText(k).includes(w))));
+  list.sort((a,b)=>((b.status==='verified')-(a.status==='verified'))||String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')));
+  const tags=[...new Set(L.flatMap(k=>k.tags||[]))].sort(), custs=[...new Set(L.map(k=>k.customerId).filter(Boolean))].map(id=>get('customers',id)).filter(Boolean).sort(by(c=>c.kana||c.name)), wts=[...new Set(L.map(k=>k.worktype).filter(Boolean))].sort();
+  const sel=(k,all,opts)=>`<select class="inp filt" data-chg="${k}"><option value="">${all}</option>${opts.map(([v,l])=>`<option value="${esc(v)}" ${VS[k]===v?'selected':''}>${esc(l)}</option>`).join('')}</select>`;
+  let h=`<div class="vhead"><h1>ナレッジ</h1><span class="small muted" style="margin-left:8px">社内で役立った質問・回答・手順</span><button class="btn pri" style="margin-left:auto" data-act="knNew">＋ 書く</button></div>
+  <div class="toolbar"><input class="inp search" id="knQ" placeholder="タイトル・本文・タグ・顧客・現場で検索" value="${esc(VS.knQ||'')}" data-inp="knQ">
+   ${sel('knSt','確認済み・下書き',[['verified','確認済み'],['draft','下書き']])}${sel('knWho','自分と社内',[['mine','自分が書いたもの'],['others','ほかの人のもの']])}
+   ${tags.length?sel('knTag','すべてのタグ',tags.map(t=>[t,t])):''}${custs.length?sel('knCust','すべての顧客',custs.map(c=>[c.id,c.name])):''}${wts.length?sel('knWt','すべての作業内容',wts.map(w=>[w,w])):''}</div>`;
+  if(!L.length) return h+`<div class="panel"><div class="pbody empty">まだナレッジはありません。<br>「AIに聞く」の答えの下にある「ナレッジにする」を押すか、右上の「＋ 書く」から作れます。</div></div>`;
+  if(!list.length) return h+'<div class="panel"><div class="pbody empty">この条件のナレッジはありません</div></div>';
+  return h+`<div class="list">${list.map(k=>{ const c=get('customers',k.customerId)?.name, s=get('sites',k.siteId)?.name;
+    return `<button class="li" data-act="knOpen" data-id="${k.id}" style="align-items:flex-start"><span class="pill ${k.status==='verified'?'ok':'warn'}" style="flex:none">${k.status==='verified'?'確認済み':'下書き'}</span><span class="grow"><b>${esc(k.title||'（無題）')}</b>${k.visibility==='shared'?'':' <span class="small muted">🔒 自分のみ</span>'}<br><span class="small muted">${esc(k.summary||'')}</span><br><span class="small muted">${[c,s,k.worktype].filter(Boolean).map(esc).join('・')}${(k.tags||[]).length?'　#'+(k.tags||[]).map(esc).join(' #'):''}　${esc(staffName(k.createdBy)||'')}　${(k.updatedAt||'').slice(0,10)}</span></span></button>`; }).join('')}</div>`;
+};
+function knBlank(){ return {id:null,title:'',summary:'',body:'',tags:[],customerId:'',siteId:'',worktype:'',visibility:'shared',minRole:'part',status:'draft',source:'その他（手入力）'}; }
+function knOpenDraft(d){ const k={...knBlank(),...d}; if(d&&d.customer&&!k.customerId){ const n=String(d.customer).replace(/\s/g,''); const c=all('customers').find(c=>c.name&&(c.name.replace(/\s/g,'')===n))||all('customers').find(c=>c.name&&n.length>=2&&(c.name.replace(/\s/g,'').includes(n)||n.includes(c.name.replace(/\s/g,'')))); if(c) k.customerId=c.id; }
+  if(d&&d.site&&!k.siteId){ const n=String(d.site).replace(/\s/g,''); const s=all('sites').filter(s=>!k.customerId||s.customerId===k.customerId).find(s=>s.name&&n.length>=2&&(s.name.replace(/\s/g,'').includes(n)||n.includes(s.name.replace(/\s/g,'')))); if(s){ k.siteId=s.id; if(!k.customerId) k.customerId=s.customerId; } }
+  delete k.customer; delete k.site; if(VS.route!=='knowledge'&&typeof SHELL!=='undefined'&&SHELL.go) SHELL.go('S','knowledge'); openSheet({kind:'kn',k}); }
+SHEETS.kn=()=>{ const k=sheet.k; const sites=all('sites').filter(s=>s.customerId===k.customerId).sort(by(s=>s.name));
+  const custs=all('customers').filter(c=>!c.inactive).sort(by(c=>c.kana||c.name)); const wts=[...new Set(knList().map(x=>x.worktype).filter(Boolean))];
+  return {title:k.id?'ナレッジを直す':'ナレッジを書く',wide:true,body:`<div class="sec" style="display:flex;flex-direction:column;gap:10px">
+    ${k.status==='verified'&&!knCanVerify()?'<div class="callout">確認済みのナレッジです。直すと下書きに戻ります。</div>':''}
+    <label class="fld"><span>タイトル</span><input class="inp" data-kf="title" value="${esc(k.title)}" placeholder="例：有給を半日で申請するには"></label>
+    <label class="fld"><span>要約（一覧に出る2〜3文）</span><textarea class="inp" rows="2" data-kf="summary">${esc(k.summary)}</textarea></label>
+    <label class="fld"><span>本文</span><textarea class="inp" rows="12" data-kf="body">${esc(k.body)}</textarea></label>
+    <label class="fld"><span>タグ（「、」で区切る）</span><input class="inp" data-kf="tagsText" value="${esc(k.tagsText!=null?k.tagsText:(k.tags||[]).join('、'))}" placeholder="例：有給、勤怠、申請"></label>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+     <label class="fld" style="flex:1;min-width:180px"><span>顧客（任意）</span><select class="inp" data-kf="customerId"><option value="">なし</option>${custs.map(c=>`<option value="${c.id}" ${k.customerId===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
+     <label class="fld" style="flex:1;min-width:180px"><span>現場（任意）</span><select class="inp" data-kf="siteId" ${k.customerId?'':'disabled'}><option value="">なし</option>${sites.map(s=>`<option value="${s.id}" ${k.siteId===s.id?'selected':''}>${esc(s.name)}</option>`).join('')}</select></label>
+     <label class="fld" style="flex:1;min-width:160px"><span>作業内容（任意）</span><input class="inp" data-kf="worktype" list="knWtList" value="${esc(k.worktype||'')}" placeholder="例：ワックス、勤怠・手続き"><datalist id="knWtList">${wts.map(w=>`<option value="${esc(w)}">`).join('')}</datalist></label></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+     <label class="fld" style="flex:1;min-width:180px"><span>公開する範囲</span><select class="inp" data-kf="visibility"><option value="shared" ${k.visibility!=='private'?'selected':''}>社内</option><option value="private" ${k.visibility==='private'?'selected':''}>自分のみ（管理者も見られない）</option></select></label>
+     <label class="fld" style="flex:1;min-width:180px"><span>見られる段階（社内のとき）</span><select class="inp" data-kf="minRole">${KN_ROLES.map(([v,l])=>`<option value="${v}" ${k.minRole===v?'selected':''}>${l}</option>`).join('')}</select></label>
+     <label class="fld" style="flex:1;min-width:160px"><span>どこで得た情報か</span><select class="inp" data-kf="source">${KN_SRC.map(v=>`<option ${k.source===v?'selected':''}>${v}</option>`).join('')}</select></label></div>
+    <div class="hint">原価・人件費・給与・個人情報が入るときは「見られる段階」を上げるか「自分のみ」にしてください。保存すると下書きになり、${esc(knRoleL(knVerifyRole()).replace(/^\d /,'').replace('以上',''))}以上の人が「確認済み」にできます。</div></div>`,
+   foot:`<button class="btn" data-act="close">やめる</button><button class="btn pri" data-act="knSave">保存する</button>`}; };
+SHEETS.knView=()=>{ const k=get('knowledge',sheet.id); if(!k) return {title:'ナレッジ',body:'<p class="empty">見つかりません（消されたか、見られる範囲が変わりました）</p>'};
+  const c=get('customers',k.customerId)?.name, s=get('sites',k.siteId)?.name;
+  return {title:esc(k.title||'（無題）'),wide:true,body:`<div class="sec">
+    <p class="small muted" style="margin:0 0 8px"><span class="pill ${k.status==='verified'?'ok':'warn'}">${k.status==='verified'?'確認済み':'下書き'}</span>　${k.visibility==='shared'?esc(knRoleL(k.minRole)):'🔒 自分のみ'}　${esc(k.source||'')}<br>
+    書いた人：${esc(staffName(k.createdBy)||'')}　${(k.createdAt||'').slice(0,10)}${k.status==='verified'?`　確認：${esc(staffName(k.verifiedBy)||'')}　${(k.verifiedAt||'').slice(0,10)}`:''}</p>
+    ${[c,s,k.worktype].filter(Boolean).length?`<p class="small" style="margin:0 0 6px">${[c,s,k.worktype].filter(Boolean).map(esc).join('・')}</p>`:''}
+    ${(k.tags||[]).length?`<p class="small muted" style="margin:0 0 10px">#${(k.tags||[]).map(esc).join(' #')}</p>`:''}
+    ${k.summary?`<div class="callout" style="display:block;margin-bottom:12px">${knBodyHtml(k.summary)}</div>`:''}
+    <div style="line-height:1.85;font-size:15px">${knBodyHtml(k.body)}</div></div>`,
+   foot:`<button class="btn" data-act="knCopy">本文をコピー</button>${knCanEdit(k)||knMine(k)?`<button class="btn" data-act="knDel">削除</button>`:''}${knCanVerify()&&k.visibility==='shared'?(k.status==='verified'?'<button class="btn" data-act="knVerify" data-v="draft">下書きに戻す</button>':'<button class="btn" data-act="knVerify" data-v="verified">確認済みにする</button>'):''}${knMine(k)||knCanEdit(k)?'<button class="btn pri" data-act="knEdit">直す</button>':''}`}; };
+async function knAct(a,el){
+  if(a==='knNew'){ openSheet({kind:'kn',k:knBlank()}); return; }
+  if(a==='knOpen'){ openSheet({kind:'knView',id:el.dataset.id}); return; }
+  if(a==='knEdit'){ const k=get('knowledge',sheet.id); if(!k) return; if(!knCanEdit(k)&&!(knMine(k)&&k.status!=='verified')) return toast('確認済みのナレッジは、確認できる人だけが直せます'); openSheet({kind:'kn',k:{...k}}); return; }
+  if(a==='knCopy'){ const k=get('knowledge',sheet.id); try{ await navigator.clipboard.writeText(`${k.title}\n\n${k.body}`); toast('コピーしました'); }catch(_){ toast('コピーできませんでした'); } return; }
+  if(a==='knSave'){ const k=sheet.k; const title=String(k.title||'').trim(), body=String(k.body||'').trim(); if(!title) return toast('タイトルを入れてください'); if(!body) return toast('本文を入れてください');
+    const tags=[...new Set(String(k.tagsText!=null?k.tagsText:(k.tags||[]).join('、')).split(/[、,，\s]+/).map(x=>x.replace(/^#/,'').trim()).filter(Boolean))].slice(0,12);
+    const now=new Date().toISOString(); const id=k.id||('kn_'+uid()); const old=k.id?get('knowledge',k.id):null;
+    const verifiedKeep=old&&old.status==='verified'&&knCanVerify();
+    const d={title,summary:String(k.summary||'').trim(),body,tags,customerId:k.customerId||'',siteId:k.siteId||'',worktype:String(k.worktype||'').trim(),visibility:k.visibility==='private'?'private':'shared',minRole:KN_RANK[k.minRole]?k.minRole:'part',source:k.source||'',srcConv:k.srcConv||'',srcQ:k.srcQ||'',
+      status:verifiedKeep?'verified':'draft',verifiedBy:verifiedKeep?old.verifiedBy:'',verifiedAt:verifiedKeep?old.verifiedAt:'',createdBy:old?old.createdBy:meId(),createdAt:old?old.createdAt:now,updatedAt:now,updatedBy:meId()};
+    try{ await put('knowledge',id,d); }catch(e){ return toast('保存できませんでした：'+(e&&e.message||e)); }
+    openSheet({kind:'knView',id}); toast(old&&old.status==='verified'&&!verifiedKeep?'保存しました（下書きに戻りました）':'保存しました'); return; }
+  if(a==='knVerify'){ const k=get('knowledge',sheet.id); if(!k||!knCanVerify()) return; const v=el.dataset.v==='verified';
+    try{ await put('knowledge',k.id,{...k,status:v?'verified':'draft',verifiedBy:v?meId():'',verifiedAt:v?new Date().toISOString():'',updatedAt:new Date().toISOString(),updatedBy:meId()}); }catch(e){ return toast('変えられませんでした：'+(e&&e.message||e)); }
+    renderOverlay(); toast(v?'確認済みにしました':'下書きに戻しました'); return; }
+  if(a==='knDel'){ const k=get('knowledge',sheet.id); if(!k) return; if(!el.dataset.ok){ el.dataset.ok='1'; el.textContent='本当に削除'; return; }
+    try{ await del('knowledge',k.id); }catch(e){ return toast('削除できませんでした：'+(e&&e.message||e)); } closeSheet(); toast('削除しました'); return; }
+}
 
 /* ================= シート ================= */
 function openSheet(s){ sheet=s; renderOverlay(); }
@@ -3382,6 +3473,7 @@ ROOT.addEventListener('click',async e=>{ const el=e.target.closest&&e.target.clo
     if(!confirm(`${xs.length}件の日程を提出します。よろしいですか？`)) return; const now=new Date().toISOString();
     for(const x of xs) await put('pdates',x.id,{...x,pst:'sub',subAt:now}); toast(`${xs.length}件を提出しました`); render(); return; }
 });
+docOn('input',e=>{ const t=e.target; if(t.dataset&&t.dataset.kf&&sheet&&sheet.k&&t.tagName!=='SELECT') sheet.k[t.dataset.kf]=t.value; });
 docOn('input',e=>{ const t=e.target; if(!t.dataset||t.dataset.pdp==null||sheet?.kind!=='pdEdit') return; sheet.p[t.dataset.pdp]=t.value; sheet.warnOk=false; });
 docOn('change',e=>{ const t=e.target; if(!t.dataset||t.dataset.pdp==null||sheet?.kind!=='pdEdit') return; sheet.p[t.dataset.pdp]=t.value; sheet.warnOk=false; renderOverlay(); });
 // ドラッグで入れる（パソコン）
@@ -3589,10 +3681,11 @@ docOn('click',async ev=>{
     case 'evDel': if(sheet.e.seriesId){ openScope('del'); break; } if(el.dataset.ok){ await del('events',sheet.e.id); closeSheet(); toast('削除しました'); } else { el.dataset.ok='1'; el.textContent='本当に削除'; } break;
     case 'reportFromEvent': { const e=sheet.e; newReport({date:e.date,body:`・${e.start?e.start+' ':''}${e.title}：`,tags:eventTags(e).filter(t=>t.k!=='staff'),eventIds:[e.id]}); break; }
     case 'newReport': newReport(); break;
+    case 'knNew': case 'knOpen': case 'knEdit': case 'knCopy': case 'knSave': case 'knVerify': case 'knDel': await knAct(a,el); break;
     case 'aiCfgSave': { const roles=[...document.querySelectorAll('#S .ai_role:checked')].map(x=>x.value); const limits={};
       for(const i of document.querySelectorAll('#S .ai_lim')){ const v=Math.round((+i.value||0)*100)/100; if(!(v>0)) return toast('上限は0より大きい金額にしてください'); limits[i.dataset.r]=v; }
       if(!roles.length) return toast('使える段階を1つ以上選んでください（止めるときは「全員止める」）');
-      const c=get('meta','ai')||{}; const plaudMode=$('#ai_plMode')?.value||''; const plaudUsers=[...document.querySelectorAll('#S .ai_plu:checked')].map(x=>x.value); if(plaudMode==='list'&&!plaudUsers.length) return toast('Plaudから日報を使う人を1人以上選んでください'); await put('meta','ai',{...c,roles,limits,plaudMode,plaudUsers,autoRoute:$('#ai_route')?.value!=='0',limitUsd:limits.admin||c.limitUsd||10,off:$('#ai_off').value==='1',updatedAt:new Date().toISOString(),updatedBy:meId()}); toast('AIの設定を保存しました'); render(); break; }
+      const c=get('meta','ai')||{}; const plaudMode=$('#ai_plMode')?.value||''; const plaudUsers=[...document.querySelectorAll('#S .ai_plu:checked')].map(x=>x.value); if(plaudMode==='list'&&!plaudUsers.length) return toast('Plaudから日報を使う人を1人以上選んでください'); await put('meta','ai',{...c,roles,limits,plaudMode,plaudUsers,autoRoute:$('#ai_route')?.value!=='0',kVerify:$('#ai_kv')?.value||'lead',logDays:Math.max(30,+($('#ai_logDays')?.value)||365),limitUsd:limits.admin||c.limitUsd||10,off:$('#ai_off').value==='1',updatedAt:new Date().toISOString(),updatedBy:meId()}); toast('AIの設定を保存しました'); render(); break; }
     case 'repSelClose': VS.repSel=null; render(); break;
     case 'repSelNav': { const o=VS.repOrder||[]; const i=o.indexOf(VS.repSel)+(+el.dataset.n); if(o[i]){ VS.repSel=o[i]; render(); const c=ROOT.querySelector('.rcard.sel'); c&&c.scrollIntoView({block:'nearest'}); } break; }
     case 'repSelOpen': { const r=get('reports',VS.repSel); if(r) openSheet({kind:'report',r:{title:'',kind:'日報',tags:[],eventIds:[],...structuredClone(r),off:[]}}); break; }
@@ -3737,6 +3830,7 @@ docOn('change',ev=>{
   if(el.dataset.shf){ sheet.f[el.dataset.shf]=el.value; }
   if(el.dataset.fx){ if(el.dataset.fx==='reason') sheet.reason=el.value; else sheet.req[el.dataset.fx]=el.value; }
   if(el.dataset.wf){ const w=get('wishes',el.dataset.id); if(w) put('wishes',w.id,{...w,[el.dataset.wf]:el.value}); }
+  if(el.dataset.kf&&sheet.k){ sheet.k[el.dataset.kf]=el.value; if(el.dataset.kf==='customerId'){ sheet.k.siteId=''; renderOverlay(); } }
 });
 docOn('input',ev=>{
   const el=ev.target;
@@ -4842,6 +4936,11 @@ function aiSettingsHtml(){ const c=get('meta','ai')||{}; const roles=Array.isArr
       <span class="hint">チェックした段階の人に「AIに聞く」「ひとことで入力」「マイク」が出ます。上限に達した人は、その月はAIが止まります（請求がそれ以上増えることはありません）。右の金額は全員が上限まで使ったときの最大で、実際はふつうこれよりずっと少なくなります。協力会社と共用端末には出しません。</span></div>
     <label class="fld"><span>簡単な質問は速いモデルで答える</span><select class="inp auto" id="ai_route"><option value="1" ${c.autoRoute===false?'':'selected'}>使う（おすすめ）</option><option value="0" ${c.autoRoute===false?'selected':''}>使わない（いつも同じモデル）</option></select>
       <span class="hint">「今日の予定は？」「〇〇の画面はどこ？」「有給申請して」のような会話の最初の短い質問だけ、速くて安いモデル（Haiku）が答えます。分析・比較・要約・売上・深掘りの続きは、今までどおりのモデルが答えます。</span></label>
+    <div style="display:flex;gap:14px;flex-wrap:wrap">
+     <label class="fld"><span>ナレッジを「確認済み」にできる人</span><select class="inp auto" id="ai_kv">${[['admin','1 管理者'],['lead','2 責任者以上'],['manager','3 営業・事務以上']].map(([v,l])=>`<option value="${v}" ${(c.kVerify||'lead')===v?'selected':''}>${l}</option>`).join('')}</select></label>
+     <label class="fld"><span>会話ログを残す日数</span><input class="inp num" id="ai_logDays" type="number" min="30" step="30" value="${+c.logDays>=30?+c.logDays:365}" style="width:110px;text-align:right"></label>
+     <div class="fld"><span>会話ログの容量</span><span id="ai_logSize" class="small muted">（読み込み中）</span></div></div>
+    <span class="hint">「AIに聞く」の会話は、本人だけが見られる記録として残ります（管理者も他人の記録は読めません）。古い記録は、残す日数を過ぎると自動で消えます。</span>
     <div class="fld"><span>Plaudから日報（録音の要約からAIが日報の下書きを作る）</span>
       <select class="inp auto" id="ai_plMode" onchange="document.getElementById('ai_plUsers').style.display=this.value==='list'?'flex':'none'">${[['','管理者だけ（試作）'],['ai','AIを使える人全員（上でチェックした段階）'],['list','選んだ人だけ']].map(([k,l])=>`<option value="${k}" ${(c.plaudMode||'')===k?'selected':''}>${l}</option>`).join('')}</select>
       <div class="chips" id="ai_plUsers" style="display:${c.plaudMode==='list'?'flex':'none'};flex-wrap:wrap;gap:6px;margin-top:8px">${staffList().filter(x=>!x.inactive&&x.kind!=='協力会社').map(x=>`<label class="pill" style="cursor:pointer;padding:4px 10px;font-weight:400"><input type="checkbox" class="ai_plu" value="${x.id}" ${(c.plaudUsers||[]).includes(x.id)?'checked':''}> ${esc(x.name)}</label>`).join('')}</div>
@@ -7690,7 +7789,7 @@ async function aiSaveBooking(b){ const r=get('resources',b.rid); if(!r||r.active
 async function aiSaveSupply(r){ const ok=canStock()||myStockSites().includes(r.siteId); if(!r.siteId||!ok) return {ok:false,error:'その現場の補充は依頼できません（担当の現場だけ）'};
   const lines=(r.lines||[]).filter(l=>+l.qty>0&&get('items',l.itemId)); if(!lines.length&&!String(r.note||'').trim()) return {ok:false,error:'品名と数量がありません'};
   await put('supplyreqs',null,{siteId:r.siteId,lines:lines.map(l=>({itemId:l.itemId,qty:+l.qty})),note:r.note||'',staffId:meId(),at:new Date().toISOString(),status:'依頼中',aiBy:meId()}); return {ok:true,msg:'補充を依頼しました'}; }
-window.S_API={ todoInner:()=>todoInner(), todoN:()=>todoN(), wbToday:x=>wbToday(x), wbFixN:()=>pendingFix().length+pendingLv().length, wbFixOpen:()=>{ VS.tTab=pendingFix().length?'fix':'leave'; render(); }, newReport:o=>newReport(o),
+window.S_API={ knOpen:d=>knOpenDraft(d), todoInner:()=>todoInner(), todoN:()=>todoN(), wbToday:x=>wbToday(x), wbFixN:()=>pendingFix().length+pendingLv().length, wbFixOpen:()=>{ VS.tTab=pendingFix().length?'fix':'leave'; render(); }, newReport:o=>newReport(o),
   aiSaveBooking:b=>aiSaveBooking(b), aiSaveSupply:r=>aiSaveSupply(r),
   resOn:()=>resOn().map(r=>({id:r.id,name:r.name,cat:r.cat,catL:RES_CAT[r.cat]||'',qty:+r.qty||1,plate:r.plate||'',place:r.place||'',seats:r.seats||''})),
   resProblems:x=>resProblems(x,null), resCats:()=>({...RES_CAT}),
@@ -15212,6 +15311,7 @@ window.qrcode=module.exports;})();
 
   /* ---- 会話 ---- */
   let msgs=[], busy=false, st=null, el=null, lastGuide=null;
+  const newConv=()=>'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,8); let CONV=newConv(), PRIV=false;
   function md(t){
     const inl=x=>esc(x).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`([^`]+)`/g,'<code>$1</code>');
     const out=[]; const L=String(t||'').split('\n');
@@ -15271,7 +15371,7 @@ window.qrcode=module.exports;})();
     const wait=add('t','考えています…'); let lastTxt='', lastD=null;
     try{
       for(let round=0;round<8;round++){
-        const r=await Promise.race([api({messages:msgs}),new Promise((_,ng)=>setTimeout(()=>ng(new Error('時間がかかりすぎたので止めました。期間や対象を絞ってもう一度聞いてください')),130000))]);
+        const r=await Promise.race([api({messages:msgs,conv:CONV,priv:PRIV}),new Promise((_,ng)=>setTimeout(()=>ng(new Error('時間がかかりすぎたので止めました。期間や対象を絞ってもう一度聞いてください')),130000))]);
         msgs.push({role:'assistant',content:r.content});
         const txt=(r.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('\n').trim();
         if(txt){ const d=add('a',md(txt)); lastTxt=lastTxt?lastTxt+'\n\n'+txt:txt; lastD=d; }
@@ -15286,7 +15386,7 @@ window.qrcode=module.exports;})();
         }
         msgs.push({role:'user',content:res});
       }
-      if(lastTxt){ const fu=!!prevQ&&FOLLOW.test(text); if(!fu){ prevQ=text; ahSave(text,lastTxt); } if(lastD) ansFoot(lastD,lastTxt); }
+      if(lastTxt){ const fu=!!prevQ&&FOLLOW.test(text); if(!fu){ prevQ=text; ahSave(text,lastTxt); } if(lastD) ansFoot(lastD,lastTxt,text); }
     }catch(e){ add('e',esc(aiErr(e&&e.message))); msgs=msgs.slice(0,start); }
     finally{ wait.remove(); busy=false; sync(); el.querySelector('.ai-in').focus(); }
   }
@@ -15325,14 +15425,21 @@ window.qrcode=module.exports;})();
     const sx=box.querySelector('.ai-stx'); if(sx) sx.onclick=()=>{ setStyle(''); setTimeout(chipsRender,50); }; }
   function histOpen(h){ const d=new Date(h.at).toLocaleDateString('ja-JP',{month:'numeric',day:'numeric'}); aiRead(h.a||'（答えは残っていません）',{title:`${d}の質問：${h.q.length>30?h.q.slice(0,30)+'…':h.q}`,note:`${d}時点の答えです。データが変わっていることがあります。`,ask:()=>{ const b=el.querySelector('.ai-chips'); if(b) b.hidden=true; send(h.q,true); }}); }
   /* 答えの下の操作は、その質問の最後の吹き出しの下に1行でまとめる（途中の吹き出しには付けない） */
-  function ansFoot(d,all){ const big=aiLong(all), sty=all.length>120; if(!big&&!sty) return; const f=document.createElement('div'); f.className='ai-foot'; d.appendChild(f);
-    if(big) aiBigBtn(f,all); if(sty) styleBtns(f); const box=el.querySelector('.ai-log'); if(box) box.scrollTop=box.scrollHeight; }
+  function ansFoot(d,all,q){ const big=aiLong(all), sty=all.length>120, kn=all.length>=60&&window.S_API&&S_API.knOpen; if(!big&&!sty&&!kn) return; const f=document.createElement('div'); f.className='ai-foot'; d.appendChild(f);
+    if(big) aiBigBtn(f,all);
+    if(kn){ const b=document.createElement('button'); b.type='button'; b.className='ai-bigread'; b.textContent='📒 ナレッジにする'; b.title='この答えを社内ナレッジの下書きにする（AIがタイトル・要約・タグを作ります）';
+      b.addEventListener('click',async()=>{ if(b.disabled) return; b.disabled=true; const t0=b.textContent; b.textContent='下書きを作っています…';
+        try{ const r=await api({action:'kdraft',q,a:all}); const dr=r&&r.draft||{}; panel(false,true);
+          S_API.knOpen({title:dr.title||'',summary:dr.summary||'',body:dr.body||all,tags:Array.isArray(dr.tags)?dr.tags:[],customer:dr.customer||'',site:dr.site||'',worktype:dr.worktype||'',source:'OKcore AI',srcConv:PRIV?'':CONV,srcQ:String(q||'').slice(0,300),visibility:PRIV?'private':'shared'}); }
+        catch(e){ add('e',esc(aiErr(e&&e.message))); }
+        finally{ b.disabled=false; b.textContent=t0; } }); f.appendChild(b); }
+    if(sty) styleBtns(f); const box=el.querySelector('.ai-log'); if(box) box.scrollTop=box.scrollHeight; }
   function styleBtns(d){ const r=document.createElement('div'); r.className='ai-sty'; r.innerHTML='<button type="button" data-st="short">もっと短く</button><button type="button" data-st="long">もっと詳しく</button>';
     r.querySelectorAll('button').forEach(b=>b.onclick=()=>{ setStyle(b.dataset.st); r.innerHTML=`<span>次から${b.dataset.st==='short'?'短め':'詳しめ'}に答えます</span>`; setTimeout(chipsRender,50); }); d.appendChild(r); }
   const CHIPS=['この画面の使い方を教えて','今日の自分の予定は？','明日13時から〇〇で予定を作って','有給を申請したい','先週の日報を要約して','Plaudの要約を貼るので日報にして'];
   function build(){
     el=document.createElement('div'); el.id='ai-panel'; el.hidden=true; el.setAttribute('role','dialog'); el.setAttribute('aria-label','AIに聞く');
-    el.innerHTML=`<div class="ai-grip" title="ドラッグで幅を変える" aria-hidden="true"></div><div class="ai-hgrip" title="上下に動かして高さを変える" aria-hidden="true"><i></i></div><div class="ai-head"><b>AIに聞く</b><span class="ai-use"></span><button class="ai-min" type="button" title="畳んで画面を見る">画面を見る</button><button class="ai-dockb" type="button" title="画面の横に並べる／画面に重ねる" aria-label="並べ方を切り替える">⇥</button><button class="ai-big" type="button" aria-label="大きくする" title="大きくする・元に戻す">⤢</button><button class="ai-new" type="button">新しい会話</button><button class="ai-x" type="button" aria-label="閉じる">×</button></div>
+    el.innerHTML=`<div class="ai-grip" title="ドラッグで幅を変える" aria-hidden="true"></div><div class="ai-hgrip" title="上下に動かして高さを変える" aria-hidden="true"><i></i></div><div class="ai-head"><b>AIに聞く</b><button class="ai-priv" type="button" aria-pressed="false" title="この会話を非公開にする（記録は本人だけが見られ、集計にも使いません）">🔓</button><span class="ai-use"></span><button class="ai-min" type="button" title="畳んで画面を見る">画面を見る</button><button class="ai-dockb" type="button" title="画面の横に並べる／画面に重ねる" aria-label="並べ方を切り替える">⇥</button><button class="ai-big" type="button" aria-label="大きくする" title="大きくする・元に戻す">⤢</button><button class="ai-new" type="button">新しい会話</button><button class="ai-x" type="button" aria-label="閉じる">×</button></div>
       <div class="ai-log"><div class="ai-m a">使い方の質問、日報の検索・要約、Plaudの要約からの日報の下書きなどができます。<br><span class="ai-note">「〜して」と頼むと、AIが作って確認カードを出します（「保存する」を押すまで保存されません）。「〜したい」と聞くと、やり方を画面で案内します。送信・承認・削除はしません。答えが間違っていることもあります。</span></div>
         <div class="ai-chips"></div></div>
       <form class="ai-form"><textarea class="ai-in" rows="2" placeholder="質問や頼みたいことを入力（Shift+Enterで改行）"></textarea><button class="ai-send" type="submit">送る</button></form>`;
@@ -15340,6 +15447,8 @@ window.qrcode=module.exports;})();
     el.querySelector('.ai-form').onsubmit=e=>{ e.preventDefault(); send(el.querySelector('.ai-in').value); };
     { const m=micBtn(el.querySelector('.ai-in'),(t,err)=>{ if(err) return add('e',esc(err)); el.querySelector('.ai-chips').hidden=true; send(t); }); if(m) el.querySelector('.ai-send').before(m); }
     el.querySelector('.ai-in').addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){ e.preventDefault(); send(e.target.value); } });
+    const privLabel=()=>{ const b=el.querySelector('.ai-priv'); b.textContent=PRIV?'🔒 非公開':'🔓'; b.setAttribute('aria-pressed',String(PRIV)); b.classList.toggle('on',PRIV); };
+    el.querySelector('.ai-priv').onclick=async()=>{ PRIV=!PRIV; privLabel(); add('t',PRIV?'この会話は非公開です（記録は本人だけが見られ、集計にも使いません）':'この会話の非公開をやめました'); try{ if(typeof SHELL!=='undefined'&&SHELL.aiLogs) await SHELL.aiLogs('priv',{conv:CONV,priv:PRIV}); }catch(_){ } };
     el.querySelector('.ai-x').onclick=()=>panel(false);
     el.querySelector('.ai-min').onclick=()=>panel(false,true);
     const dockLabel=()=>{ const b=el.querySelector('.ai-dockb'); const d=dockPref(); b.textContent=d?'⧉':'⇥'; b.title=d?'画面に重ねて表示する':'画面の横に並べて表示する'; };
@@ -15355,7 +15464,7 @@ window.qrcode=module.exports;})();
     const grip=el.querySelector('.ai-grip'); grip.addEventListener('pointerdown',e=>{ e.preventDefault(); grip.setPointerCapture(e.pointerId); el.classList.remove('big'); const r=el.getBoundingClientRect();
       const mv=ev=>{ setW(r.right-ev.clientX); layout(); }; const up=()=>{ grip.removeEventListener('pointermove',mv); grip.removeEventListener('pointerup',up); try{ localStorage.setItem(LS_W,String(parseInt(el.style.width)||0)); localStorage.removeItem(LS_W+'-big'); }catch(_){} };
       grip.addEventListener('pointermove',mv); grip.addEventListener('pointerup',up); });
-    el.querySelector('.ai-new').onclick=()=>{ if(busy) return; [...PEND].forEach(x=>x.drop('やめました（新しい会話）')); NOTES=[]; msgs=[]; lastScr=''; prevQ=''; el.querySelectorAll('.ai-m:not(:first-child)').forEach(x=>x.remove()); el.querySelector('.ai-chips').hidden=false; chipsRender(); };
+    el.querySelector('.ai-new').onclick=()=>{ if(busy) return; [...PEND].forEach(x=>x.drop('やめました（新しい会話）')); NOTES=[]; msgs=[]; lastScr=''; prevQ=''; CONV=newConv(); PRIV=false; { const b=el.querySelector('.ai-priv'); if(b){ b.textContent='🔓'; b.setAttribute('aria-pressed','false'); b.classList.remove('on'); } } el.querySelectorAll('.ai-m:not(:first-child)').forEach(x=>x.remove()); el.querySelector('.ai-chips').hidden=false; chipsRender(); };
     chipsRender();
     use();
   }
@@ -15411,6 +15520,7 @@ window.qrcode=module.exports;})();
     .ai-hist{width:100%;display:flex;flex-direction:column;gap:2px;max-height:220px;overflow:auto;border:1px solid var(--line,#dde);border-radius:8px;padding:4px}.ai-hist[hidden]{display:none}
     .ai-hi{display:flex;justify-content:space-between;gap:8px;text-align:left;border:0;background:none;padding:5px 6px;border-radius:6px;cursor:pointer;font-size:12.5px;color:inherit}.ai-hi:hover{background:var(--accent-soft,#eef2ff)}.ai-hi small{color:var(--muted,#667);white-space:nowrap}
     .ai-sim{font-size:13px}.ai-sim-b{display:flex;gap:6px;margin-top:6px}.ai-sim-b button{padding:4px 10px;border-radius:8px;border:1px solid var(--line,#ccd);background:var(--surface,#fff);cursor:pointer;font-size:12.5px;color:inherit}.ai-sim-b .pri{background:var(--accent,#3b5bdb);color:#fff;border-color:var(--accent,#3b5bdb)}
+    .ai-priv{border:1px solid var(--line,#d3d8e2);background:none;color:inherit;border-radius:8px;padding:4px 7px;cursor:pointer;font-size:12px;margin-left:6px}.ai-priv.on{background:var(--warn-soft,#fbeed6);border-color:var(--warn,#b26b00)}
     .ai-foot{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px;padding-top:6px;border-top:1px solid var(--line,#dde)}.ai-foot .ai-bigread{margin-top:0}.ai-foot .ai-sty{margin-top:0;margin-left:auto}
     .ai-sty{display:flex;gap:6px;margin-top:6px;font-size:11.5px;color:var(--muted,#667)}.ai-sty button{border:0;background:none;color:var(--muted,#667);text-decoration:underline;cursor:pointer;font-size:11.5px;padding:0}
     .ai-chip{border:1px solid var(--line,#d3d8e2);background:var(--surface,#fff);color:inherit;border-radius:999px;padding:6px 10px;font-size:12.5px;cursor:pointer;font-family:inherit}
