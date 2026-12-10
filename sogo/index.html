@@ -3194,7 +3194,7 @@ async function shClAct(a,el){
   if(a==='shClOpen'){ if(!VS.shSite) return; openSheet({kind:'shClosed',siteId:VS.shSite,cl:{k:'range',from:'',to:'',note:'',shift:true,visit:true}}); return; }
   if(!canPlan()) return toast('休みを変えられるのは段階1〜3の人です');
   const s=get('sites',sheet.siteId); if(!s) return;
-  if(a==='shClPre'){ const v=el.dataset.v, y=VS.sMonth.slice(0,4);
+  if(a==='shClPre'){ const v=el.dataset.v, y=+VS.sMonth.slice(5,7)<=6?String(+VS.sMonth.slice(0,4)-1):VS.sMonth.slice(0,4);
     if(v==='nenmatsu') sheet.cl={k:'mdr',from:`${y}-12-31`,to:`${+y+1}-01-03`,note:'年末年始',shift:true,visit:true};
     else sheet.cl={...sheet.cl,k:'range',note:v==='tana'?'棚卸':'改装',shift:true,visit:true};
     renderOverlay(); return; }
