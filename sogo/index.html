@@ -2459,6 +2459,16 @@ VIEWS.settings=()=>{
   return h;
 };
 
+/* ================= シート ================= */
+function openSheet(s){ sheet=s; renderOverlay(); }
+function closeSheet(){ sheet=null; $('#overlay').innerHTML=''; }
+function renderOverlay(){
+  if(!sheet){ $('#overlay').innerHTML=''; return; }
+  const f=SHEETS[sheet.kind]; const o=f();
+  $('#overlay').innerHTML=`<div class="scrim" data-act="close"></div><div class="sheet${o.wide?' wide':''}" role="dialog" aria-modal="true" aria-label="${esc(o.title)}"><div class="sh"><h2>${o.title}</h2><button class="btn xclose" data-act="close" aria-label="閉じる">✕ 閉じる</button></div><div class="sb">${o.body}</div>${o.foot?`<div class="sf">${o.foot}</div>`:''}</div>`;
+  o.after&&o.after();
+}
+const SHEETS={};
 /* ================= 社内ナレッジ（共用ノート） =================
    docs の knowledge に置く。読めるのは「作った本人」か「社内公開で、自分の段階が最低段階以上」の人（DBの権限で決まる。管理者でも他人の「自分のみ」は読めない）
    確認済みにできるのは 設定 → AI の段階以上（既定は責任者） */
@@ -2542,16 +2552,6 @@ async function knAct(a,el){
     try{ await del('knowledge',k.id); }catch(e){ return toast('削除できませんでした：'+(e&&e.message||e)); } closeSheet(); toast('削除しました'); return; }
 }
 
-/* ================= シート ================= */
-function openSheet(s){ sheet=s; renderOverlay(); }
-function closeSheet(){ sheet=null; $('#overlay').innerHTML=''; }
-function renderOverlay(){
-  if(!sheet){ $('#overlay').innerHTML=''; return; }
-  const f=SHEETS[sheet.kind]; const o=f();
-  $('#overlay').innerHTML=`<div class="scrim" data-act="close"></div><div class="sheet${o.wide?' wide':''}" role="dialog" aria-modal="true" aria-label="${esc(o.title)}"><div class="sh"><h2>${o.title}</h2><button class="btn xclose" data-act="close" aria-label="閉じる">✕ 閉じる</button></div><div class="sb">${o.body}</div>${o.foot?`<div class="sf">${o.foot}</div>`:''}</div>`;
-  o.after&&o.after();
-}
-const SHEETS={};
 SHEETS.more=()=>{ const items=navItems().slice(4); return {title:'メニュー',body:`<div class="sec"><div class="list">${items.map(([k,l,d])=>`<button class="li" data-act="go" data-r="${k}" style="align-items:center">${icon(d)}<span class="grow">${l}</span></button>`).join('')}</div></div>`}; };
 
 /* ---- 予定 ---- */
