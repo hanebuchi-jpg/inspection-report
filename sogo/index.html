@@ -15254,7 +15254,7 @@ window.qrcode=module.exports;})();
   function add(kind,html){ if(el.hidden&&(kind==='a'||kind==='e')) unread(true); const box=el.querySelector('.ai-log'); const d=document.createElement('div'); d.className='ai-m '+kind; d.innerHTML=html; box.appendChild(d); box.scrollTop=box.scrollHeight; return d; }
   async function send(text,force){
     text=String(text||'').trim(); if(!text||busy) return;
-    if(!force&&!PEND.size&&!NOREUSE.test(text)){ const n=qNorm(text); const hit=ahList().filter(h=>h.a).map(h=>({h,s:qSim(h.n,n)})).filter(x=>x.s>=0.72).sort((a,b)=>b.s-a.s)[0];
+    if(!force&&!PEND.size&&!msgs.length&&!NOREUSE.test(text)){ const n=qNorm(text); const hit=ahList().filter(h=>h.a).map(h=>({h,s:qSim(h.n,n)})).filter(x=>x.s>=0.72).sort((a,b)=>b.s-a.s)[0];
       if(hit){ el.querySelector('.ai-in').value=''; add('u',esc(text)); const d=new Date(hit.h.at).toLocaleDateString('ja-JP',{month:'numeric',day:'numeric'});
         const t=add('t',`<div class="ai-sim">前にも似た質問をしています（${d}「${esc(hit.h.q.length>40?hit.h.q.slice(0,40)+'…':hit.h.q)}」）。<div class="ai-sim-b"><button type="button" class="pri" data-s="old">前の答えを見る</button><button type="button" data-s="ask">AIに聞く</button></div></div>`);
         t.querySelector('[data-s="old"]').onclick=()=>histOpen(hit.h); t.querySelector('[data-s="ask"]').onclick=()=>{ t.remove(); [...el.querySelectorAll('.ai-m.u')].pop()?.remove(); send(text,true); }; return; } }
@@ -15262,7 +15262,10 @@ window.qrcode=module.exports;})();
     if(msgs.length>40){ let i=msgs.length-30; while(i<msgs.length&&!(msgs[i].role==='user'&&typeof msgs[i].content==='string')) i++; msgs=msgs.slice(i); }
     busy=true; el.querySelector('.ai-in').value=''; sync(); add('u',esc(text)); const start=msgs.length;
     const nt=NOTES.length?[{type:'text',text:'（確認カードの結果：'+NOTES.join('／')+'）'}]:[]; NOTES=[];
-    const last=msgs[msgs.length-1]; if(last&&last.role==='user'&&Array.isArray(last.content)) last.content=[...last.content,...nt,{type:'text',text}]; else msgs.push({role:'user',content:[...nt,{type:'text',text},{type:'text',text:'（いま開いている画面：'+curScreen()+'）'+whoCtx()}]});
+    const last=msgs[msgs.length-1]; if(last&&last.role==='user'&&Array.isArray(last.content)) last.content=[...last.content,...nt,{type:'text',text}]; else { const first=!msgs.some(m=>m.role==='assistant'), scr=curScreen(), extra=[];
+      if(first||scr!==lastScr) extra.push('（いま開いている画面：'+scr+'）'); lastScr=scr;
+      if(first) extra.push(whoCtx()); else if(prevQ&&FOLLOW.test(text)) extra.push('（続き：直前の質問「'+prevQ.slice(0,80)+'」への深掘り。対象・期間・条件を引き継ぎ、範囲を広げない）');
+      msgs.push({role:'user',content:[...nt,{type:'text',text},...(extra.filter(Boolean).length?[{type:'text',text:extra.filter(Boolean).join('')}]:[])]}); }
     const wait=add('t','考えています…'); let lastTxt='', lastD=null;
     try{
       for(let round=0;round<8;round++){
@@ -15281,7 +15284,7 @@ window.qrcode=module.exports;})();
         }
         msgs.push({role:'user',content:res});
       }
-      if(lastTxt){ ahSave(text,lastTxt); if(lastD) ansFoot(lastD,lastTxt); }
+      if(lastTxt){ const fu=!!prevQ&&FOLLOW.test(text); if(!fu){ prevQ=text; ahSave(text,lastTxt); } if(lastD) ansFoot(lastD,lastTxt); }
     }catch(e){ add('e',esc(aiErr(e&&e.message))); msgs=msgs.slice(0,start); }
     finally{ wait.remove(); busy=false; sync(); el.querySelector('.ai-in').focus(); }
   }
@@ -15290,6 +15293,8 @@ window.qrcode=module.exports;})();
   /* ---- 質問履歴・よく使う質問・答え方の好み・使う人の情報 ----
      保存先は本人の設定（prefs）：本人と管理者だけが読める。答えは90日・40件まで、AIには渡さない */
   const AH_MAX=40, AH_DAYS=90;
+  let lastScr='', prevQ='';
+  const FOLLOW=/^(それ|その|そこ|この|これ|あれ|さっき|今の|上の|前の|もっと|さらに|詳しく|くわしく|なぜ|なんで|どうして|理由|内訳|具体的|例えば|たとえば|他に|ほかに|じゃあ|では|なら|で、|で？|だけ|あと|続き)|^.{1,14}$|(だけ|のみ|に絞って|について詳しく|をもっと|を詳しく)(は|で|を)?[？?。]?$/;
   const meP=()=>{ try{ const id=S_API.meId(); return id?{id,p:S_API.get('prefs',id)||{}}:null; }catch(_){ return null; } };
   const qNorm=t=>String(t||'').normalize('NFKC').toLowerCase().replace(/[\s　、。，．,.!?！？「」『』（）()…・〜~]/g,'');
   const bigr=x=>{ const o=new Set(); for(let i=0;i<x.length-1;i++) o.add(x.slice(i,i+2)); return o; };
@@ -15302,7 +15307,7 @@ window.qrcode=module.exports;})();
   function ahFreq(){ return ahList().filter(h=>(h.c||1)>=2).sort((a,b)=>(b.c||1)-(a.c||1)||(b.at>a.at?1:-1)).slice(0,4); }
   const styleOf=()=>{ const m=meP(); return (m&&m.p.aiStyle)||''; };
   function setStyle(v){ const m=meP(); if(!m) return; try{ S_API.put('prefs',m.id,{...(S_API.get('prefs',m.id)||{}),aiStyle:v}); }catch(_){ } }
-  function whoCtx(){ try{ const id=S_API.meId(); const s=S_API.get('staff',id)||{}; const role=({admin:'管理者',manager:'管理職',user:'社員',part:'パート',partner:'協力会社'}[s.role]||'社員');
+  function whoCtx(){ try{ const id=S_API.meId(); const s=S_API.get('staff',id)||{}; const role=s.kind==='協力会社'?'協力会社':({admin:'管理者',lead:'責任者',manager:'営業・事務',staff:'社員',user:'社員',part:'パート',partner:'協力会社'}[s.role]||'社員');
       const sites=(s.mySites||[]).map(x=>S_API.get('sites',x)?.name).filter(Boolean).slice(0,5);
       let nav={}; try{ nav=JSON.parse(localStorage.getItem('okcore-navfreq')||'{}'); }catch(_){ }
       const top=Object.entries(nav).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k])=>{ const [m,r]=k.split(':'); const b=document.querySelector(`#shell-nav [data-sgo="go"][data-m="${m}"][data-r="${r}"]`); return b?(b.getAttribute('title')||b.textContent.trim()):''; }).filter(Boolean);
@@ -15348,7 +15353,7 @@ window.qrcode=module.exports;})();
     const grip=el.querySelector('.ai-grip'); grip.addEventListener('pointerdown',e=>{ e.preventDefault(); grip.setPointerCapture(e.pointerId); el.classList.remove('big'); const r=el.getBoundingClientRect();
       const mv=ev=>{ setW(r.right-ev.clientX); layout(); }; const up=()=>{ grip.removeEventListener('pointermove',mv); grip.removeEventListener('pointerup',up); try{ localStorage.setItem(LS_W,String(parseInt(el.style.width)||0)); localStorage.removeItem(LS_W+'-big'); }catch(_){} };
       grip.addEventListener('pointermove',mv); grip.addEventListener('pointerup',up); });
-    el.querySelector('.ai-new').onclick=()=>{ if(busy) return; [...PEND].forEach(x=>x.drop('やめました（新しい会話）')); NOTES=[]; msgs=[]; el.querySelectorAll('.ai-m:not(:first-child)').forEach(x=>x.remove()); el.querySelector('.ai-chips').hidden=false; chipsRender(); };
+    el.querySelector('.ai-new').onclick=()=>{ if(busy) return; [...PEND].forEach(x=>x.drop('やめました（新しい会話）')); NOTES=[]; msgs=[]; lastScr=''; prevQ=''; el.querySelectorAll('.ai-m:not(:first-child)').forEach(x=>x.remove()); el.querySelector('.ai-chips').hidden=false; chipsRender(); };
     chipsRender();
     use();
   }
