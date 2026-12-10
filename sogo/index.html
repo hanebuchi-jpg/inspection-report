@@ -15222,12 +15222,12 @@ window.qrcode=module.exports;})();
   }
   /* 長い回答は「大きく表示」で、広い読み用の画面に出す（中身はそのまま・見せ方だけ） */
   const aiLong=t=>t.length>450||t.split('\n').length>10||/\n\s*\|.*\|/.test(t);
-  function aiBigBtn(d,txt){ const b=document.createElement('button'); b.type='button'; b.className='ai-big'; b.textContent='⤢ 大きく表示'; b.addEventListener('click',()=>aiRead(txt)); d.appendChild(b); }
+  function aiBigBtn(d,txt){ const b=document.createElement('button'); b.type='button'; b.className='ai-bigread'; b.textContent='⤢ 大きく表示'; b.addEventListener('click',()=>aiRead(txt)); d.appendChild(b); }
   const aiReadHtml=t=>md(t).replace(/(^|<br>)\s*[-・*]\s+/g,'$1・');
   function aiRead(txt){ let r=document.getElementById('ai-read'); if(r) r.remove();
     if(!document.getElementById('ai-read-css')){ const c=document.createElement('style'); c.id='ai-read-css'; c.textContent=`
-      .ai-big{display:block;margin-top:8px;padding:4px 10px;border:1px solid var(--line,#d5dae3);border-radius:8px;background:var(--surface,#fff);color:var(--accent,#3b5bdb);font-size:12.5px;cursor:pointer}
-      .ai-big:hover{background:var(--accent-soft,#eef2ff)}
+      .ai-bigread{display:block;margin-top:8px;padding:4px 10px;border:1px solid var(--line,#d5dae3);border-radius:8px;background:var(--surface,#fff);color:var(--accent,#3b5bdb);font-size:12.5px;cursor:pointer}
+      .ai-bigread:hover{background:var(--accent-soft,#eef2ff)}
       #ai-read{position:fixed;inset:0;z-index:10050;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:24px}
       #ai-read .ar-box{background:var(--surface,#fff);color:var(--fg,#111);border-radius:14px;width:min(960px,100%);max-height:100%;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.25)}
       #ai-read .ar-h{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line,#e3e6ec)}
