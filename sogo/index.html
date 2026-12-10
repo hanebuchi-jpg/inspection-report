@@ -15269,7 +15269,7 @@ window.qrcode=module.exports;})();
         const r=await Promise.race([api({messages:msgs}),new Promise((_,ng)=>setTimeout(()=>ng(new Error('時間がかかりすぎたので止めました。期間や対象を絞ってもう一度聞いてください')),130000))]);
         msgs.push({role:'assistant',content:r.content});
         const txt=(r.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('\n').trim();
-        if(txt){ const d=add('a',md(txt)); if(aiLong(txt)) aiBigBtn(d,txt); lastTxt=txt; lastD=d; }
+        if(txt){ const d=add('a',md(txt)); lastTxt=lastTxt?lastTxt+'\n\n'+txt:txt; lastD=d; }
         if(r.stop_reason!=='tool_use') break;
         const res=[];
         for(const c of r.content.filter(c=>c.type==='tool_use')){
@@ -15281,7 +15281,7 @@ window.qrcode=module.exports;})();
         }
         msgs.push({role:'user',content:res});
       }
-      if(lastTxt){ ahSave(text,lastTxt); if(lastD&&lastTxt.length>120) styleBtns(lastD); }
+      if(lastTxt){ ahSave(text,lastTxt); if(lastD) ansFoot(lastD,lastTxt); }
     }catch(e){ add('e',esc(aiErr(e&&e.message))); msgs=msgs.slice(0,start); }
     finally{ wait.remove(); busy=false; sync(); el.querySelector('.ai-in').focus(); }
   }
@@ -15317,6 +15317,9 @@ window.qrcode=module.exports;})();
     box.querySelectorAll('.ai-hi').forEach(b=>b.onclick=()=>{ const h=hs[+b.dataset.i]; if(h) histOpen(h); });
     const sx=box.querySelector('.ai-stx'); if(sx) sx.onclick=()=>{ setStyle(''); setTimeout(chipsRender,50); }; }
   function histOpen(h){ const d=new Date(h.at).toLocaleDateString('ja-JP',{month:'numeric',day:'numeric'}); aiRead(h.a||'（答えは残っていません）',{title:`${d}の質問：${h.q.length>30?h.q.slice(0,30)+'…':h.q}`,note:`${d}時点の答えです。データが変わっていることがあります。`,ask:()=>{ const b=el.querySelector('.ai-chips'); if(b) b.hidden=true; send(h.q,true); }}); }
+  /* 答えの下の操作は、その質問の最後の吹き出しの下に1行でまとめる（途中の吹き出しには付けない） */
+  function ansFoot(d,all){ const big=aiLong(all), sty=all.length>120; if(!big&&!sty) return; const f=document.createElement('div'); f.className='ai-foot'; d.appendChild(f);
+    if(big) aiBigBtn(f,all); if(sty) styleBtns(f); const box=el.querySelector('.ai-log'); if(box) box.scrollTop=box.scrollHeight; }
   function styleBtns(d){ const r=document.createElement('div'); r.className='ai-sty'; r.innerHTML='<button type="button" data-st="short">もっと短く</button><button type="button" data-st="long">もっと詳しく</button>';
     r.querySelectorAll('button').forEach(b=>b.onclick=()=>{ setStyle(b.dataset.st); r.innerHTML=`<span>次から${b.dataset.st==='short'?'短め':'詳しめ'}に答えます</span>`; setTimeout(chipsRender,50); }); d.appendChild(r); }
   const CHIPS=['この画面の使い方を教えて','今日の自分の予定は？','明日13時から〇〇で予定を作って','有給を申請したい','先週の日報を要約して','Plaudの要約を貼るので日報にして'];
@@ -15401,6 +15404,7 @@ window.qrcode=module.exports;})();
     .ai-hist{width:100%;display:flex;flex-direction:column;gap:2px;max-height:220px;overflow:auto;border:1px solid var(--line,#dde);border-radius:8px;padding:4px}.ai-hist[hidden]{display:none}
     .ai-hi{display:flex;justify-content:space-between;gap:8px;text-align:left;border:0;background:none;padding:5px 6px;border-radius:6px;cursor:pointer;font-size:12.5px;color:inherit}.ai-hi:hover{background:var(--accent-soft,#eef2ff)}.ai-hi small{color:var(--muted,#667);white-space:nowrap}
     .ai-sim{font-size:13px}.ai-sim-b{display:flex;gap:6px;margin-top:6px}.ai-sim-b button{padding:4px 10px;border-radius:8px;border:1px solid var(--line,#ccd);background:var(--surface,#fff);cursor:pointer;font-size:12.5px;color:inherit}.ai-sim-b .pri{background:var(--accent,#3b5bdb);color:#fff;border-color:var(--accent,#3b5bdb)}
+    .ai-foot{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px;padding-top:6px;border-top:1px solid var(--line,#dde)}.ai-foot .ai-bigread{margin-top:0}.ai-foot .ai-sty{margin-top:0;margin-left:auto}
     .ai-sty{display:flex;gap:6px;margin-top:6px;font-size:11.5px;color:var(--muted,#667)}.ai-sty button{border:0;background:none;color:var(--muted,#667);text-decoration:underline;cursor:pointer;font-size:11.5px;padding:0}
     .ai-chip{border:1px solid var(--line,#d3d8e2);background:var(--surface,#fff);color:inherit;border-radius:999px;padding:6px 10px;font-size:12.5px;cursor:pointer;font-family:inherit}
     .ai-form{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line,#d3d8e2);padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
