@@ -12336,7 +12336,7 @@ function plCell(x,m,attrs,xc,item){ const cm=ymOf(today()); const has=x.s||x.e; 
 function plTot(v){ return v.reduce((a,x)=>({s:a.s+x.s,e:a.e+x.e}),{s:0,e:0}); }
 function plRow(cls,name,v,ms,o={}){ const t=plTot(v); const dt=VS.plDt;
   const sel=VS.plSel&&VS.plSel.key===o.key;
-  return `<tr class="${cls}${sel?' sel':''}" ${o.key?`data-plk="${esc(o.key)}"`:''}><td class="nm" ${o.key?`data-act="plSel" data-k="${esc(o.key)}"`:''} title="${esc(o.title||'')}">${name}</td>${dt?`<td class="tx">${esc(o.p||'')}</td><td class="tx">${esc(o.cy||'')}</td><td>${o.o?plYen(o.o):''}</td><td>${o.h?plYen(o.h):''}</td>`:''}${v.map((x,i)=>plCell(x,ms[i],o.key?`data-act="plSel" data-k="${esc(o.key)}" data-m="${ms[i]}"`:'',(o.item&&!x.s&&x.e)?'co':'',o.item)).join('')}${plCell(t,'',o.key?`data-act="plSel" data-k="${esc(o.key)}"`:'','tot')}<td class="rt">${t.s?Math.round((t.s-t.e)/t.s*1000)/10+'%':''}</td></tr>`; }
+  return `<tr class="${cls}${sel?' sel':''}" ${o.key?`data-plk="${esc(o.key)}"`:''}><td class="nm" ${o.key?`data-act="plSel" data-k="${esc(o.key)}"`:''} title="${esc(o.title||'')}">${plMt()==='3'?`<div class="p3n"><span class="p3t">${name}</span><span class="p3lab"><i>売上</i><i>支出</i><i>利益</i></span></div>`:name}</td>${dt?`<td class="tx">${esc(o.p||'')}</td><td class="tx">${esc(o.cy||'')}</td><td>${o.o?plYen(o.o):''}</td><td>${o.h?plYen(o.h):''}</td>`:''}${v.map((x,i)=>plCell(x,ms[i],o.key?`data-act="plSel" data-k="${esc(o.key)}" data-m="${ms[i]}"`:'',(o.item&&!x.s&&x.e)?'co':'',o.item)).join('')}${plCell(t,'',o.key?`data-act="plSel" data-k="${esc(o.key)}"`:'','tot')}<td class="rt">${t.s?Math.round((t.s-t.e)/t.s*1000)/10+'%':''}</td></tr>`; }
 VIEWS.pl={
   shell:()=>`<div class="vhead"><h1>収支</h1><span class="small muted" style="margin-left:8px">顧客・現場ごと、月ごと（1円単位）</span></div>
    <div class="toolbar"><input class="inp search" id="plQ" placeholder="顧客・現場・作業・協力会社で検索" value="${esc(VS.plQ||'')}">
@@ -12365,7 +12365,7 @@ VIEWS.pl={
         if(!so) return;
         s.items.forEach(it=>{ const ik=it.k+':'+it.id; h+=plRow('i'+(it.off?' off':''),`${esc(it.name)}${it.off?' <span class="pill">停止</span>':''}${it.chk?' <span class="pill w" title="'+esc(it.chk)+'">要確認</span>':''}`,it.v,ms,{key:ik,p:it.p,cy:it.cy,o:it.o,h:it.h,title:it.name,item:true}); }); }); });
     const note=`<p class="small muted" style="margin:6px 0 0">${plAct()?'<b>実績</b>：完了した作業予定・終わった月の定期・完了した案件・打刻の人件費だけを数えています。':'<b>予測</b>：作業予定・契約の周期・シフトからの予定も入れています。'}斜体は予定（今月以降・まだ終わっていない分）。<span class="xlm">表</span> の付いた現場は、収支表の実績${cov?`（${ymLabel(cov.from)}〜${ymLabel(cov.to)}）`:''}を使い、それ以外の月は契約・作業予定・案件・勤怠から出しています。${B.lab?'':'人件費は、時給を見られる人にだけ出ます。'}行・金額を押すと、右の作業台に内訳が出ます。</p>`;
-    return `<div class="plk">${kp}</div>${plMt()==='3'?'<div class="small" style="margin:0 0 6px">各マスは上から <b>売上</b>／<span class="muted">支出</span>／<b>利益</b>（1円単位）</div>':''}<div class="scroll plw"><table class="plt">${h}</table></div>${note}`;
+    return `<div class="plk">${kp}</div>${plMt()==='3'?'<div class="small" style="margin:0 0 6px">各マスは上から 売上／<span class="muted">支出</span>／<b style="background:var(--accent-soft);padding:0 4px;border-radius:3px">利益</b>（1円単位）。左の名前の横にも同じ順で出ています。</div>':''}<div class="scroll plw"><table class="plt">${h}</table></div>${note}`;
   }
 };
 /* 「すべて開く」の状態から1つ畳むときは、今開いているものを残す */
@@ -12525,7 +12525,10 @@ docOn('change',async e=>{ const t=e.target; if(!sheet||sheet.kind!=='plImport') 
 .plt td.fut{font-style:italic;opacity:.75}
 .plt td.co{color:var(--muted)}
 .plt td.p3,.plt td.p3l{padding:3px 8px;line-height:1.35}.plt td.p3 span,.plt td.p3l span{display:block;white-space:nowrap}.plt td.p3 span:nth-child(2){color:var(--muted)}.plt td.p3 span:nth-child(3){font-weight:600;border-top:1px dotted var(--line)}
-.plt td.p3.ng{background:transparent}.plt td.p3 .neg{color:var(--bad)}
+.plt td.p3.ng{background:transparent}
+.plt .p3n{display:flex;align-items:center;gap:6px}.plt .p3t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.plt .p3lab{display:flex;flex-direction:column;font-size:10.5px;line-height:1.35;text-align:right;flex:none;font-weight:400}.plt .p3lab i{font-style:normal;color:var(--muted)}.plt .p3lab i:nth-child(3){color:var(--fg);font-weight:600}
+.plt td.p3 span:nth-child(3),.plt .p3lab i:nth-child(3){background:var(--accent-soft);border-radius:3px;padding:0 3px;margin:0 -3px}.plt td.p3 .neg{color:var(--bad)}
 .plt td.tot,.plt th.tot{border-left:2px solid var(--line);font-weight:600}
 .plt th.cur{background:var(--warn-soft)}
 .plt tr.sel td{background:var(--accent-soft)}
