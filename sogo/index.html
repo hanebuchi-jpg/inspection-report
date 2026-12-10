@@ -1245,15 +1245,15 @@ const SHELL=(()=>{
       const {data:td}=await SB.from('docs_deleted').select('deleted_at').order('deleted_at',{ascending:false}).limit(1);
       return {since:since||new Date(0).toISOString(),tsince:maxTs(td&&td[0]?.deleted_at,since)||new Date(0).toISOString(),at:Date.now()};
     }
-    async function delta(m){ // 前回からの変更・削除だけ
+    async function delta(m,each){ // 前回からの変更・削除だけ（each があれば1件ずつ知らせる）
       const changed=new Set(); let since=m.since, tsince=m.tsince;
       const {data:del,error:e1}=await SB.from('docs_deleted').select('col,id,deleted_at').gt('deleted_at',m.tsince).order('deleted_at').limit(20000);
       if(e1) throw e1;
-      (del||[]).forEach(r=>{ if(col(r.col).delete(r.id)){ changed.add(r.col); keep(r.col,r.id); } tsince=maxTs(tsince,r.deleted_at); });
+      (del||[]).forEach(r=>{ if(col(r.col).delete(r.id)){ changed.add(r.col); keep(r.col,r.id); each&&each(r.col,r.id); } tsince=maxTs(tsince,r.deleted_at); });
       const step=1000; let from=0;
       for(;;){ const {data,error}=await SB.from('docs').select('col,id,data,updated_at').gt('updated_at',m.since).order('updated_at').order('col').order('id').range(from,from+step-1);
         if(error) throw error;
-        data.forEach(r=>{ col(r.col).set(r.id,r.data); changed.add(r.col); keep(r.col,r.id,r.data); since=maxTs(since,r.updated_at); });
+        data.forEach(r=>{ col(r.col).set(r.id,r.data); changed.add(r.col); keep(r.col,r.id,r.data); each&&each(r.col,r.id); since=maxTs(since,r.updated_at); });
         if(data.length<step) break; from+=step; }
       return {changed,meta:{...m,since,tsince}};
     }
@@ -1262,20 +1262,28 @@ const SHELL=(()=>{
       if(db){ try{ m=await sbIdbGet(db,'meta','m'); if(m&&(m.v!==SB_CACHE_V||Date.now()-m.at>7*864e5)) m=null; // 1週間ごとに全部取り直す（見えなくなったデータを消すため）
         if(m){ const rows=await sbIdbAll(db,'docs'); rows.forEach(r=>col(r.c).set(r.i,r.d)); } }catch(_){ m=null; } }
       if(m){ // 端末の保存分ですぐ開き、差分は後から
-        (async()=>{ try{ const r=await delta(m); await sbIdbPut(db,'meta','m',r.meta); r.changed.forEach(notify); flushCache(); }
+        (async()=>{ try{ const r=await delta(m); META=r.meta; await sbIdbPut(db,'meta','m',r.meta); r.changed.forEach(c=>notify(c)); flushCache(); }
           catch(e){ console.warn('差分の取得に失敗、全部読み直します',e); [...Object.keys(cache)].forEach(c=>col(c).clear()); const f=await fullLoad(); if(f){ await sbSaveAll(db,f); Object.keys(cache).forEach(notify); } } })();
         return;
       }
-      const f=await fullLoad();
+      const f=await fullLoad(); META=f;
       if(f&&db) sbSaveAll(db,f).catch(()=>{});
     })();
+    // 取りこぼしの回収：同時に多くの人が保存すると、リアルタイムの知らせが間引かれることがある。
+    // 1分ごと（画面が見えているとき）・画面に戻ったとき・通信が戻ったときに、前回からの変更をまとめて取りに行く
+    let META=null, cuBusy=false, cuAt=0;
+    async function catchUp(){ if(!META||cuBusy||!SB) return; cuBusy=true; cuAt=Date.now();
+      try{ const r=await delta(META,(c,id)=>notify(c,id)); META={...r.meta,at:META.at}; const db=await sbIdb(ck); if(db) await sbIdbPut(db,'meta','m',{...META,v:SB_CACHE_V}); flushCache(); }catch(_){ } finally{ cuBusy=false; } }
+    setInterval(()=>{ if(document.visibilityState==='visible'&&Date.now()-cuAt>55e3) catchUp(); },15e3);
+    document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&Date.now()-cuAt>5e3) catchUp(); });
+    addEventListener('online',()=>catchUp());
     async function sbSaveAll(db,f){ const tx=db.transaction(['docs','meta'],'readwrite'); const s=tx.objectStore('docs'); s.clear();
       Object.entries(cache).forEach(([c,mp])=>mp.forEach((d,i)=>s.put({c,i,d},c+'\u0000'+i))); tx.objectStore('meta').put({...f,v:SB_CACHE_V},'m');
       await new Promise(r=>{ tx.oncomplete=r; tx.onerror=r; }); }
     SB.channel('docs-all').on('postgres_changes',{event:'*',schema:'public',table:'docs'},p=>{
       if(p.eventType==='DELETE'){ const o=p.old||{}; if(o.col){ col(o.col).delete(o.id); keep(o.col,o.id); notify(o.col,o.id); } }
       else { const n=p.new; if(n&&n.col){ col(n.col).set(n.id,n.data); keep(n.col,n.id,n.data); notify(n.col,n.id); } }
-    }).subscribe();
+    }).subscribe(st=>{ if(st==='SUBSCRIBED'&&META) catchUp(); });
     async function refetch(c,id){ const {data}=await SB.from('docs').select('data').eq('col',c).eq('id',id).maybeSingle(); if(data){ col(c).set(id,data.data); keep(c,id,data.data); } else { col(c).delete(id); keep(c,id); } notify(c,id); }
     return {archive:{ // 1年より前の日常報告（reports_archive）。起動時には読まず、必要な分だけ取りに行く
         async query(p){ const {data,error}=await SB.rpc('report_archive_query',{p_from:p.from||null,p_to:p.to||null,p_q:p.q||null,p_staff:p.staff||null,p_tags:p.tags&&p.tags.length?p.tags:null,p_limit:p.limit||300,p_offset:p.offset||0,...(p.staffs&&p.staffs.length?{p_staffs:p.staffs}:{}),...(p.work?{p_work:p.work}:{}),p_qtags:p.qtags&&p.qtags.length?p.qtags:null,p_qstaff:p.qstaff&&p.qstaff.length?p.qstaff:null});
