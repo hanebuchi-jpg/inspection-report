@@ -12348,7 +12348,7 @@ VIEWS.pl={
     <span style="display:inline-flex;gap:4px;margin-left:8px">${b('p','利益')}${b('s','売上')}${b('e','支出')}${b('r','利益率')}${b('3','3段')}</span>
     <span style="display:inline-flex;gap:4px;margin-left:8px" role="group" aria-label="予測か実績か"><button class="btn sm${plAct()?'':' pri'}" data-act="plMode" data-v="fc" title="作業予定・周期・シフトからの予定も入れる">予測</button><button class="btn sm${plAct()?' pri':''}" data-act="plMode" data-v="act" title="完了した作業・終わった月・打刻の実績だけ">実績</button></span>
     <label class="small" style="display:inline-flex;gap:4px;align-items:center;margin-left:8px"><input type="checkbox" data-act="plDt" ${VS.plDt?'checked':''}>協力会社・周期・単価</label>
-    <button class="btn sm" data-act="plAll">${VS.plOpenAll?'すべてたたむ':'すべて開く'}</button>
+    <button class="btn sm" data-act="plAll">${VS.plOpenAll?'すべてたたむ':'すべて開く'}</button>${!VS.plOpenAll&&!VS.plAllClosed?'<button class="btn sm" data-act="plFold">顧客までたたむ</button>':''}
     <span style="margin-left:auto;display:inline-flex;gap:6px"><button class="btn sm" data-act="plXlsx">Excelに書き出す</button><button class="btn sm" data-act="plImp">収支表を取り込む</button><button class="btn sm" data-act="calImp">Googleカレンダーを取り込む</button></span>`; },
   body(){
     if(!canPl()) return '<p class="empty">収支は管理者・責任者・営業事務だけが見られます。</p>';
@@ -12409,10 +12409,11 @@ function plDetailHtml(){
 Object.assign(ACT_G,{
   plFy(el){ const d=+el.dataset.d; VS.plFy=d?ymAdd(plFy(),12*d):fyStartOf(ymOf(today())); render(); },
   plMt(el){ VS.plMt=el.dataset.v; render(); },
+  plFold(){ VS.plOpenAll=false; VS.plOpen=new Set(); VS.plCloseC=new Set((VS._pl?.custs||[]).map(c=>c.id)); VS.plAllClosed=true; render(); },
   plMode(el){ VS.plMode=el.dataset.v; render(); },
   plDt(el){ VS.plDt=!VS.plDt; render(); },
-  plAll(){ VS.plOpenAll=!VS.plOpenAll; if(!VS.plOpenAll){ VS.plOpen=new Set(); VS.plCloseC=new Set(); } render(); },
-  plTgC(el,e){ e&&e.stopPropagation(); plFreeze(); const s=VS.plCloseC; s.has(el.dataset.id)?s.delete(el.dataset.id):s.add(el.dataset.id); render(); },
+  plAll(){ const open=!VS.plOpenAll; VS.plOpenAll=open; VS.plOpen=new Set(); VS.plCloseC=new Set(open?[]:(VS._pl?.custs||[]).map(c=>c.id)); VS.plAllClosed=!open; render(); },
+  plTgC(el,e){ e&&e.stopPropagation(); plFreeze(); VS.plAllClosed=false; const s=VS.plCloseC; s.has(el.dataset.id)?s.delete(el.dataset.id):s.add(el.dataset.id); render(); },
   plTgS(el,e){ e&&e.stopPropagation(); plFreeze(); const s=VS.plOpen; s.has(el.dataset.k)?s.delete(el.dataset.k):s.add(el.dataset.k); render(); },
   plSel(el){ const k=el.dataset.k, m=el.dataset.m||''; VS.plSel={key:k,m};
     if(wbWide()){ try{ SHELL.wbShow&&SHELL.wbShow('G','pl'); }catch(_){} render(); } else { render(); openSheet({kind:'plDetail'}); } },
