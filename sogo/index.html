@@ -12386,15 +12386,15 @@ function plDetailHtml(){
   // 契約カード
   const sid=f.s?.id||(f.k==='i'&&f.it.k==='c'?get('contracts',f.it.id)?.siteId:'');
   const cs=f.k==='cu'?[]:all('contracts').filter(c=>f.k==='i'&&f.it.k==='c'?c.id===f.it.id:(sid&&c.siteId===sid)).sort(by(c=>(c.active===false?'1':'0')+(c.service||'')));
-  if(cs.length){ h+=`<div class="wb-sub">契約（押すと開きます）</div><div class="list">${cs.map(c=>{ const o=contractUnit(c,cm), e=contractCostUnit(c,cm); const r=o?Math.round((o-e)/o*1000)/10:null;
+  if(cs.length&&!sel.m){ h+=`<div class="wb-sub">契約（押すと開きます。月を押すと、その月の分だけになります）</div><div class="list">${cs.map(c=>{ const o=contractUnit(c,cm), e=contractCostUnit(c,cm); const r=o?Math.round((o-e)/o*1000)/10:null;
       return `<div class="li" data-act="contract" data-id="${c.id}" style="${c.active===false?'opacity:.55':''}"><div class="grow"><b>${esc(c.service||'（作業内容なし）')}</b>${c.active===false?' <span class="pill">停止</span>':''}${c.chk?' <span class="pill w">要確認</span>':''}<div class="small muted">${esc((c.staffIds||[]).map(staffName).filter(Boolean).join('・')||c.partnerType||'')}　${esc(cycleText(c.cycle))}</div><div class="small">受注 ${plYenZ(o)}円　発注 ${plYenZ(e)}円${r!=null?`　利益率 ${r}%`:''}</div></div></div>`; }).join('')}</div>`; }
   if(f.k==='cu'){ h+=`<div class="wb-sub">現場</div><div class="list">${f.c.sites.map(s=>{ const t=plTot(s.v); return `<div class="li" data-act="plSel" data-k="${esc('s:'+(s.id||'-')+':'+f.c.id)}"><span class="grow">${esc(s.id?siteName(s.id):'（現場なし）')}</span><span class="small ${t.s-t.e<0?'neg':''}">${plYenZ(t.s-t.e)}円</span></div>`; }).join('')}</div>`; }
   if(sid) h+=`<div style="margin-top:8px"><button class="btn sm" data-act="site-view" data-id="${sid}">現場を開く</button></div>`;
   // その月の内訳
   if(sel.m){ const m=sel.m; const items=f.k==='i'?[f.it]:f.k==='s'?f.s.items:f.c.sites.flatMap(s=>s.items);
-    h+=`<div class="wb-sub">${ymLabel(m)}の内訳</div>`;
+    h+=`<div class="wb-sub" style="display:flex;align-items:center;gap:6px">${ymLabel(m)}の契約・作業（押すと開きます）<button class="btn sm" style="margin-left:auto" data-act="plSel" data-k="${esc(sel.key)}">すべての月の契約</button></div>`;
     const rows=items.map(it=>({it,x:it.v[ms.indexOf(m)]})).filter(r=>r.x&&(r.x.s||r.x.e));
-    h+=rows.length?`<div class="list">${rows.map(({it,x})=>`<div class="li" ${it.k==='c'?`data-act="contract" data-id="${it.id}"`:it.k==='j'?`data-act="job" data-id="${it.id}"`:''}><span class="grow">${esc(it.name)}${x.x?' <span class="xlm">表</span>':''}<div class="small muted">${esc(it.p||'')}</div></span><span class="small r">売上 ${plYenZ(x.s)}<br>支出 ${plYenZ(x.e)}</span></div>`).join('')}</div>`:'<div class="empty small">この月の金額はありません。</div>';
+    h+=rows.length?`<div class="list">${rows.map(({it,x})=>`<div class="li" ${it.k==='c'?`data-act="contract" data-id="${it.id}"`:it.k==='j'?`data-act="job" data-id="${it.id}"`:''}><span class="grow">${esc(it.name)}${x.x?' <span class="xlm">表</span>':''}${it.off?' <span class="pill">停止</span>':''}${it.chk?' <span class="pill w">要確認</span>':''}<div class="small muted">${esc([it.p,it.cy].filter(Boolean).join('　'))}</div></span><span class="small r">売上 ${plYenZ(x.s)}<br>支出 ${plYenZ(x.e)}</span></div>`).join('')}</div>`:'<div class="empty small">この月の金額はありません。</div>';
     const cids=new Set(items.filter(it=>it.k==='c').map(it=>it.id));
     const vs=all('visits').filter(x=>cids.has(x.contractId)&&vMonth(x)===m).sort(by(x=>x.date||'9'));
     if(vs.length) h+=`<div class="wb-sub">作業予定</div><div class="list">${vs.map(visitLi).join('')}</div>`;
