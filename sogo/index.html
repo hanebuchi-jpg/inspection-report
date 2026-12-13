@@ -1355,7 +1355,18 @@ const SHELL=(()=>{
   }
   async function sbAfterLogin(){
     if(sbUser?.user_metadata?.must_change){ sbSetPwForm(); return; }
-    const [{data:sid},{data:role}]=await Promise.all([SB.rpc('my_staff_id'),SB.rpc('my_role')]);
+    /* 朝いちばんなど、ログインの期限が切れていたり通信がまだつながっていないと、本人を確かめる問い合わせが失敗する。
+       失敗を「未登録」と取り違えないよう、ログインを更新して何度か確かめ直す */
+    let sid=null, role=null, ok=false;
+    for(let i=0;i<4;i++){
+      const [a,b]=await Promise.all([SB.rpc('my_staff_id'),SB.rpc('my_role')]);
+      if(!a.error&&!b.error&&a.data){ sid=a.data; role=b.data; ok=true; break; }
+      if(!a.error&&!b.error&&!a.data&&i>=1){ ok=true; break; } // ログインを更新しても見つからない＝本当に未登録
+      if(i===0) sbScreen('<h1>接続しています…</h1><p class="sbl-msg">少しお待ちください。</p>');
+      try{ await SB.auth.refreshSession(); }catch(_){ }
+      await new Promise(r=>setTimeout(r,800*(i+1)));
+    }
+    if(!ok){ sbScreen(`<h1>サーバーにつながりません</h1><p class="sbl-msg">電波の良い所で「もう一度」を押してください。続くときはログアウトしてから入り直してください。</p><button class="sbl-pri" data-sbl="retry">もう一度</button><button class="sbl-link" data-sbl="logout" style="margin-top:10px">ログアウト</button>`); return; }
     if(!sid){ sbScreen(`<h1>担当者に登録されていません</h1><p class="sbl-msg">${esc(sbUser?.email||'')} は、まだ担当者マスタに登録されていないか、無効になっています。管理者に連絡してください。</p><button class="sbl-pri" data-sbl="logout">ログアウト</button>`); return; }
     sbStaffId=sid; sbRole=role||'staff';
     if(sbRole==='kiosk'){ sbHide(); kioskOpen({live:true,list:()=>sbFn('kioskList'),punch:(staffId,pin,act)=>sbFn('kioskPunch',{staffId,pin,act}),logout:()=>SB.auth.signOut()}); return; }
@@ -1381,6 +1392,7 @@ const SHELL=(()=>{
     const b=e.target.closest('[data-sbl]'); if(!b||!SB) return; e.preventDefault();
     const v=id=>(document.getElementById(id)?.value||'').trim(); const redirectTo=location.origin+location.pathname;
     const a=b.dataset.sbl;
+    if(a==='retry'){ sbScreen('<h1>接続しています…</h1>'); sbAfterLogin(); return; }
     if(a==='login'){ const {data,error}=await SB.auth.signInWithPassword({email:sbLoginEmail(v('sbl-email')),password:document.getElementById('sbl-pw').value}); if(error) return sbLoginForm('ログインできませんでした。メールアドレス（またはログインID）とパスワードを確認してください。'); sbUser=data.user; sbAfterLogin(); }
     if((a==='magic'||a==='forgot')&&v('sbl-email')&&!v('sbl-email').includes('@')) return sbLoginForm('社員IDでログインする人は、メールでの再設定は使えません。管理者・責任者にパスワードの再発行を頼んでください。');
     if(a==='magic'){ const email=v('sbl-email'); if(!email) return sbLoginForm('メールアドレスを入れてください。'); const {error}=await SB.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:redirectTo}}); sbLoginForm(error?'送信できませんでした（登録されていないメールアドレスの可能性があります）。':'ログイン用のリンクをメールで送りました。メールのリンクを開いてください。'); }
@@ -2119,7 +2131,8 @@ function wbToday(inS){ const t=today(); const evs=eventsFor(t,[meId()]).filter(e
 /* ================= ホーム ================= */
 VIEWS.home=()=>(window.INST?INST.banner():'')+homeBody();
 const homeBody=()=>{
-  const m=me(); if(!m) return `<div class="vhead"><h1>ホーム</h1></div><div class="panel"><div class="pbody">担当者が登録されていません。<button class="btn sm" data-act="go" data-r="settings">設定で登録</button></div></div>`;
+  const m=me(); if(!m&&(!staffList().length||(window.S_API&&!S_API.ready()))) return `<div class="vhead"><h1>ホーム</h1></div><div class="panel"><div class="pbody muted">読み込んでいます…</div></div>`;
+  if(!m) return `<div class="vhead"><h1>ホーム</h1></div><div class="panel"><div class="pbody">担当者が登録されていません。<button class="btn sm" data-act="go" data-r="settings">設定で登録</button></div></div>`;
   const t=today(); const cp=curPunch(m.id), pd=cp.date, p=cp.p; const st=punchState(m.id,pd);
   const evs=eventsFor(t,[m.id]);
   const reps=all('reports').filter(r=>r.staffId===m.id&&r.date===t);
