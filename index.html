@@ -292,6 +292,70 @@ details.more[open] summary{margin-bottom:8px}
 @supports (background:color-mix(in srgb,red 50%,blue)){:root{--om-soft:color-mix(in srgb,var(--brand) 13%,var(--surface))}}
 @media print{.om-bar,.om-md{display:none!important}}
 
+
+/* ===== シンプル版（設定の「画面の表示」で切り替え。データ・機能は今までの画面と共通） ===== */
+html:not(.ui-simple) .so{display:none!important}
+.ui-simple .co{display:none!important}
+#bnav{display:none}
+.ui-simple body{font-size:16px}
+.ui-simple .tabs{display:none}
+.ui-simple .brandrow h1{font-size:14px;opacity:.75;font-weight:700}
+.ui-simple .brandrow .site{font-size:17px;font-weight:700;opacity:1;flex-basis:100%;order:3}
+.ui-simple .top-in{padding-bottom:10px}
+.ui-simple main{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 110px)}
+.ui-simple .toast{bottom:calc(env(safe-area-inset-bottom,0px) + 92px)}
+.ui-simple .savebar{bottom:calc(env(safe-area-inset-bottom,0px) + 86px)}
+.ui-simple #bnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--surface);border-top:1px solid var(--line);padding:6px max(6px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 6px) max(6px,env(safe-area-inset-left,0px))}
+#bnav button{flex:1;min-width:0;border:0;background:transparent;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:700;padding:4px 0}
+#bnav button .ic{font-size:21px;line-height:30px;width:56px;border-radius:15px}
+#bnav button[aria-current="page"]{color:var(--brand)}
+#bnav button[aria-current="page"] .ic{background:var(--chip)}
+.hsteps{display:flex;gap:5px;margin-top:8px}
+.hsteps span{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.28)}
+.hsteps span.ok{background:#7fd1a1}.hsteps span.now{background:var(--accent)}
+.nstep{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;background:transparent;padding:12px 6px;border-top:1px solid var(--line);font-size:16px;color:var(--ink);border-radius:10px}
+.nstep:first-of-type{border-top-color:transparent}
+.nstep .ck{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;flex:none;background:var(--chip);color:var(--muted)}
+.nstep.ok .ck{background:var(--ok);color:#fff}
+.nstep.now{background:color-mix(in srgb,var(--accent) 16%,var(--surface));border-top-color:transparent}
+.nstep.now .ck{background:var(--accent);color:var(--accent-ink)}
+.nstep .t{flex:1}.nstep .m{font-size:14px;color:var(--muted)}
+.bigbtn{display:block;width:100%;border:0;border-radius:12px;background:var(--brand);color:var(--brand-ink);font-size:17px;font-weight:700;padding:15px 12px;min-height:54px}
+.fchips{display:flex;gap:6px;flex-wrap:wrap}
+.fchips button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:8px 14px;font-size:14px;font-weight:700;min-height:40px}
+.fchips button[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.slist{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:2px 12px}
+.srow{border-top:1px solid var(--line);padding:10px 0}
+.srow:first-child{border-top:0}
+.srow .srtop{display:flex;align-items:center;gap:8px}
+.srow .no{font-size:13px;font-weight:700;color:var(--muted);width:22px;flex:none;font-variant-numeric:tabular-nums}
+.srow .nm{flex:1;min-width:0;font-weight:700;font-size:15px;line-height:1.35}
+.sths{display:flex;gap:6px;flex:none}
+.sth{position:relative;width:72px;height:54px;border-radius:8px;border:1px solid var(--line);background:var(--chip);color:var(--muted);font-size:22px;padding:0;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.sths.n3 .sth{width:58px;height:44px;font-size:18px}
+.sth img{width:100%;height:100%;object-fit:cover;display:block}
+.sth .tg{position:absolute;left:2px;top:2px;font-size:10px;line-height:1.4;background:rgba(0,0,0,.62);color:#fff;border-radius:3px;padding:0 3px;font-weight:700}
+.sth.next{border:2px dashed var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--surface))}
+.srow .nadd{border:0;background:none;color:var(--brand);font-size:13px;font-weight:700;padding:6px 0 0 30px}
+.srow .note-in{margin-top:6px}
+.ui-simple #camMode,.ui-simple #p-check .toolbar .hint{display:none}
+.ui-simple .chk .seg button{flex:1;min-width:0;padding:9px 4px;font-size:15px}
+.chk .nadd{grid-column:2;justify-self:start;border:0;background:none;color:var(--brand);font-size:13px;font-weight:700;padding:2px 0}
+html:not(.ui-simple) .chk .nadd{display:none}
+.ui-simple .chk.nn input.note{display:none}
+.ui-simple #checks[data-f="blank"] .chk:not([data-v="blank"]),.ui-simple #checks[data-f="ng"] .chk:not([data-v="ng"]){display:none}
+.ui-simple #p-report .card:not(.showall) > .btnrow,.ui-simple #p-report .card:not(.showall) > .grid2,.ui-simple #p-report .card:not(.showall) > .om-bar,.ui-simple #p-report .card:not(.showall) > details.more,.ui-simple #p-report .card:not(.showall) > p.hint:not(#modeHint){display:none}
+.sheet-bg{position:fixed;inset:0;z-index:70;background:rgba(10,20,30,.45);display:flex;align-items:flex-end;justify-content:center}
+.sheet-bg[hidden]{display:none}
+.sheet{background:var(--surface);color:var(--ink);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom,0px) + 18px);max-height:88vh;overflow:auto}
+.sheet h3{margin:0 0 6px;font-size:17px;display:flex;justify-content:space-between;align-items:center}
+.sopt{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:transparent;color:var(--ink);padding:13px 4px;font-size:17px;font-weight:700}
+.sopt .i{font-size:24px;width:34px;text-align:center;flex:none}
+.sopt small{display:block;font-size:13px;color:var(--muted);font-weight:400}
+.uiseg{display:flex;gap:8px}
+.uiseg button{flex:1;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:12px 6px;font-weight:700;font-size:15px;min-height:48px}
+.uiseg button[aria-pressed="true"]{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.mlist .sopt:first-child{border-top:0}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <script src="okcommon.js"></script>
@@ -305,6 +369,7 @@ details.more[open] summary{margin-bottom:8px}
       <span class="site" id="hdrSite"></span>
     </div>
     <div class="progress" id="hdrProg"></div>
+    <div class="hsteps so" id="hdrSteps" aria-hidden="true"></div>
     <nav class="tabs" role="tablist">
       <button role="tab" id="tab-info" aria-selected="false" data-tab="info">現場</button>
       <button role="tab" id="tab-photo" aria-selected="true" data-tab="photo">写真</button>
@@ -319,6 +384,11 @@ details.more[open] summary{margin-bottom:8px}
 <main>
   <!-- 現場 -->
   <section class="panel" id="p-info" hidden>
+    <div class="card so" id="nextCard">
+      <h2>次にやること</h2>
+      <div id="nextSteps"></div>
+      <button type="button" class="bigbtn" id="nextGo"></button>
+    </div>
     <div class="card" id="repCard">
       <h2>報告</h2>
       <label class="f">表示中の報告<select id="repSel"></select></label>
@@ -389,21 +459,25 @@ details.more[open] summary{margin-bottom:8px}
       <p class="hint" id="iosHint" hidden>iPhone・iPadの場合：Safariで開き、画面下の共有ボタン（四角から矢印）→「ホーム画面に追加」を押してください。</p>
     </div>
     <p class="mode-note" id="camMode"></p>
-    <div class="toolbar">
+    <div class="fchips so" id="photoFilter" role="group" aria-label="表示する箇所"><button type="button" data-f="all" aria-pressed="true">すべて</button><button type="button" data-f="todo" aria-pressed="false">未撮影だけ</button></div>
+    <div class="toolbar co">
       <label class="tg"><input type="checkbox" id="onlyTodo"> 未撮影がある箇所だけ表示</label>
     </div>
     <div class="panel" id="slots"></div>
+    <button type="button" class="bigbtn so" id="btnNextShot" hidden></button>
   </section>
 
   <!-- チェック -->
   <section class="panel" id="p-check" hidden>
-    <div class="card">
+    <div class="card co">
       <div class="toolbar">
         <span class="hint" style="flex:1">結果を選んでください。「否」にすると異常箇所の写真を3枚まで撮影できます。備考は全項目に入力できます。</span>
         <button class="btn" id="btnAllOk">未記入をすべて「良」</button>
       </div>
     </div>
+    <div class="fchips so" id="chkFilter" role="group" aria-label="表示する項目"><button type="button" data-f="all" aria-pressed="true">すべて</button><button type="button" data-f="blank" aria-pressed="false">未記入</button><button type="button" data-f="ng" aria-pressed="false">否</button></div>
     <div class="card" id="checks"></div>
+    <button type="button" class="bigbtn so" id="btnAllOk2"></button>
   </section>
 
   <!-- 報告書 -->
@@ -411,6 +485,7 @@ details.more[open] summary{margin-bottom:8px}
     <div class="card">
       <h2>出力・連携</h2>
       <div class="stat" id="repStat"></div>
+      <button type="button" class="bigbtn so" id="btnSendSheet">送る・保存する</button>
       <div class="f">報告書に入れるもの（チェックしたものだけ出力します）</div>
       <div class="chkrow" role="group" aria-label="報告書に入れるもの">
         <label class="tg" data-feat="work"><input type="checkbox" class="outSel" id="out-cover" value="cover" checked> 作業報告書（1ページ目）</label>
@@ -464,7 +539,26 @@ details.more[open] summary{margin-bottom:8px}
   </section>
 
   <!-- 設定 -->
+  <!-- その他（シンプル版） -->
+  <section class="panel" id="p-more" hidden>
+    <div class="card mlist">
+      <button type="button" class="sopt" id="moreFolder"><span class="i">🗂️</span><span>報告書フォルダ<small>保存した報告書を現場ごとに見る・送る</small></span></button>
+      <button type="button" class="sopt" id="moreSet"><span class="i">⚙️</span><span>設定<small>撮影箇所・チェック項目・施工看板・テンプレート</small></span></button>
+      <button type="button" class="sopt" id="moreManual"><span class="i">📘</span><span>使い方マニュアル<small>図と手順で説明（アプリの更新もここから）</small></span></button>
+    </div>
+    <div class="card">
+      <h2>画面の表示</h2>
+      <div class="uiseg" role="group" aria-label="画面の表示"><button type="button" data-ui="simple">シンプル版</button><button type="button" data-ui="classic">今までの画面</button></div>
+      <p class="hint">どちらの画面でも、写真・入力・報告書は同じです。いつでも切り替えられます（このスマホで覚えます）。</p>
+    </div>
+  </section>
+
   <section class="panel" id="p-set" hidden>
+    <div class="card" id="uiCard">
+      <h2>画面の表示</h2>
+      <div class="uiseg" role="group" aria-label="画面の表示"><button type="button" data-ui="simple">シンプル版</button><button type="button" data-ui="classic">今までの画面</button></div>
+      <p class="hint">シンプル版は、下のボタンで画面を切り替え、「次にやること」から順に進められる見やすい画面です。どちらの画面でも、写真・入力・報告書は同じで、いつでも切り替えられます（このスマホで覚えます）。</p>
+    </div>
     <div class="card tplrecv" id="tplRecv" hidden></div>
     <div class="card tpledit" id="tplEditBar" hidden>
       <h2 id="tplEditTitle">テンプレートを編集中</h2>
@@ -583,6 +677,7 @@ details.more[open] summary{margin-bottom:8px}
 <div class="cam" id="cam" hidden>
   <div class="cam-top">
     <div class="t" id="camTitle"></div>
+    <button class="cam-btn" id="camLib">アルバムから選ぶ</button>
     <button class="cam-btn" id="camClose">閉じる</button>
   </div>
   <div class="cam-stage" id="camStage">
@@ -627,10 +722,29 @@ details.more[open] summary{margin-bottom:8px}
   <div class="pv-bar">
     <button type="button" class="btn pri" id="pvRetake">撮り直す</button>
     <button type="button" class="btn" id="pvRotate" aria-label="写真を右に90度回す">↻ 回転</button>
+    <button type="button" class="btn" id="pvLib">写真を選び直す</button>
+    <button type="button" class="btn" id="pvDel">削除</button>
     <button type="button" class="btn" id="pvSave">この写真を保存</button>
     <button type="button" class="btn" id="pvClose">閉じる</button>
   </div>
 </div>
+
+<nav class="bnav" id="bnav" aria-label="画面の切り替え">
+  <button type="button" data-go="info"><span class="ic">🏠</span>現場</button>
+  <button type="button" data-go="photo"><span class="ic">📷</span>写真</button>
+  <button type="button" data-go="check"><span class="ic">✅</span>チェック</button>
+  <button type="button" data-go="report"><span class="ic">📄</span>報告書</button>
+  <button type="button" data-go="more"><span class="ic">⋯</span>その他</button>
+</nav>
+<div class="sheet-bg" id="sendSheet" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sendTitle">
+  <h3><span id="sendTitle">送る・保存する</span><button type="button" class="btn" id="sendClose">閉じる</button></h3>
+  <button type="button" class="sopt" data-s="office"><span class="i">✉️</span><span>社内へメール<small>PDF付き。控えアドレスにも届きます</small></span></button>
+  <button type="button" class="sopt" data-s="cust"><span class="i">📨</span><span>お客様へメール<small>PDF付き。前回の送り先にチェックが入ります</small></span></button>
+  <button type="button" class="sopt" data-s="share"><span class="i">💬</span><span>LINE・Teamsなどで共有<small>スマホの共有画面からPDFを送ります</small></span></button>
+  <button type="button" class="sopt" data-s="folder"><span class="i">🗂️</span><span>報告書フォルダに保存<small>アプリ内のフォルダに保管します</small></span></button>
+  <button type="button" class="sopt" data-s="pdf"><span class="i">⬇️</span><span>端末にPDFを保存</span></button>
+  <button type="button" class="sopt" data-s="more"><span class="i">⋯</span><span>その他の操作<small>写真のまとめて保存・CSV・点検データ・保存先フォルダ</small></span></button>
+</div></div>
 <div class="toast" id="toast" hidden></div>
 
 <!-- メールで送る（共通部品） -->
@@ -673,6 +787,7 @@ details.more[open] summary{margin-bottom:8px}
 "use strict";
 const $=s=>document.querySelector(s);
 const LS="inspect-app-v2";
+try{if(localStorage.getItem(LS+"-ui")==="simple")document.documentElement.classList.add("ui-simple")}catch(e){}
 const STAGES=[["before","施工前"],["during","施工中"],["after","施工後"]];
 const STAGE_LABEL={before:"施工前",during:"施工中",after:"施工後",ng1:"異常",ng2:"異常",ng3:"異常"};
 const NG_MAX=3;
@@ -926,8 +1041,136 @@ function applyFeatures(){
   const lb=modeLabel(rep.cfg),hm=$("#hdrMode");hm.textContent=lb;hm.hidden=!lb;
   const cur=document.querySelector('.tabs button[aria-selected="true"]');
   if(cur&&cur.hidden)showTab(f.photo?"photo":"info",true);
+  syncBnav();
 }
 
+
+/* ===== シンプル版の画面（見せ方だけを変える。データ・処理は今までの画面と共通） ===== */
+function uiSimple(){return document.documentElement.classList.contains("ui-simple")}
+let curTab="photo";
+function setUI(v){
+  const s=v==="simple";document.documentElement.classList.toggle("ui-simple",s);
+  try{localStorage.setItem(LS+"-ui",s?"simple":"classic")}catch(e){}
+  document.querySelectorAll(".uiseg button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.ui===(s?"simple":"classic"))));
+  renderSlots();renderChecks();renderHeader();showTab(curTab,true);
+  toast(s?"シンプル版の画面にしました":"今までの画面にしました");
+}
+document.querySelectorAll(".uiseg button").forEach(b=>b.onclick=()=>setUI(b.dataset.ui));
+function syncUiSeg(){const s=uiSimple();document.querySelectorAll(".uiseg button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.ui===(s?"simple":"classic"))))}
+syncUiSeg();
+function syncBnav(){
+  document.querySelectorAll("#bnav button").forEach(b=>{
+    const g=b.dataset.go;
+    if(g!=="more"){const t=$("#tab-"+g);b.hidden=!!(t&&t.hidden)}
+    const on=g==="more"?["more","folder","set"].includes(curTab):g===curTab;
+    if(on)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");
+  });
+  $("#moreFolder").hidden=$("#tab-folder").hidden;
+}
+document.querySelectorAll("#bnav button").forEach(b=>b.onclick=()=>showTab(b.dataset.go));
+$("#moreFolder").onclick=()=>showTab("folder");
+$("#moreSet").onclick=()=>showTab("set");
+$("#moreManual").onclick=()=>{showTab("set");setTimeout(()=>{const m=$("#okManual");if(m)m.scrollIntoView({block:"start"})},80)};
+/* 次にやること */
+function nextShot(rep){
+  rep=rep||R();
+  for(const st of rep.cfg.stages)for(const s of rep.cfg.slots)if(!keys.has(pk(rep.id,s.id,st)))return {slot:s,stage:st};
+  return null;
+}
+function stepsOf(rep){
+  const f=featsOf(rep.cfg),c=counts(rep),m=rep.meta,a=[];
+  a.push({k:"info",t:"現場・作業者を入力",ok:!!(String(m.site||"").trim()&&m.date),m:String(m.site||"").trim()?"済み":"まだ"});
+  if(f.photo&&c.cells)a.push({k:"photo",t:"写真を撮る",ok:c.shot>=c.cells,m:c.shot+" / "+c.cells+"枚",left:c.cells-c.shot});
+  if(f.check&&rep.cfg.items.length)a.push({k:"check",t:"チェックを付ける",ok:c.blank===0,m:(rep.cfg.items.length-c.blank)+" / "+rep.cfg.items.length+(c.ng?"　否 "+c.ng:""),left:c.blank});
+  if(f.sign)a.push({k:"sign",t:"お客様のサイン",ok:!!m.signature,m:m.signature?"済み":"まだ"});
+  a.push({k:"send",t:"報告書を送る・保存する",ok:!!rep.sentAt,m:rep.sentAt?"済み":""});
+  return a;
+}
+function renderNext(){
+  const rep=R(),a=stepsOf(rep),cur=a.find(x=>!x.ok)||a[a.length-1];
+  const hs=$("#hdrSteps");hs.innerHTML="";a.forEach(x=>{const s=document.createElement("span");s.className=x.ok?"ok":(x===cur?"now":"");hs.appendChild(s)});
+  if(!uiSimple())return;
+  const box=$("#nextSteps");box.innerHTML="";
+  a.forEach((x,i)=>{const b=document.createElement("button");b.type="button";b.className="nstep"+(x.ok?" ok":"")+(x===cur&&!x.ok?" now":"");
+    b.innerHTML='<span class="ck"></span><span class="t"></span><span class="m"></span>';
+    b.querySelector(".ck").textContent=x.ok?"✓":String(i+1);b.querySelector(".t").textContent=x.t;b.querySelector(".m").textContent=(x.m?x.m+" ":"")+"›";
+    b.onclick=()=>goStep(x.k);box.appendChild(b)});
+  const g=$("#nextGo"),lbl={info:"現場名・作業日を入力する",photo:"写真を撮る",check:"チェックを付ける",sign:"お客様にサインをもらう",send:"報告書を送る・保存する"};
+  g.textContent=lbl[cur.k]+(cur.left&&!cur.ok?"（残り"+cur.left+(cur.k==="photo"?"枚":"項目")+"）":"");
+  g.onclick=()=>goStep(cur.k,true);
+}
+function goStep(k,act){
+  if(k==="info"){showTab("info");const el=$("#m-site");if(el){el.scrollIntoView({block:"center"});if(act)el.focus()}return}
+  if(k==="photo"){showTab("photo");if(act){const n=nextShot();if(n)openCamera(n.slot,n.stage)}return}
+  if(k==="check"){showTab("check");if(act){chkFilter="blank";applyChkFilter()}return}
+  if(k==="sign"){showTab("info");const s=$("#sig");if(s){s.scrollIntoView({block:"center"});if(act)s.click()}return}
+  if(k==="send"){showTab("report");if(act)openSend()}
+}
+/* 写真（シンプル版）：1箇所1行 */
+function renderSlotsSimple(rep,wrap,st,onlyTodo){
+  const n=nextShot(rep),list=document.createElement("div");list.className="slist";let shown=0;
+  rep.cfg.slots.forEach((s,i)=>{
+    const done=st.filter(x=>keys.has(pk(rep.id,s.id,x))).length;
+    if(onlyTodo&&done===st.length)return;shown++;
+    const row=document.createElement("div");row.className="srow";
+    const top=document.createElement("div");top.className="srtop";
+    const no=document.createElement("span");no.className="no";no.textContent=String(i+1).padStart(2,"0");
+    const nm=document.createElement("span");nm.className="nm";nm.textContent=s.name;
+    const ths=document.createElement("div");ths.className="sths"+(st.length>=3?" n3":"");
+    st.forEach(stage=>{
+      const k=pk(rep.id,s.id,stage),has=keys.has(k),b=document.createElement("button");b.type="button";
+      b.className="sth"+(!has&&n&&n.slot.id===s.id&&n.stage===stage?" next":"");
+      b.setAttribute("aria-label",s.name+" "+STAGE_LABEL[stage]+(has?"の写真を確認":"を撮影"));
+      if(has){const im=document.createElement("img");im.alt="";b.appendChild(im);thumbURL(k).then(u=>{if(u)im.src=u})}
+      else b.appendChild(document.createTextNode("＋"));
+      const tg=document.createElement("span");tg.className="tg";tg.textContent=STAGE_LABEL[stage].slice(-1);b.appendChild(tg);
+      b.onclick=()=>keys.has(k)?openViewer(s,stage):openCamera(s,stage);ths.appendChild(b);
+    });
+    top.append(no,nm,ths);row.appendChild(top);
+    if(!rep.notes)rep.notes={};
+    const mkNote=()=>{const nt=document.createElement("textarea");nt.className="note-in";nt.rows=2;nt.placeholder="備考（報告書の写真ページに載ります）";nt.setAttribute("aria-label",s.name+"の備考");
+      nt.value=rep.notes[s.id]||"";nt.oninput=()=>{rep.notes[s.id]=nt.value;persist()};return nt};
+    if(String(rep.notes[s.id]||"").trim())row.appendChild(mkNote());
+    else{const a=document.createElement("button");a.type="button";a.className="nadd";a.textContent="＋ 備考";
+      a.onclick=()=>{const nt=mkNote();a.replaceWith(nt);nt.focus()};row.appendChild(a)}
+    list.appendChild(row);
+  });
+  if(shown)wrap.appendChild(list);
+  const nb=$("#btnNextShot");nb.hidden=!n;
+  if(n){nb.textContent="続けて撮る（次："+n.slot.name+"　"+STAGE_LABEL[n.stage]+"）";nb.onclick=()=>{const x=nextShot();if(x)openCamera(x.slot,x.stage)}}
+  return shown;
+}
+$("#photoFilter").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  $("#onlyTodo").checked=b.dataset.f==="todo";syncPhotoFilter();renderSlots()});
+function syncPhotoFilter(){const t=$("#onlyTodo").checked;document.querySelectorAll("#photoFilter button").forEach(b=>b.setAttribute("aria-pressed",String((b.dataset.f==="todo")===t)))}
+/* チェック（シンプル版）：未記入・否で絞り込み */
+let chkFilter="all";
+function applyChkFilter(){
+  $("#checks").dataset.f=chkFilter;
+  document.querySelectorAll("#chkFilter button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.f===chkFilter)));
+  const rep=R(),c=counts(rep),lb={all:"すべて",blank:"未記入 "+c.blank,ng:"否 "+c.ng};
+  document.querySelectorAll("#chkFilter button").forEach(b=>b.textContent=lb[b.dataset.f]);
+  const b2=$("#btnAllOk2");b2.hidden=!c.blank||!rep.cfg.items.length;b2.textContent="残り"+c.blank+"項目をすべて「良」にする";
+}
+$("#chkFilter").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;chkFilter=b.dataset.f;applyChkFilter()});
+$("#btnAllOk2").onclick=()=>$("#btnAllOk").click();
+/* 報告書（シンプル版）：送る・保存するをまとめる */
+function openSend(){
+  const f=FT();
+  $("#sendSheet").querySelector('[data-s="share"]').hidden=$("#btnShare").hidden;
+  $("#sendSheet").querySelector('[data-s="folder"]').hidden=!f.folder;
+  $("#sendSheet").hidden=false;
+}
+function closeSend(){$("#sendSheet").hidden=true}
+$("#btnSendSheet").onclick=openSend;$("#sendClose").onclick=closeSend;
+$("#sendSheet").addEventListener("click",e=>{
+  if(e.target.id==="sendSheet"){closeSend();return}
+  const b=e.target.closest(".sopt");if(!b)return;const s=b.dataset.s;closeSend();
+  if(s==="more"){const c=$("#btnSendSheet").closest(".card");c.classList.add("showall");c.scrollIntoView({block:"start"});return}
+  const rep=R();rep.sentAt=Date.now();persist();
+  const t={office:'[data-om="office"]',cust:'[data-om="cust"]',share:"#btnShare",folder:"#btnFolderSave",pdf:"#btnPdf"}[s];
+  const el=document.querySelector(t);if(el)el.click();
+});
 /* ---------- header / tabs ---------- */
 function counts(rep){
   rep=rep||R();const st=rep.cfg.stages;
@@ -942,14 +1185,17 @@ function renderHeader(){
   const parts=featsOf(rep.cfg).photo?[["写真",c.shot+"/"+c.cells]]:[];
   if(rep.cfg.items.length&&featsOf(rep.cfg).check)parts.push(["チェック",(rep.cfg.items.length-c.blank)+"/"+rep.cfg.items.length],["否",c.ng]);
   parts.forEach(([k,v])=>{const s=document.createElement("span");s.textContent=k+" "+v;p.appendChild(s)});
-  applyFeatures();
+  applyFeatures();renderNext();
 }
 let setDirty=false;
 function showTab(name,force){
   if(!force&&setDirty&&!$("#p-set").hidden&&name!=="set"){askUnsaved(name);return}
   if(name!=="set")setDirty=false;
+  if(name==="more"&&!uiSimple())name="set";
+  curTab=name;
   document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===name)));
-  ["info","photo","check","report","folder","set"].forEach(n=>$("#p-"+n).hidden=n!==name);
+  ["info","photo","check","report","folder","set","more"].forEach(n=>$("#p-"+n).hidden=n!==name);
+  syncBnav();if(name==="info")renderNext();if(name==="report")$("#btnSendSheet").closest(".card").classList.remove("showall");
   if(name==="report"){fillSaveFolder();buildReport()}
   if(name==="folder")renderFolders();
   if(name==="set")fillSettings();
@@ -1153,8 +1399,9 @@ function ghostKeyFor(rep,slot,stage){
 }
 function renderSlots(){
   const rep=R(),wrap=$("#slots"),st=rep.cfg.stages,onlyTodo=$("#onlyTodo").checked;
-  wrap.innerHTML="";let shown=0;
-  rep.cfg.slots.forEach((s,i)=>{
+  wrap.innerHTML="";let shown=0;syncPhotoFilter();
+  if(uiSimple())shown=renderSlotsSimple(rep,wrap,st,onlyTodo);
+  else rep.cfg.slots.forEach((s,i)=>{
     const done=st.filter(x=>keys.has(pk(rep.id,s.id,x))).length;
     if(onlyTodo&&done===st.length)return;shown++;
     const el=document.createElement("div");el.className="slot";
@@ -1341,7 +1588,7 @@ function renderChecks(){
   $("#btnAllOk").disabled=false;
   rep.cfg.items.forEach((it,i)=>{
     const ck=rep.checks[it.id]||{v:"",note:""};
-    const row=document.createElement("div");row.className="chk"+(ck.v==="ng"?" ng":"");
+    const row=document.createElement("div");row.className="chk"+(ck.v==="ng"?" ng":"")+(!String(ck.note||"").trim()&&ck.v!=="ng"?" nn":"");row.dataset.v=ck.v||"blank";
     const no=document.createElement("span");no.className="no";no.textContent=i+1;
     const tx=document.createElement("span");tx.className="txt";tx.textContent=it.text;
     const seg=document.createElement("div");seg.className="seg";
@@ -1355,6 +1602,7 @@ function renderChecks(){
     n.setAttribute("aria-label",(i+1)+"番 "+it.text+" の備考");
     n.oninput=()=>{const c=rep.checks[it.id]||{v:"",note:""};c.note=n.value;rep.checks[it.id]=c;persist()};
     row.appendChild(n);
+    if(row.classList.contains("nn")){const a=document.createElement("button");a.type="button";a.className="nadd";a.textContent="＋ 備考";a.onclick=()=>{row.classList.remove("nn");a.remove();n.focus()};row.appendChild(a)}
     const ngKeys=[];for(let m=1;m<=NG_MAX;m++){const k=pk(rep.id,ngSid(it.id),"ng"+m);if(keys.has(k))ngKeys.push(["ng"+m,k])}
     if(ck.v==="ng"||ngKeys.length){
       const strip=document.createElement("div");strip.className="ngstrip";
@@ -1382,6 +1630,7 @@ function renderChecks(){
     }
     w.appendChild(row);
   });
+  applyChkFilter();
 }
 $("#btnAllOk").onclick=()=>{const rep=R();rep.cfg.items.forEach(it=>{const c=rep.checks[it.id];if(!c||!c.v)rep.checks[it.id]={v:"ok",note:(c&&c.note)||""}});persist();renderChecks();toast("未記入の項目を「良」にしました")};
 
@@ -2138,6 +2387,9 @@ function closeViewer(){if(!PV)return;$("#pv").hidden=true;document.body.style.ov
 $("#pvClose").onclick=closeViewer;$("#pvX").onclick=closeViewer;
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&PV)closeViewer()});
 $("#pvRetake").onclick=()=>{if(!PV)return;const {slot,stage}=PV;closeViewer();openCamera(slot,stage)};
+$("#pvLib").onclick=()=>{if(!PV)return;const {slot,stage}=PV;closeViewer();cur={slot,stage};$("#fileLib").value="";$("#fileLib").click()};
+$("#pvDel").onclick=()=>{if(!PV)return;const b=$("#pvDel"),k=pk(R().id,PV.slot.id,PV.stage);armDelete(b,async()=>{closeViewer();await delPhoto(k);renderSlots();renderChecks();persist();toast("写真を削除しました")})};
+$("#camLib").onclick=()=>{if(!cur)return;$("#fileLib").value="";$("#fileLib").click()};
 $("#pvSave").onclick=async()=>{if(!PV)return;await saveFile(PV.blob,PV.name)};
 // 保存済みの写真の回転：看板を入れる前の写真を回して、看板を入れ直して保存し直す
 $("#pvRotate").onclick=async()=>{
