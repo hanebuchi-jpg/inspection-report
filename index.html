@@ -130,6 +130,9 @@ details.more[open] summary{margin-bottom:8px}
 .chk input.note{grid-column:2;border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:6px 8px;font-size:13px;min-width:0}
 .chk.ng .txt{color:var(--ng);font-weight:700}
 .grid3{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:10px}
+.tnow{display:flex;gap:4px;align-items:stretch}.tnow input{flex:1;min-width:0}.tnow button{flex:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:6px;padding:0 7px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+#wkChips:empty,#wkChipsWrap[hidden]{display:none}#wkChipsWrap{margin-top:8px}
+.autonote{font-size:12px;color:var(--muted);margin:6px 0 0}
 @media (max-width:480px){.grid3{grid-template-columns:1fr 1fr}.grid3 .f:first-child{grid-column:1/-1}}
 .suffix,.worker{display:flex;align-items:center;gap:8px}
 .suffix input,.worker input{flex:1;min-width:0;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px 10px}
@@ -395,6 +398,7 @@ html:not(.ui-simple) .chk .nadd{display:none}
       <p class="hint" id="repTplInfo"></p>
       <div class="btnrow">
         <button class="btn pri" id="btnNewRep">新しい報告を作成</button>
+        <button class="btn" id="btnAgain">同じ現場でもう一度</button>
         <button class="btn warn" id="btnDelRep">この報告を削除</button>
       </div>
       <div id="repArea"></div>
@@ -406,9 +410,10 @@ html:not(.ui-simple) .chk .nadd{display:none}
       <label class="f">現場名<span class="suffix"><input id="m-site" autocomplete="off"><span>様</span></span></label>
       <div class="grid3">
         <label class="f">作業日<input id="m-date" type="date"></label>
-        <label class="f" data-feat="detail">開始<input id="m-start" type="time"></label>
-        <label class="f" data-feat="detail">終了<input id="m-end" type="time"></label>
+        <label class="f" data-feat="detail">開始<span class="tnow"><input id="m-start" type="time"><button type="button" data-now="start" aria-label="開始に今の時刻を入れる">今</button></span></label>
+        <label class="f" data-feat="detail">終了<span class="tnow"><input id="m-end" type="time"><button type="button" data-now="end" aria-label="終了に今の時刻を入れる">今</button></span></label>
       </div>
+      <p class="autonote" data-feat="detail">開始は最初の写真を撮った時刻、終了はサインをもらった時刻が自動で入ります（空欄のときだけ）。</p>
     </div>
     <div class="card" data-feat="detail">
       <h2>作業箇所・作業内容</h2>
@@ -422,13 +427,15 @@ html:not(.ui-simple) .chk .nadd{display:none}
     </div>
     <div class="card" data-feat="detail">
       <h2>作業者 <span class="slot-cnt" id="wcount"></span></h2>
-      <label class="f">作業責任者<span class="worker"><span class="mk">①</span><input id="m-inspector" autocomplete="off"></span></label>
+      <label class="f">作業責任者<span class="worker"><span class="mk">①</span><input id="m-inspector" autocomplete="off" list="dl-people"></span></label>
       <div class="f">作業員<div id="workers" style="display:flex;flex-direction:column;gap:8px"></div></div>
       <div class="btnrow"><button class="btn" id="addWorker">＋ 作業員を追加</button></div>
+      <div id="wkChipsWrap" hidden><div class="hint">前に入れた人（押すと追加）</div><div class="chips" id="wkChips"></div></div>
+      <datalist id="dl-people"></datalist>
     </div>
     <div class="card" data-feat="detail">
       <h2>作業報告・特記事項</h2>
-      <p class="hint">ワックス塗布数、剥離時期、駆除状況、設備状況、什器・備品・商品等の破損、緊急事態の有無など。下のボタンで項目名を追加できます。</p>
+      <p class="hint">ワックス塗布数、剥離時期、駆除状況、設備状況、什器・備品・商品等の破損、緊急事態の有無など。下のボタンで項目名を追加できます。<span data-feat="check">チェックで「否」にした項目は「【否】項目名：備考」の形で自動で入ります（あとから書き直せます）。</span></p>
       <div class="chips" id="noteChips">
         <button type="button" data-t="ワックス塗布数：">ワックス塗布数</button>
         <button type="button" data-t="次回剥離時期：">剥離時期</button>
@@ -498,6 +505,7 @@ html:not(.ui-simple) .chk .nadd{display:none}
         <label class="f">保存先フォルダ<select id="saveFolder"></select></label>
         <button class="btn pri" id="btnFolderSave">報告書フォルダに保存</button>
       </div>
+      <label class="tg" data-feat="folder" id="autoFolderWrap"><input type="checkbox" id="autoFolder"> 送った・保存したPDFを報告書フォルダにも自動で保存する</label>
       <label class="f" id="newFolderWrap" hidden>新しいフォルダ名<input id="newFolderName" placeholder="例：〇〇ショッピングセンター"></label>
       <div class="btnrow">
         <button class="btn" id="btnPdf">端末にPDFを保存</button>
@@ -542,6 +550,7 @@ html:not(.ui-simple) .chk .nadd{display:none}
   <!-- その他（シンプル版） -->
   <section class="panel" id="p-more" hidden>
     <div class="card mlist">
+      <button type="button" class="sopt" id="moreAgain"><span class="i">🔁</span><span>同じ現場でもう一度<small>現場・作業者・時間帯・設定を引き継いで、今日の報告を作ります</small></span></button>
       <button type="button" class="sopt" id="moreFolder"><span class="i">🗂️</span><span>報告書フォルダ<small>保存した報告書を現場ごとに見る・送る</small></span></button>
       <button type="button" class="sopt" id="moreSet"><span class="i">⚙️</span><span>設定<small>撮影箇所・チェック項目・施工看板・テンプレート</small></span></button>
       <button type="button" class="sopt" id="moreManual"><span class="i">📘</span><span>使い方マニュアル<small>図と手順で説明（アプリの更新もここから）</small></span></button>
@@ -1162,7 +1171,8 @@ function openSend(){
   $("#sendSheet").hidden=false;
 }
 function closeSend(){$("#sendSheet").hidden=true}
-$("#btnSendSheet").onclick=openSend;$("#sendClose").onclick=closeSend;
+$("#btnSendSheet").onclick=openSend;
+$("#moreAgain").onclick=againReport;$("#sendClose").onclick=closeSend;
 $("#sendSheet").addEventListener("click",e=>{
   if(e.target.id==="sendSheet"){closeSend();return}
   const b=e.target.closest(".sopt");if(!b)return;const s=b.dataset.s;closeSend();
@@ -1211,6 +1221,7 @@ const metaFields=["customer","site","date","start","end","inspector","note","sal
 const MK="①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳";
 function fillMeta(){const m=R().meta;metaFields.forEach(f=>{$("#m-"+f).value=m[f]||""});renderWRows();renderWorkers();padW=0;sizePad();renderSignState()}
 metaFields.forEach(f=>$("#m-"+f).addEventListener("input",e=>{R().meta[f]=e.target.value;persist();if(f==="site"||f==="date")renderRepSel();if(f==="inspector")wcount()}));
+$("#m-inspector").addEventListener("change",()=>renderPeople());
 /* 作業箇所・作業内容 */
 $("#noteChips").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const ta=$("#m-note");
   ta.value=(ta.value&&!ta.value.endsWith("\n")?ta.value+"\n":ta.value)+b.dataset.t;R().meta.note=ta.value;persist();ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length)});
@@ -1245,6 +1256,29 @@ $("#copySlots").onclick=()=>{
   const n=overwriteRows(R());persist();renderWRows();
   toast(n?"作業箇所を撮影箇所 "+n+" 件で上書きしました":"撮影箇所が設定されていません");
 };
+/* 開始・終了：「今」ボタン、最初の写真で開始・サインで終了を自動で入れる（空欄のときだけ） */
+const hhmm=d=>{d=d||new Date();return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
+function setTimeField(k,v){const m=R().meta;m[k]=v;const el=$("#m-"+k);if(el)el.value=v;persist()}
+document.querySelectorAll("[data-now]").forEach(b=>b.onclick=e=>{e.preventDefault();setTimeField(b.dataset.now,hhmm());toast((b.dataset.now==="start"?"開始":"終了")+"に "+hhmm()+" を入れました")});
+function autoTime(k){const rep=R();if(!featsOf(rep.cfg).detail||String(rep.meta[k]||"").trim())return false;setTimeField(k,hhmm());return true}
+/* 作業員：前の報告に入れた人から選ぶ */
+function pastPeople(){
+  const seen=new Set(),out=[];
+  [...D.reports].sort((a,b)=>b.created-a.created).forEach(r=>[r.meta.inspector,...(r.meta.workers||[])].forEach(v=>{v=String(v||"").trim();if(v&&!seen.has(v)){seen.add(v);out.push(v)}}));
+  return out;
+}
+function renderPeople(){
+  const m=R().meta,cur=new Set([m.inspector,...m.workers].map(v=>String(v||"").trim())),all=pastPeople();
+  const dl=$("#dl-people");dl.innerHTML="";all.slice(0,40).forEach(v=>{const o=document.createElement("option");o.value=v;dl.appendChild(o)});
+  const box=$("#wkChips"),show=all.filter(v=>!cur.has(v)).slice(0,12),key=show.join("\n");
+  // 入力欄から指を離した直後に並べ直すと押したボタンが消えるので、中身が同じなら作り直さない
+  if(box.dataset.k===key&&box.children.length===show.length){$("#wkChipsWrap").hidden=!show.length;return}
+  box.dataset.k=key;box.innerHTML="";
+  show.forEach(v=>{const b=document.createElement("button");b.type="button";b.textContent="＋ "+v;
+    b.onclick=()=>{const mm=R().meta;if(!String(mm.inspector||"").trim()){mm.inspector=v;$("#m-inspector").value=v}else{const i=mm.workers.findIndex(x=>!String(x||"").trim());if(i>=0)mm.workers[i]=v;else mm.workers.push(v)}persist();renderWorkers()};
+    box.appendChild(b)});
+  $("#wkChipsWrap").hidden=!box.children.length;
+}
 /* 作業員 */
 function renderWorkers(){
   const m=R().meta,w=$("#workers");w.innerHTML="";
@@ -1255,9 +1289,9 @@ function renderWorkers(){
     inp.oninput=()=>{m.workers[i]=inp.value;persist();wcount()};
     const x=document.createElement("button");x.className="xbtn";x.textContent="削除";x.setAttribute("aria-label","作業員"+(i+2)+"を削除");
     x.onclick=()=>{m.workers.splice(i,1);persist();renderWorkers()};
-    row.append(mk,inp,x);w.appendChild(row);
+    row.append(mk,inp,x);w.appendChild(row);inp.setAttribute("list","dl-people");inp.onchange=renderPeople;
   });
-  wcount();
+  wcount();renderPeople();
 }
 function wcount(){const m=R().meta,n=[m.inspector,...m.workers].filter(v=>v&&String(v).trim()).length;$("#wcount").textContent="合計 "+n+" 名";return n}
 $("#addWorker").onclick=()=>{const m=R().meta;m.workers.push("");persist();renderWorkers();const el=$("#wk"+(m.workers.length-1));if(el)el.focus()};
@@ -1328,7 +1362,7 @@ const SF=(()=>{
 })();
 function drawSigPreview(ctx,url,w,h){const im=new Image();im.onload=()=>{const k=Math.min(w/im.naturalWidth,(h-16)/im.naturalHeight);
   const dw=im.naturalWidth*k,dh=im.naturalHeight*k;ctx.drawImage(im,(w-dw)/2,(h-dh)/2,dw,dh)};im.src=url}
-const openSig=()=>SF.open(sig=>{const m=R().meta;m.signature=sig;m.signedAt=Date.now();m.signHash=contentHash();persist();padW=0;sizePad();renderSignState()});
+const openSig=()=>SF.open(sig=>{const m=R().meta;const endSet=autoTime("end");m.signature=sig;m.signedAt=Date.now();m.signHash=contentHash();if(endSet)toast("終了時刻に "+m.end+" を入れました");persist();padW=0;sizePad();renderSignState()});
 pad.addEventListener("click",openSig);pad.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openSig()}});
 $("#sigClear").onclick=()=>{const m=R().meta;m.signature="";m.signedAt=0;m.signHash="";persist();padW=0;sizePad();if(pctx)pctx.clearRect(0,0,pad.width,pad.height);renderSignState()};
 window.addEventListener("resize",()=>{if(!$("#p-info").hidden){padW=0;sizePad()}});
@@ -1365,6 +1399,18 @@ $("#btnNewRep").onclick=()=>{
     const f=["m-customer","m-site"].map(id=>$("#"+id)).find(el=>!el.closest("[hidden]")&&!el.value.trim())||$("#m-site");try{f.focus({preventScroll:true})}catch(e){f.focus()}
   };
 };
+/* 同じ現場でもう一度：表示中の報告の現場・作業者・時間帯・作業箇所・設定を引き継いで、今日の報告を作る */
+function againReport(){
+  const rep=R(),m=rep.meta;
+  const r={id:"r"+uid(),tplId:rep.tplId,tplName:rep.tplName,created:Date.now(),
+    meta:Object.assign(blankMeta(),{customer:m.customer||"",site:m.site||"",start:m.start||"",end:m.end||"",inspector:m.inspector||"",
+      workers:[...(m.workers||[])],rows:clone(m.rows&&m.rows.length?m.rows:[{place:"",content:"",type:"定期"}]),sales:m.sales||""}),
+    cfg:clone(rep.cfg),checks:{}};
+  D.reports.push(r);D.current=r.id;dropAllThumbs();persist();renderAll();$("#repArea").innerHTML="";
+  showTab(featsOf(r.cfg).photo&&!(featsOf(r.cfg).detail||featsOf(r.cfg).sign)?"photo":"info",true);
+  toast("「"+(m.site||"現場名未入力")+"」の今日の報告を作りました");
+}
+$("#btnAgain").onclick=againReport;
 $("#btnDelRep").onclick=()=>{
   const a=$("#repArea");a.innerHTML="";
   const box=document.createElement("div");box.className="inline-confirm";
@@ -1548,6 +1594,7 @@ async function acceptPhoto(){
     if(raw){await pPut(k+"|r",await toBlob(raw,.9));await pPut(k+"|m",{board:boardActive()})}}
   finally{bs.forEach(b=>b.disabled=false)}
   const done={slot:cur.slot,stage:cur.stage};
+  if(!/^ng/.test(cur.stage)&&autoTime("start"))toast("開始時刻に "+R().meta.start+" を入れました");
   closeCamera();renderSlots();renderChecks();persist();
   return done;
 }
@@ -1582,6 +1629,16 @@ function updateModeNote(){
 }
 
 /* ---------- checklist ---------- */
+/* チェックの「否」を作業報告・特記事項に自動で入れる（「【否】項目名：備考」の1行。良などに戻すと消す） */
+function syncNgNote(rep,it){
+  const f=featsOf(rep.cfg);if(!f.check||!f.detail)return;
+  const ck=rep.checks[it.id]||{},head="【否】"+it.text,note=String(ck.note||"").trim().replace(/\s*\n\s*/g," ");
+  const lines=String(rep.meta.note||"").split("\n"),i=lines.findIndex(l=>l===head||l.startsWith(head+"："));
+  if(ck.v==="ng"){const line=head+(note?"："+note:"");if(i>=0)lines[i]=line;else{while(lines.length&&!lines[lines.length-1].trim())lines.pop();lines.push(line)}}
+  else if(i>=0)lines.splice(i,1);else return;
+  rep.meta.note=lines.join("\n");
+  if(rep===R()){const ta=$("#m-note");if(ta&&document.activeElement!==ta)ta.value=rep.meta.note}
+}
 function renderChecks(){
   const rep=R(),w=$("#checks");w.innerHTML="";
   if(!rep.cfg.items.length){const e=document.createElement("p");e.className="hint";e.textContent="チェック項目が設定されていません。設定タブで追加できます。";w.appendChild(e);$("#btnAllOk").disabled=true;return}
@@ -1594,13 +1651,14 @@ function renderChecks(){
     const seg=document.createElement("div");seg.className="seg";
     [["ok","良"],["ng","否"],["na","該当なし"]].forEach(([v,l])=>{
       const b=document.createElement("button");b.dataset.v=v;b.textContent=l;b.setAttribute("aria-pressed",String(ck.v===v));
-      b.onclick=()=>{const c=rep.checks[it.id]||{v:"",note:""};c.v=c.v===v?"":v;rep.checks[it.id]=c;persist();renderChecks()};
+      b.onclick=()=>{const c=rep.checks[it.id]||{v:"",note:""};c.v=c.v===v?"":v;rep.checks[it.id]=c;syncNgNote(rep,it);persist();renderChecks()};
       seg.appendChild(b);
     });
     row.append(no,tx,seg);
     const n=document.createElement("input");n.className="note";n.placeholder=ck.v==="ng"?"備考（異常の状況・対応）":"備考";n.value=ck.note||"";n.id="note-"+it.id;
     n.setAttribute("aria-label",(i+1)+"番 "+it.text+" の備考");
     n.oninput=()=>{const c=rep.checks[it.id]||{v:"",note:""};c.note=n.value;rep.checks[it.id]=c;persist()};
+    n.onchange=()=>{syncNgNote(rep,it);persist()};
     row.appendChild(n);
     if(row.classList.contains("nn")){const a=document.createElement("button");a.type="button";a.className="nadd";a.textContent="＋ 備考";a.onclick=()=>{row.classList.remove("nn");a.remove();n.focus()};row.appendChild(a)}
     const ngKeys=[];for(let m=1;m<=NG_MAX;m++){const k=pk(rep.id,ngSid(it.id),"ng"+m);if(keys.has(k))ngKeys.push(["ng"+m,k])}
@@ -2455,7 +2513,7 @@ async function makePdf(btn){
   pages.forEach((u,i)=>{if(i)pdf.addPage();pdf.addImage(u,"JPEG",0,0,210,297)});
   return pdf.output("blob");
 }
-$("#btnPdf").onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.textContent="作成中…";try{const blob=await makePdf(b);if(blob)await saveFile(blob,fname("pdf",outName()))}finally{b.disabled=false;b.textContent="端末にPDFを保存"}};
+$("#btnPdf").onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.textContent="作成中…";let saved=null;try{const blob=await makePdf(b);if(blob){await saveFile(blob,fname("pdf",outName()));saved=blob}}finally{b.disabled=false;b.textContent="端末にPDFを保存"}if(saved)autoFolder(saved)};
 
 /* ---------- 報告書フォルダ ---------- */
 const docKey=id=>"doc|"+id;
@@ -2483,6 +2541,31 @@ function fillSaveFolder(){
 }
 $("#saveFolder").onchange=()=>{$("#newFolderWrap").hidden=$("#saveFolder").value!=="__new";if(!$("#newFolderWrap").hidden)$("#newFolderName").focus()};
 async function pageThumb(u){const im=await loadImg(u);const w=200,h=Math.round(w*im.naturalHeight/im.naturalWidth);const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(im,0,0,w,h);return toBlob(c,.7)}
+/* 報告書フォルダに入れる（手で保存・送ったときの自動保存で共通） */
+function repSig(rep){rep=rep||R();return [rep.id,contentHash(rep),selKey(),counts(rep).shot,JSON.stringify(rep.notes||{})].join("|")}
+async function saveDocTo(folder,blob){
+  const pages=await getPages();
+  const mode=outName(),rep=R(),id="d"+uid();
+  let name=fname("pdf",mode);
+  const used=new Set(folderDocs(folder.id).map(d=>d.name));
+  if(used.has(name)){let i=2;const base=name.replace(/\.pdf$/,"");while(used.has(base+"("+i+").pdf"))i++;name=base+"("+i+").pdf"}
+  await pPut(docKey(id),blob);
+  try{await pPut(docKey(id)+"|t",await pageThumb(pages[0]))}catch(err){}
+  D.docs.push({id,folderId:folder.id,name,mode,site:rep.meta.site,date:rep.meta.date,reportId:rep.id,created:Date.now(),size:blob.size,pages:pages.length});
+  rep.savedSig=repSig(rep);
+  persist();fillSaveFolder();
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(err){}
+}
+/* 送った（共有・メール・端末に保存）PDFを、同じ内容がまだ入っていなければ報告書フォルダにも入れる */
+async function autoFolder(blob){
+  try{
+    const rep=R();if(!blob||!featsOf(rep.cfg).folder||D.autoFolder===false||rep.savedSig===repSig(rep))return;
+    const sv=$("#saveFolder").value,folder=(sv&&sv!=="__auto"&&sv!=="__new"&&D.folders.find(f=>f.id===sv))||ensureFolder(autoFolderName(rep));
+    await saveDocTo(folder,blob);toast("報告書フォルダ「"+folder.name+"」にも保存しました");
+  }catch(e){}
+}
+$("#autoFolder").checked=D.autoFolder!==false;
+$("#autoFolder").onchange=e=>{D.autoFolder=e.target.checked;persist();toast(e.target.checked?"送ったPDFを報告書フォルダにも保存します":"報告書フォルダへの自動保存をやめました")};
 $("#btnFolderSave").onclick=async e=>{
   const b=e.currentTarget,sv=$("#saveFolder").value;
   let folder;
@@ -2492,16 +2575,7 @@ $("#btnFolderSave").onclick=async e=>{
   const label=b.textContent;b.disabled=true;b.textContent="作成中…";
   try{
     const blob=await makePdf(b);if(!blob)return;
-    const pages=await getPages();
-    const mode=outName(),rep=R(),id="d"+uid();
-    let name=fname("pdf",mode);
-    const used=new Set(folderDocs(folder.id).map(d=>d.name));
-    if(used.has(name)){let i=2;const base=name.replace(/\.pdf$/,"");while(used.has(base+"("+i+").pdf"))i++;name=base+"("+i+").pdf"}
-    await pPut(docKey(id),blob);
-    try{await pPut(docKey(id)+"|t",await pageThumb(pages[0]))}catch(err){}
-    D.docs.push({id,folderId:folder.id,name,mode,site:rep.meta.site,date:rep.meta.date,reportId:rep.id,created:Date.now(),size:blob.size,pages:pages.length});
-    persist();fillSaveFolder();$("#newFolderName").value="";
-    try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(err){}
+    await saveDocTo(folder,blob);$("#newFolderName").value="";
     toast("「"+folder.name+"」フォルダに保存しました");
   }finally{b.disabled=false;b.textContent=label}
 };
@@ -2617,9 +2691,9 @@ $("#btnShare").onclick=async e=>{
     try{const blob=await makePdf(b);if(!blob)return;f=new File([blob],fname("pdf",outName()),{type:"application/pdf"});sharePrep={rid,t:Date.now(),file:f}}
     finally{b.disabled=false;b.textContent=SHARE_LBL}
   }
-  if(!canFileShare){await saveFile(f,f.name);toast("この端末では共有画面を開けないため、PDFを保存しました。保存したPDFを送ってください");sharePrep=null;return}
+  if(!canFileShare){await saveFile(f,f.name);toast("この端末では共有画面を開けないため、PDFを保存しました。保存したPDFを送ってください");sharePrep=null;autoFolder(f);return}
   b.textContent=SHARE_LBL;
-  try{await navigator.share({files:[f],title:R().cfg.title});sharePrep=null}
+  try{await navigator.share({files:[f],title:R().cfg.title});sharePrep=null;autoFolder(f)}
   catch(err){
     if(err.name==="AbortError"){sharePrep=null;return}
     if(err.name==="NotAllowedError"){b.textContent="準備できました。もう一度押して共有";setTimeout(()=>{if(b.textContent!==SHARE_LBL&&!b.disabled)b.textContent=SHARE_LBL},120000);return}
@@ -2640,7 +2714,7 @@ const OM_CFG={key:"ok-houkoku-mail-v1",siteWord:"お客様",
       body:"お疲れさまです。\n{お客様・現場}様の作業報告書を送ります。\n\n作業日：{作業日}\n作業時間：{開始}〜{終了}\n作業内容：{作業内容}\n作業責任者：{作業責任者}\n営業担当者：{営業担当者}\n\n添付のPDFをご確認ください。",
       hint:"社内の送り先を登録します。送るときは、ここに登録したアドレスが最初からすべてチェックされています。"}},
   pdf:async()=>{const b=await makePdf(null);return b?new File([b],fname("pdf",outName()),{type:"application/pdf"}):null},
-  save:f=>saveFile(f,f.name)};
+  save:f=>saveFile(f,f.name),sent:f=>autoFolder(f)};
 /* ---------- メールで送る（共通部品：PDFは共有画面で添付／宛先はコピー・ショートカット・mailto） ---------- */
 (function(C){
   const q=s=>document.querySelector(s);
@@ -2737,11 +2811,12 @@ const OM_CFG={key:"ok-houkoku-mail-v1",siteWord:"お客様",
   const toList=()=>M[G].list.filter(a=>sel.has(a.addr)).map(a=>a.addr);
   function needTo(){const to=toList();if(!to.length){msg("#omMsg","送り先にチェックを入れてください（下の欄から新しいアドレスも追加できます）");return null}M.last[siteKey()]=to;keep();return to}
   async function getPdf(b){
-    let f=prep&&prep.file;if(f)return f;
+    let f=prep&&prep.file;if(f){if(C.sent)C.sent(f);return f}
     const L=b.textContent;b.disabled=true;b.textContent="PDFを作成中…";
     try{f=prep?await prep.p:null;if(!f)f=await C.pdf()}catch(err){f=null}finally{b.disabled=false;b.textContent=L}
     if(!f){msg("#omMsg","PDFを作成できませんでした。報告書に入れるものを確かめるか、電波のある場所で開き直してから、もう一度押してください");return null}
     if(prep)prep.file=f;else prep={file:f};
+    if(C.sent)C.sent(f);
     f.__late=true;return f;
   }
   async function sharePdf(f,data,done,btn){
