@@ -7351,7 +7351,7 @@ async function mvSave(){ const v={...sheet.v}; if(!v.itemId) return toast('品�
 
 /* ---------- 物品の発注書 ---------- */
 SHEETS.purchase=()=>{ const p=sheet.p, ed=canStock()&&!['入荷済','取消'].includes(p.status); const its=items();
-  const rows=(p.lines||[]).map((l,i)=>`<tr><td>${ed?`<select class="inp" data-pl="${i}" data-k="itemId"><option value="">選ぶ</option>${its.map(x=>`<option value="${x.id}" ${x.id===l.itemId?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`:esc(l.name||itemName(l.itemId))}</td>
+  const rows=(p.lines||[]).map((l,i)=>`<tr><td>${ed&&l.free?`<input class="inp" data-pl="${i}" data-k="name" value="${esc(l.name||'')}" placeholder="送料・工賃など（在庫に入らない）">`:!ed||(!l.itemId&&l.name&&!l.pick)?esc(l.name||itemName(l.itemId))+(l.itemId?'':' <span class="small muted">（在庫に入らない）</span>'):`<select class="inp" data-pl="${i}" data-k="itemId"><option value="">選ぶ</option>${its.map(x=>`<option value="${x.id}" ${x.id===l.itemId?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`}</td>
     <td class="r">${ed?`<input class="inp num" style="width:70px;text-align:right" inputmode="decimal" data-pl="${i}" data-k="qty" value="${esc(l.qty)}">`:l.qty}</td><td class="small">${esc(l.unit||get('items',l.itemId)?.unit||'')}</td>
     <td class="r">${ed?`<input class="inp num" style="width:90px;text-align:right" inputmode="numeric" data-pl="${i}" data-k="price" value="${esc(l.price)}">`:yenC(l.price)}</td><td class="r num">${yenC((+l.qty||0)*(+l.price||0))}</td>
     <td class="r num">${['発注済','一部入荷','入荷済'].includes(p.status)?`${+l.recv||0}`:''}</td>${ed?`<td><button class="btn ghost sm" data-act="plDel" data-i="${i}" aria-label="行を削除">✕</button></td>`:''}</tr>`).join('');
@@ -7365,7 +7365,7 @@ SHEETS.purchase=()=>{ const p=sheet.p, ed=canStock()&&!['入荷済','取消'].in
       <label class="fld"><span>納期（希望）</span><input class="inp" type="date" data-pu="due" value="${esc(p.due||'')}" ${ed?'':'disabled'}></label>
       <label class="fld"><span>状態</span><input class="inp ro" value="${esc(p.status)}" disabled></label></div>
     <section class="sec"><h3>明細</h3><div class="scroll"><table class="t lines"><thead><tr><th>品目</th><th class="r">数量</th><th>単位</th><th class="r">単価</th><th class="r">金額</th><th class="r">入荷済</th>${ed?'<th></th>':''}</tr></thead><tbody>${rows}</tbody></table></div>
-      ${ed?'<button class="btn sm" data-act="plAdd" style="margin-top:8px">＋ 行を追加</button>':''}
+      ${ed?'<button class="btn sm" data-act="plAdd" style="margin-top:8px">＋ 行を追加</button> <button class="btn sm ghost" data-act="plAddFree" style="margin-top:8px" title="送料・修理工賃・設置費など、在庫に入らない行">＋ 品目にない行（送料・工賃など）</button>':''}
       <div class="totals"><span>小計</span><span class="num">${yenC(puTotal(p))}</span><span>消費税（10%）</span><span class="num">${yenC(Math.floor(puTotal(p)*0.1))}</span><b>合計</b><b class="num">${yenC(puTotal(p)+Math.floor(puTotal(p)*0.1))}</b></div></section>
     <label class="fld"><span>備考（発注書に表示）</span><textarea class="inp" data-pu="note" style="min-height:60px" ${ed?'':'disabled'}>${esc(p.note||'')}</textarea></label>
     ${recv?`<section class="sec"><h3>入荷を記録</h3><div class="list">${(p.lines||[]).map((l,i)=>{ const rest=Math.max(0,(+l.qty||0)-(+l.recv||0)); return `<div class="li"><span class="grow">${esc(l.name||itemName(l.itemId))}<span class="small muted">　残り ${rest}</span></span><input class="inp num" style="width:80px;text-align:right" inputmode="decimal" data-rcv="${i}" value="${rest}"></div>`; }).join('')}</div>
@@ -7391,7 +7391,9 @@ function puStampApply(p,p0){ const me_=meId(), now=new Date().toISOString(), st=
 function puStampInfo(p){ const v=puStampsView(p); if(!v) return ''; const w=x=>`${esc(staffName(x.by))} ${esc(poWhenS(x.at))}`;
   const can=!v.ap&&p.id&&(SHELL.canApproveFor(v.make.by,meId())||puSelfAp());
   return `<div class="callout" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><span class="small"><b>認印</b>　作成：${w(v.make)}　承認：${v.ap?w(v.ap)+(v.ap.by===v.make.by?'（本人）':''):'<span class="muted">まだ</span>'}</span>${can?'<button class="btn sm pri" data-act="puStampAp" style="margin-left:auto">承認印を押す</button>':''}</div>`; }
-async function puSave(status){ const p=sheet.p; p.lines=(p.lines||[]).filter(l=>l.itemId&&+l.qty>0).map(l=>{ const x=get('items',l.itemId)||{}; return {...l,name:x.name||l.name,unit:x.unit||l.unit,qty:+l.qty,price:+l.price||0,recv:+l.recv||0}; });
+async function puSave(status){ const p=sheet.p;
+  /* 品目の行に加えて、品目にない行（送料・修理工賃・設置費など。在庫には入らない）も残す */
+  p.lines=(p.lines||[]).filter(l=>(l.itemId||String(l.name||'').trim())&&+l.qty!==0).map(l=>{ const x=l.itemId?(get('items',l.itemId)||{}):{}; const o={...l,name:x.name||l.name,unit:x.unit||l.unit,qty:+l.qty,price:+l.price||0,recv:+l.recv||0}; delete o.free; delete o.pick; return o; });
   if(!p.supplier) return toast('発注先を入れてください'); if(!p.lines.length) return toast('明細を入れてください');
   if(status) p.status=status; if(status==='発注済') p.orderedAt=new Date().toISOString(), p.orderedBy=meId();
   puStampApply(p,p.id?get('purchases',p.id):null);
@@ -7400,7 +7402,7 @@ async function puSave(status){ const p=sheet.p; p.lines=(p.lines||[]).filter(l=>
   toast(status==='発注済'?'発注済にしました':'保存しました'); renderOverlay(); }
 async function puRecvDo(){ const p=sheet.p, date=byId('pu-rdate')?.value||today(); let n=0;
   for(const [i,l] of (p.lines||[]).entries()){ const q=+(ROOT.querySelector(`[data-rcv="${i}"]`)?.value)||0; if(q<=0) continue;
-    await addMove({kind:'in',date,itemId:l.itemId,from:'',to:p.to||WH,qty:q,price:l.price,purchaseId:p.id,note:`発注 ${p.no}`}); l.recv=(+l.recv||0)+q; n++; }
+    if(l.itemId) await addMove({kind:'in',date,itemId:l.itemId,from:'',to:p.to||WH,qty:q,price:l.price,purchaseId:p.id,note:`発注 ${p.no}`}); l.recv=(+l.recv||0)+q; n++; }
   if(!n) return toast('入荷数を入れてください');
   p.status=p.lines.every(l=>(+l.recv||0)>=(+l.qty||0))?'入荷済':'一部入荷';
   await put('purchases',p.id,{...p,id:undefined}); sheet.recv=false; toast(`入荷を記録しました（${p.status}）`); renderOverlay(); }
@@ -7457,6 +7459,7 @@ Object.assign(ACT_S,{
     openSheet({kind:'purchase',p:puDraft({supplier:sup==='（発注先未設定）'?'':sup,lines:xs.map(x=>puLine(x,+x.orderQty||Math.max(1,(+x.reorder||0)*2-stockAt(x.id,WH))))})}); },
   puOpen(el){ const p=get('purchases',el.dataset.id); if(p) openSheet({kind:'purchase',p:structuredClone(p)}); },
   plAdd(){ (sheet.p.lines=sheet.p.lines||[]).push({itemId:'',qty:1,price:'',unit:'',recv:0}); renderOverlay(); },
+  plAddFree(){ (sheet.p.lines=sheet.p.lines||[]).push({itemId:'',name:'',free:true,qty:1,price:'',unit:'式',recv:0}); renderOverlay(); },
   plDel(el){ sheet.p.lines.splice(+el.dataset.i,1); renderOverlay(); },
   async puSave(){ await puSave(); },
   async puOrder(){ await puSave('発注済'); },
