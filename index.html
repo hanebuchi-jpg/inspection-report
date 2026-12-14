@@ -90,6 +90,13 @@ textarea.list{width:100%;border:1px solid var(--line);border-radius:6px;padding:
 input[type=checkbox]{width:22px;height:22px;flex:none;accent-color:var(--brand)}
 .btn.armed{color:#fff;background:var(--ng);border-color:var(--ng)}
 details.more{border-top:1px solid var(--line);padding-top:10px}
+details.admin{margin:4px 0 12px}details.admin>summary{cursor:pointer;list-style:none;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;font-weight:700;font-size:15px;min-height:48px}
+details.admin>summary::-webkit-details-marker{display:none}details.admin>summary::after{content:"開く ▾";float:right;color:var(--muted);font-size:13px;font-weight:400}details.admin[open]>summary::after{content:"閉じる ▴"}
+details.admin>summary small{display:block;font-weight:400;color:var(--muted);font-size:12px;margin-top:2px}details.admin[open]>summary{margin-bottom:12px}
+.secttl{font-size:13px;font-weight:700;color:var(--muted);margin:18px 4px 8px;letter-spacing:.04em}
+#roState{font-size:12px;color:var(--muted)}#roState.on{color:var(--accent,#b45309);font-weight:700}
+.tpldiff{border:1px solid #f0c36d;background:#fff8e6;color:#5a4300;border-radius:8px;padding:10px 12px;margin-top:10px;font-size:13px}
+@media (prefers-color-scheme:dark){.tpldiff{background:#3a2f12;color:#f5e3b5;border-color:#7a6320}}
 details.more summary{cursor:pointer;font-size:14px;font-weight:700;color:var(--muted);padding:8px 0;min-height:40px}
 details.more[open] summary{margin-bottom:8px}
 .chkrow{display:flex;gap:18px;flex-wrap:wrap}
@@ -424,6 +431,7 @@ html:not(.ui-simple) .chk .nadd{display:none}
         <button class="btn" id="addWRow">＋ 行を追加</button>
         <button class="btn" id="copySlots">撮影箇所から作業箇所に写す</button>
       </div>
+      <div id="rowsConfirm"></div>
     </div>
     <div class="card" data-feat="detail">
       <h2>作業者 <span class="slot-cnt" id="wcount"></span></h2>
@@ -552,7 +560,7 @@ html:not(.ui-simple) .chk .nadd{display:none}
     <div class="card mlist">
       <button type="button" class="sopt" id="moreAgain"><span class="i">🔁</span><span>同じ現場でもう一度<small>現場・作業者・時間帯・設定を引き継いで、今日の報告を作ります</small></span></button>
       <button type="button" class="sopt" id="moreFolder"><span class="i">🗂️</span><span>報告書フォルダ<small>保存した報告書を現場ごとに見る・送る</small></span></button>
-      <button type="button" class="sopt" id="moreSet"><span class="i">⚙️</span><span>設定<small>撮影箇所・チェック項目・施工看板・テンプレート</small></span></button>
+      <button type="button" class="sopt" id="moreSet"><span class="i">⚙️</span><span>設定<small>この報告書だけの設定・テンプレート（撮影箇所・チェック項目・施工看板）</small></span></button>
       <button type="button" class="sopt" id="moreManual"><span class="i">📘</span><span>使い方マニュアル<small>図と手順で説明（アプリの更新もここから）</small></span></button>
     </div>
     <div class="card">
@@ -568,54 +576,32 @@ html:not(.ui-simple) .chk .nadd{display:none}
       <div class="uiseg" role="group" aria-label="画面の表示"><button type="button" data-ui="simple">シンプル版</button><button type="button" data-ui="classic">今までの画面</button></div>
       <p class="hint">シンプル版は、下のボタンで画面を切り替え、「次にやること」から順に進められる見やすい画面です。どちらの画面でも、写真・入力・報告書は同じで、いつでも切り替えられます（このスマホで覚えます）。</p>
     </div>
+    <div class="secttl" id="roTtl">この報告書だけ</div>
+    <div class="card" id="repOnlyCard">
+      <h2>この報告書だけの設定</h2>
+      <p class="hint">表示中の報告「<span id="repOnlyName"></span>」だけに使います。テンプレート（毎回同じ設定）は変わりません。変えるとすぐ保存されます。</p>
+      <label class="tg" data-feat="photo"><input type="checkbox" id="ro-board"> 写真に施工看板を入れる</label>
+      <label class="f" data-feat="photo" id="ro-colorWrap">看板の色<select id="ro-color"><option value="green">緑（白い文字）</option><option value="white">白（黒い文字）</option><option value="black">黒（白い文字）</option></select></label>
+      <label class="f" data-feat="photo">写真の大きさ（写真ページ）<select id="ro-size"><option value="std">標準（今の並べ方）</option><option value="large">大きく（1ページ2箇所）</option><option value="max">最大（1ページ1箇所）</option></select></label>
+      <label class="tg" data-feat="photo"><input type="checkbox" id="ro-hide"> 写真が1枚もない箇所は報告書に載せない</label>
+      <div class="toolbar" style="justify-content:space-between;align-items:center"><span id="roState"></span><button class="btn" id="ro-reset" hidden>テンプレートの設定に戻す</button></div>
+    </div>
+    <div class="secttl" id="tplTtl">テンプレート（毎回同じ）</div>
     <div class="card tplrecv" id="tplRecv" hidden></div>
     <div class="card tpledit" id="tplEditBar" hidden>
       <h2 id="tplEditTitle">テンプレートを編集中</h2>
-      <p class="hint">下の内容はテンプレートそのものです。変更して「テンプレートを保存」を押すと、これから作る報告に使われます（作成済みの報告は変わりません）。</p>
-      <label class="f">テンプレート名<input id="tplEditName"></label>
-      <div class="btnrow">
+      <p class="hint" id="tplEditHint"></p>
+      <div class="btnrow" id="tplOtherBtns">
         <button class="btn" id="btnTplApply">この内容を表示中の報告に使う</button>
-        <button class="btn" id="btnTplSendFile">ファイルで送る</button>
-        <button class="btn" id="btnTplSendLink">リンクで送る</button>
-        <button class="btn" id="btnTplBack">報告の設定に戻る</button>
+        <button class="btn" id="btnTplBack">表示中の報告のテンプレートに戻る</button>
       </div>
-      <div id="tplSendArea"></div>
+      <div class="tpldiff" id="tplDiff" hidden>
+        <b>表示中の報告は、このテンプレートと違う設定になっています。</b>（前にこの報告だけ変えた内容です）<br>
+        そのまま「設定を保存」を押すと、表示中の報告もテンプレートの設定になります。今の報告の設定を残したいときは、下のボタンでテンプレートに入れてください。
+        <div class="btnrow" style="margin-top:8px"><button class="btn" id="btnDiffToTpl">この報告の設定をテンプレートに入れる</button></div>
+      </div>
     </div>
     <p class="mode-note" id="setModeNote">ここで変えた内容は、表示中の報告だけに保存されます。ほかの現場でも使う場合は「テンプレート」に保存してください。</p>
-    <div class="card" id="featCard">
-      <h2>使い方（表示する機能）</h2>
-      <label class="f">モード<select id="setMode">
-        <option value="full">全部（すべての機能）</option>
-        <option value="simple">簡易報告書版（チェックなし）</option>
-        <option value="board">看板写真版（写真と看板だけ）</option>
-        <option value="nophoto">写真なし（報告書とチェックだけ）</option>
-        <option value="custom">カスタム（使う機能を選ぶ）</option>
-      </select></label>
-      <div class="chkrow" id="featRow" role="group" aria-label="使う機能">
-        <label class="tg"><input type="checkbox" id="ft-detail"> 現場の詳細（作業箇所・作業者・作業報告・営業担当者）</label>
-        <label class="tg"><input type="checkbox" id="ft-sign"> お客様のサイン</label>
-        <label class="tg"><input type="checkbox" id="ft-check"> チェック（チェック表・異常箇所の写真）</label>
-        <label class="tg"><input type="checkbox" id="ft-work"> 作業報告書（報告書の1ページ目）</label>
-        <label class="tg"><input type="checkbox" id="ft-folder"> 報告書フォルダ</label>
-        <label class="tg"><input type="checkbox" id="ft-photo"> 撮影箇所の写真（写真タブ・写真ページ）</label>
-      </div>
-      <p class="hint" id="featHint"></p>
-    </div>
-    <div class="card" id="tplCard">
-      <h2>テンプレート</h2>
-      <p class="hint" id="tplInfo"></p>
-      <div class="btnrow"><button class="btn" id="btnTplOverwrite">今の設定でテンプレートを上書き</button></div>
-      <div class="grid2" style="align-items:end">
-        <label class="f">新しいテンプレート名<input id="tplNewName" placeholder="例：ガラス清掃"></label>
-        <button class="btn" id="btnTplNew">新しいテンプレートとして保存</button>
-      </div>
-      <p class="hint">テンプレート名を押すと、中身を見たり編集したり、ほかの端末へ送ったりできます。</p>
-      <div class="tpl-list" id="tplList"></div>
-      <div class="btnrow">
-        <label class="btn" for="tplFileIn">ファイルからテンプレートを受け取る</label>
-        <input type="file" id="tplFileIn" accept="application/json,.json" hidden>
-      </div>
-    </div>
     <div class="card">
       <h2>撮影区分</h2>
       <div class="chkrow">
@@ -638,7 +624,7 @@ html:not(.ui-simple) .chk .nadd{display:none}
     </div>
     <div class="card">
       <h2>施工看板</h2>
-      <label class="tg"><input type="checkbox" id="bdOn"> 写真に施工看板を入れる</label>
+      <label class="tg"><input type="checkbox" id="bdOn"> 写真に施工看板を入れる（このテンプレートで作る報告の最初の設定）</label>
       <p class="hint">行ごとに「連動」を選ぶと、その行には撮影箇所・撮影区分・現場タブの作業日などが自動で入ります。「連動しない」にした行は、入力した文字がそのまま入ります。</p>
       <div class="grid2">
         <label class="f">看板の位置<select id="bdPos"><option value="bl">左下</option><option value="br">右下</option><option value="tl">左上</option><option value="tr">右上</option></select></label>
@@ -653,14 +639,7 @@ html:not(.ui-simple) .chk .nadd{display:none}
     </div>
     <div class="card">
       <h2>報告書</h2>
-      <p class="hint">会社名・キャッチコピー・住所・電話は作業報告書（1ページ目）の右上に入ります。テンプレートごと（報告ごと）に変えられます。空欄の項目は載りません。変更したら下の保存ボタンを押してください。</p>
-      <div class="grid2">
-        <label class="f">会社名（差出人）<input id="setCompany"></label>
-        <label class="f">キャッチコピー<input id="setSlogan" placeholder="例：“一歩先のキレイ”をお届けします。"></label>
-        <label class="f">住所<input id="setAddress" placeholder="例：〒000-0000 〇〇市〇〇区…"></label>
-        <label class="f">電話・FAX<input id="setTel" placeholder="例：TEL 000-000-0000　FAX 000-000-0000"></label>
-        <label class="f">チェック表・写真ページの見出し<input id="setTitle"></label>
-      </div>
+      <p class="hint">「写真の大きさ」と「写真が1枚もない箇所」は、このテンプレートで作る報告の最初の設定です。今の報告だけ変えるときは、上の「この報告書だけの設定」で変えてください。</p>
       <label class="tg"><input type="checkbox" id="setHideEmpty"> 写真が1枚もない箇所は報告書に載せない</label>
       <label class="f">写真の大きさ（写真ページ）<select id="setPhotoSize"><option value="std">標準（今の並べ方）</option><option value="large">大きく（1ページ2箇所）</option><option value="max">最大（1ページ1箇所）</option></select></label>
       <p class="hint">「大きく」「最大」は写真が大きくなる分、写真ページが増えます。施工中もあるときは2×2や縦並びに、縦向きで撮った写真は縦長の枠で並べます。</p>
@@ -674,6 +653,62 @@ html:not(.ui-simple) .chk .nadd{display:none}
       <label class="f">お客様名<span class="suffix"><input id="tplCustomer" autocomplete="off"><span>様</span></span></label>
       <label class="f">営業担当者<input id="tplSales"></label>
     </div>
+    <details class="admin" id="adminSet"><summary>管理者向けの設定<small>使い方（モード）・差出人と見出し・テンプレートの名前／作成／送受信／削除</small></summary>
+    <div class="card" id="featCard">
+      <h2>使い方（表示する機能）</h2>
+      <label class="f">モード<select id="setMode">
+        <option value="full">全部（すべての機能）</option>
+        <option value="simple">簡易報告書版（チェックなし）</option>
+        <option value="board">看板写真版（写真と看板だけ）</option>
+        <option value="nophoto">写真なし（報告書とチェックだけ）</option>
+        <option value="custom">カスタム（使う機能を選ぶ）</option>
+      </select></label>
+      <div class="chkrow" id="featRow" role="group" aria-label="使う機能">
+        <label class="tg"><input type="checkbox" id="ft-detail"> 現場の詳細（作業箇所・作業者・作業報告・営業担当者）</label>
+        <label class="tg"><input type="checkbox" id="ft-sign"> お客様のサイン</label>
+        <label class="tg"><input type="checkbox" id="ft-check"> チェック（チェック表・異常箇所の写真）</label>
+        <label class="tg"><input type="checkbox" id="ft-work"> 作業報告書（報告書の1ページ目）</label>
+        <label class="tg"><input type="checkbox" id="ft-folder"> 報告書フォルダ</label>
+        <label class="tg"><input type="checkbox" id="ft-photo"> 撮影箇所の写真（写真タブ・写真ページ）</label>
+      </div>
+      <p class="hint" id="featHint"></p>
+    </div>
+    <div class="card" id="orgCard">
+      <h2>報告書の差出人・見出し</h2>
+      <p class="hint">会社名・キャッチコピー・住所・電話は作業報告書（1ページ目）の右上に入ります。空欄の項目は載りません。</p>
+      <div class="grid2">
+        <label class="f">会社名（差出人）<input id="setCompany"></label>
+        <label class="f">キャッチコピー<input id="setSlogan" placeholder="例：“一歩先のキレイ”をお届けします。"></label>
+        <label class="f">住所<input id="setAddress" placeholder="例：〒000-0000 〇〇市〇〇区…"></label>
+        <label class="f">電話・FAX<input id="setTel" placeholder="例：TEL 000-000-0000　FAX 000-000-0000"></label>
+        <label class="f">チェック表・写真ページの見出し<input id="setTitle"></label>
+      </div>
+    </div>
+    <div class="card" id="tplNameCard">
+      <h2>このテンプレートの名前・送る</h2>
+      <label class="f">テンプレート名<input id="tplEditName"></label>
+      <div class="btnrow">
+        <button class="btn" id="btnTplSendFile">ファイルで送る</button>
+        <button class="btn" id="btnTplSendLink">リンクで送る</button>
+      </div>
+      <div id="tplSendArea"></div>
+    </div>
+    <div class="card" id="tplCard">
+      <h2>テンプレート</h2>
+      <p class="hint" id="tplInfo"></p>
+      <div class="btnrow"><button class="btn" id="btnTplOverwrite">今の設定でテンプレートを上書き</button></div>
+      <div class="grid2" style="align-items:end">
+        <label class="f">新しいテンプレート名<input id="tplNewName" placeholder="例：ガラス清掃"></label>
+        <button class="btn" id="btnTplNew">新しいテンプレートとして保存</button>
+      </div>
+      <p class="hint">テンプレート名を押すと、中身を見たり編集したり、ほかの端末へ送ったりできます。</p>
+      <div class="tpl-list" id="tplList"></div>
+      <div class="btnrow">
+        <label class="btn" for="tplFileIn">ファイルからテンプレートを受け取る</label>
+        <input type="file" id="tplFileIn" accept="application/json,.json" hidden>
+      </div>
+    </div>
+    </details>
     <div class="savebar">
       <button class="btn pri" id="btnSaveSet">この報告に設定を保存</button>
       <div id="setConfirm"></div>
@@ -852,6 +887,8 @@ function newReport(tpl,prev){
       sales:tpl.sales||(prev?prev.meta.sales||"":"")}),
     cfg:cfgFromTpl(tpl),checks:{}};
 }
+/* 作業箇所が空（テンプレートに作業箇所がない）なら撮影箇所から入れる */
+function newReportFilled(tpl,prev){const r=newReport(tpl,prev);if(!(Array.isArray(tpl.rows)&&tpl.rows.length)&&r.cfg.slots.length)r.meta.rows=rowsFromSlots(r);return r}
 
 const FEAT_KEYS=["detail","sign","check","work","folder","photo"];
 const APP_MODES={
@@ -1200,6 +1237,7 @@ function renderHeader(){
 let setDirty=false;
 function showTab(name,force){
   if(!force&&setDirty&&!$("#p-set").hidden&&name!=="set"){askUnsaved(name);return}
+  const prevTab=$("#p-set").hidden?"":"set";
   if(name!=="set")setDirty=false;
   if(name==="more"&&!uiSimple())name="set";
   curTab=name;
@@ -1208,7 +1246,7 @@ function showTab(name,force){
   syncBnav();if(name==="info")renderNext();if(name==="report")$("#btnSendSheet").closest(".card").classList.remove("showall");
   if(name==="report"){fillSaveFolder();buildReport()}
   if(name==="folder")renderFolders();
-  if(name==="set")fillSettings();
+  if(name==="set"){if(prevTab!=="set")SM=homeSM();fillSettings()}
   if(name==="info"){renderReports();requestAnimationFrame(()=>{padW=0;sizePad()})}
   try{localStorage.setItem(LS+"-tab",name)}catch(e){}
   window.scrollTo(0,0);
@@ -1252,10 +1290,25 @@ function rowsFromSlots(rep){
   return rows.length?rows:[{place:"",content:"",type:"定期"}];
 }
 function overwriteRows(rep){rep.meta.rows=rowsFromSlots(rep);return rep.cfg.slots.length}
-$("#copySlots").onclick=()=>{
-  const n=overwriteRows(R());persist();renderWRows();
-  toast(n?"作業箇所を撮影箇所 "+n+" 件で上書きしました":"撮影箇所が設定されていません");
-};
+/* 作業箇所を撮影箇所に合わせる。空ならそのまま入れ、入力があれば「全部入れ替える／今のまま残す」を聞く */
+function rowsEmpty(rep){return !(rep.meta.rows||[]).some(r=>String(r.place||"").trim()||String(r.content||"").trim())}
+function maybeFillRows(rep,area,byButton){
+  if(!rep.cfg.slots.length){if(byButton)toast("撮影箇所が設定されていません");return}
+  const done=()=>{const n=overwriteRows(rep);persist();if(rep===R())renderWRows();toast("作業箇所に撮影箇所 "+n+" 件を入れました")};
+  if(rowsEmpty(rep)){done();return}
+  if(!area){return}
+  area.innerHTML="";const box=document.createElement("div");box.className="inline-confirm";
+  const st=document.createElement("strong");st.textContent="作業箇所に入力があります。撮影箇所（"+rep.cfg.slots.length+"件）に合わせて全部入れ替えますか？";
+  const p=document.createElement("p");p.className="hint";p.textContent="「全部入れ替える」を選ぶと、今の作業箇所の行は消えて、撮影箇所と同じ並びになります（作業内容はテンプレートの初期値から）。「今のまま残す」を選ぶと、作業箇所は変わりません。";
+  const row=document.createElement("div");row.className="btnrow";
+  const go=document.createElement("button");go.className="btn warn";go.textContent="全部入れ替える";
+  const no=document.createElement("button");no.className="btn";no.textContent="今のまま残す";
+  row.append(go,no);box.append(st,p,row);area.appendChild(box);
+  go.onclick=()=>{area.innerHTML="";done()};
+  no.onclick=()=>{area.innerHTML="";toast("作業箇所はそのままにしました")};
+  try{box.scrollIntoView({block:"center"})}catch(e){}
+}
+$("#copySlots").onclick=()=>maybeFillRows(R(),$("#rowsConfirm"),true);
 /* 開始・終了：「今」ボタン、最初の写真で開始・サインで終了を自動で入れる（空欄のときだけ） */
 const hhmm=d=>{d=d||new Date();return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
 function setTimeField(k,v){const m=R().meta;m[k]=v;const el=$("#m-"+k);if(el)el.value=v;persist()}
@@ -1392,7 +1445,7 @@ $("#btnNewRep").onclick=()=>{
   go.onclick=()=>{
     const t=D.templates.find(x=>x.id===sel.value);if(!t)return;
     const prev=D.reports.filter(r=>r.tplId===t.id).sort((x,y)=>y.created-x.created)[0];
-    const r=newReport(t,prev);D.reports.push(r);D.current=r.id;dropAllThumbs();persist();renderAll();a.innerHTML="";
+    const r=newReportFilled(t,prev);D.reports.push(r);D.current=r.id;dropAllThumbs();persist();renderAll();a.innerHTML="";
     toast("新しい報告を作成しました。現場名などを入力してください");
     // そのまま現場タブの「お客様・現場」へ。空いている最初の欄にカーソルを置く
     const card=$("#m-customer").closest(".card");if(card)card.scrollIntoView({block:"start"});window.scrollBy(0,-130);
@@ -1406,6 +1459,7 @@ function againReport(){
     meta:Object.assign(blankMeta(),{customer:m.customer||"",site:m.site||"",start:m.start||"",end:m.end||"",inspector:m.inspector||"",
       workers:[...(m.workers||[])],rows:clone(m.rows&&m.rows.length?m.rows:[{place:"",content:"",type:"定期"}]),sales:m.sales||""}),
     cfg:clone(rep.cfg),checks:{}};
+  if(rep.ov)r.ov=clone(rep.ov);
   D.reports.push(r);D.current=r.id;dropAllThumbs();persist();renderAll();$("#repArea").innerHTML="";
   showTab(featsOf(r.cfg).photo&&!(featsOf(r.cfg).detail||featsOf(r.cfg).sign)?"photo":"info",true);
   toast("「"+(m.site||"現場名未入力")+"」の今日の報告を作りました");
@@ -1694,16 +1748,60 @@ $("#btnAllOk").onclick=()=>{const rep=R();rep.cfg.items.forEach(it=>{const c=rep
 
 /* ---------- settings ---------- */
 let W=null; // draft board rows
-let SM={mode:"report"}; // settings target: the current report, or a template being edited
+let SM={mode:"report"}; // settings target: a template ("tpl"), or the current report when its template is gone ("report")
+/* 設定タブを開いたときの対象：表示中の報告のテンプレート（なければ報告そのもの） */
+function homeSM(){const t=D.templates.find(x=>x.id===R().tplId);return t?{mode:"tpl",id:t.id}:{mode:"report"}}
+const isCurTpl=()=>SM.mode==="tpl"&&SM.id===R().tplId;
+/* この報告書だけの設定（看板・色・写真の大きさ・写真のない箇所）。rep.ov に入れて、テンプレートを使い直しても残す */
+const OV={board:[c=>!!c.board.on,(c,v)=>{c.board.on=!!v}],color:[c=>c.board.color||"green",(c,v)=>{c.board.color=v}],
+  size:[c=>normPS(c.photoSize),(c,v)=>{c.photoSize=normPS(v)}],hide:[c=>c.hideEmpty!==false,(c,v)=>{c.hideEmpty=!!v}]};
+const OV_NAME={board:"看板",color:"看板の色",size:"写真の大きさ",hide:"写真のない箇所"};
+function applyOv(rep){const ov=rep.ov||{};Object.keys(ov).forEach(k=>{if(OV[k])OV[k][1](rep.cfg,ov[k])})}
+function fillRepOnly(){
+  const rep=R(),c=rep.cfg,ov=rep.ov||{},t=D.templates.find(x=>x.id===rep.tplId);
+  $("#repOnlyName").textContent=repLabel(rep);
+  $("#ro-board").checked=!!c.board.on;$("#ro-color").value=c.board.color||"green";$("#ro-size").value=normPS(c.photoSize);$("#ro-hide").checked=c.hideEmpty!==false;
+  $("#ro-colorWrap").hidden=!c.board.on||!featsOf(c).photo;
+  const ks=Object.keys(ov).filter(k=>OV[k]),st=$("#roState");
+  st.textContent=ks.length?"テンプレートと違う設定："+ks.map(k=>OV_NAME[k]).join("・"):"今はテンプレートと同じ設定です";st.classList.toggle("on",!!ks.length);
+  $("#ro-reset").hidden=!ks.length||!t;
+  const any=featsOf(c).photo;$("#repOnlyCard").hidden=!any;$("#roTtl").hidden=!any;
+}
+[["ro-board","board",e=>e.checked],["ro-color","color",e=>e.value],["ro-size","size",e=>e.value],["ro-hide","hide",e=>e.checked]].forEach(([id,k,val])=>{
+  $("#"+id).addEventListener("change",e=>{e.stopPropagation();const rep=R();rep.ov=rep.ov||{};const v=val(e.target);
+    const t=D.templates.find(x=>x.id===rep.tplId),tv=t?OV[k][0](cfgOfTpl(t)):undefined;
+    OV[k][1](rep.cfg,v);if(t&&tv===v)delete rep.ov[k];else rep.ov[k]=v;
+    persist();renderSlots();fillRepOnly();toast("この報告書だけの設定を保存しました")});
+});
+$("#ro-reset").onclick=()=>{const rep=R(),t=D.templates.find(x=>x.id===rep.tplId);if(!t)return;const tc=cfgOfTpl(t);
+  Object.keys(rep.ov||{}).forEach(k=>{if(OV[k])OV[k][1](rep.cfg,OV[k][0](tc))});delete rep.ov;persist();renderSlots();fillRepOnly();toast("テンプレートの設定に戻しました")};
+/* 表示中の報告がテンプレートと違う設定か（この報告書だけの設定は除く） */
+function cfgCore(c){const b=c.board||{};
+  return JSON.stringify([c.stages,c.slots,c.items,!!b.on,b.pos||"bl",b.size||"m",b.color||"green",(b.rows||[]).map(r=>[String(r.l||""),String(r.v||""),rowSrc(r,b)]),
+    c.company||"",c.slogan||"",c.address||"",c.tel||"",c.title||"点検報告書",c.hideEmpty!==false,normPS(c.photoSize),c.notePos==="right",normMode(c.mode),featsOf(c)])}
+function repDiffers(rep,t){
+  const a=tplFromCfg(rep.cfg,"","",null),b=clone(t);b.board=b.board||{};const ov=rep.ov||{};
+  if("board" in ov)b.board.on=a.board.on;if("color" in ov)b.board.color=a.board.color;if("size" in ov)b.photoSize=a.photoSize;if("hide" in ov)b.hideEmpty=a.hideEmpty;
+  return cfgCore(a)!==cfgCore(b);
+}
 function cfgOfTpl(t){return {stages:[...t.stages],slots:t.slots.map(n=>({name:n})),items:t.items.map(x=>({text:x})),board:clone(t.board||{on:true,link:true,pos:"bl",size:"m",rows:[]}),company:t.company||"",slogan:t.slogan||"",address:t.address||"",tel:t.tel||"",title:t.title||"",hideEmpty:t.hideEmpty!==false,photoSize:normPS(t.photoSize),notePos:t.notePos==="right"?"right":"below",mode:normMode(t.mode),feat:normFeat(t.feat)}}
 function fillSettings(){
-  if(SM.mode==="tpl"&&!D.templates.some(t=>t.id===SM.id))SM={mode:"report"};
-  const tplMode=SM.mode==="tpl",tp=tplMode?D.templates.find(t=>t.id===SM.id):null;
+  if(SM.mode==="tpl"&&!D.templates.some(t=>t.id===SM.id))SM=homeSM();
+  if(SM.mode==="report"&&D.templates.some(t=>t.id===R().tplId))SM=homeSM();
+  const tplMode=SM.mode==="tpl",tp=tplMode?D.templates.find(t=>t.id===SM.id):null,curT=isCurTpl();
   const cfg=tplMode?cfgOfTpl(tp):R().cfg;
-  $("#tplEditBar").hidden=!tplMode;$("#setModeNote").hidden=tplMode;
-  $("#btnTplOverwrite").parentElement.hidden=tplMode;$("#tplNewName").closest(".grid2").hidden=tplMode;
-  $("#btnSaveSet").textContent=tplMode?"テンプレートを保存":"この報告に設定を保存";
-  if(tplMode){$("#tplEditTitle").textContent="テンプレート「"+tp.name+"」を編集中";$("#tplEditName").value=tp.name;$("#tplSendArea").innerHTML=""}
+  fillRepOnly();
+  $("#tplEditBar").hidden=!tplMode;$("#setModeNote").hidden=tplMode;$("#tplNameCard").hidden=!tplMode;
+  $("#btnTplOverwrite").parentElement.hidden=tplMode;
+  $("#btnSaveSet").textContent=curT?"設定を保存（テンプレートと表示中の報告）":(tplMode?"テンプレートを保存":"この報告に設定を保存");
+  $("#tplTtl").textContent=tplMode?"テンプレート（毎回同じ）":"この報告の設定";
+  $("#tplOtherBtns").hidden=curT;
+  $("#tplDiff").hidden=!(curT&&repDiffers(R(),tp));
+  if(tplMode){
+    $("#tplEditTitle").textContent=curT?"テンプレート「"+tp.name+"」":"テンプレート「"+tp.name+"」を編集中";
+    $("#tplEditHint").textContent=curT?"表示中の報告はこのテンプレートから作りました。ここから下を変えて「設定を保存」を押すと、テンプレートと表示中の報告の両方に使われます（ほかの作成済みの報告は変わりません）。":
+      "表示中の報告とは別のテンプレートです。変更して「テンプレートを保存」を押すと、これから作る報告に使われます（作成済みの報告は変わりません）。";
+    $("#tplEditName").value=tp.name;$("#tplSendArea").innerHTML=""}
   W={rows:clone(cfg.board.rows||[])};
   STAGES.forEach(([k])=>$("#st-"+k).checked=cfg.stages.includes(k));
   $("#setSlots").value=cfg.slots.map(s=>s.name).join("\n");
@@ -1755,7 +1853,7 @@ $("#bdAdd").onclick=()=>{if(W.rows.length>=MAX_BOARD)return;W.rows.push({l:"",v:
 const ORG_FIELDS={slogan:"setSlogan",address:"setAddress",tel:"setTel"};
 ["input","change"].forEach(ev=>$("#p-set").addEventListener(ev,e=>{
   const id=e.target&&e.target.id||"";
-  if(id==="tplFileIn"||id==="tplNewName"||id==="tplLinkText")return;
+  if(id==="tplFileIn"||id==="tplNewName"||id==="tplLinkText"||id.startsWith("ro-"))return;
   setDirty=true;
 }));
 $("#p-set").addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#bdAdd,#bdRows button"))setDirty=true});
@@ -1769,7 +1867,7 @@ function askUnsaved(next){
   const no=document.createElement("button");no.className="btn";no.textContent="このまま編集";
   row.append(sv,go,no);box.append(s_,row);area.appendChild(box);
   area.scrollIntoView({block:"end"});
-  sv.onclick=async()=>{let ok;if(SM.mode==="tpl")ok=!!saveTplDraft();else ok=await applySettings();if(ok){setDirty=false;showTab(next,true)}};
+  sv.onclick=async()=>{const ok=await saveSettings();if(ok){setDirty=false;showTab(next,true)}};
   go.onclick=()=>{setDirty=false;showTab(next,true)};
   no.onclick=()=>{area.innerHTML=""};
 }
@@ -1866,21 +1964,45 @@ function saveTplDraft(){
   persist();fillSettings();renderReports();toast("テンプレート「"+d.tpl.name+"」を保存しました");
   return d.tpl;
 }
-$("#btnSaveSet").onclick=()=>{if(SM.mode==="tpl")saveTplDraft();else applySettings()};
+/* 保存：表示中の報告のテンプレートなら、テンプレートに保存して表示中の報告にも使う（写真の扱いは今までどおり確かめる） */
+async function useFormForReport(rep,oldNames){
+  const ok=await applySettings();if(!ok)return false;
+  applyOv(rep);persist();renderSlots();fillSettings();
+  if(rep.cfg.slots.map(s=>s.name).join("\n")!==oldNames)maybeFillRows(rep,$("#setConfirm"));
+  return true;
+}
+async function saveSettings(){
+  if(SM.mode!=="tpl"){
+    const rep=R(),oldNames=rep.cfg.slots.map(s=>s.name).join("\n");
+    const ok=await applySettings();
+    if(ok&&rep.cfg.slots.map(s=>s.name).join("\n")!==oldNames)maybeFillRows(rep,$("#setConfirm"));
+    return ok;
+  }
+  const curT=isCurTpl(),rep=R(),oldNames=rep.cfg.slots.map(s=>s.name).join("\n");
+  const t=saveTplDraft();if(!t)return false;
+  if(!curT)return true;
+  // saveTplDraft が入力欄をテンプレートの内容で入れ直しているので、それを表示中の報告に使う
+  if(await useFormForReport(rep,oldNames))toast("テンプレート「"+t.name+"」を保存し、表示中の報告にも使いました");
+  else toast("テンプレートは保存しました。表示中の報告は変えていません");
+  return true;
+}
+$("#btnSaveSet").onclick=()=>saveSettings();
 function openTplEditor(id){SM={mode:"tpl",id};fillSettings();window.scrollTo(0,0)}
-$("#btnTplBack").onclick=()=>{SM={mode:"report"};fillSettings();window.scrollTo(0,0)};
+$("#btnTplBack").onclick=()=>{SM=homeSM();fillSettings();window.scrollTo(0,0)};
 $("#btnTplApply").onclick=async()=>{
+  const rep=R(),oldNames=rep.cfg.slots.map(s=>s.name).join("\n");
   const t=saveTplDraft();if(!t)return;
-  SM={mode:"report"};fillSettings();
-  // put the template's content into the report form, then save it through the normal (photo-aware) path
-  const c=cfgOfTpl(t);
-  STAGES.forEach(([k])=>$("#st-"+k).checked=c.stages.includes(k));
-  $("#setSlots").value=t.slots.join("\n");$("#setItems").value=t.items.join("\n");
-  $("#bdOn").checked=!!c.board.on;$("#bdPos").value=c.board.pos||"bl";$("#bdSize").value=c.board.size||"m";$("#bdColor").value=c.board.color||"green";
-  $("#setCompany").value=c.company;fillOrg(c);$("#setTitle").value=c.title;$("#setHideEmpty").checked=c.hideEmpty;$("#setPhotoSize").value=normPS(c.photoSize);$("#setNotePos").value=c.notePos==="right"?"right":"below";$("#setMode").value=c.mode;fillFeat(c.mode,c.feat);
-  W={rows:clone(c.board.rows||[])};W.rows.forEach(r=>{r.src=rowSrc(r,c.board)});renderBoardRows();updateCounters();drawBoardPreview();
-  const ok=await applySettings();
-  if(ok){const rep=R();rep.tplId=t.id;rep.tplName=t.name;overwriteRows(rep);persist();renderWRows();renderTplList();renderReports();toast("テンプレート「"+t.name+"」の内容を表示中の報告に使い、作業箇所を上書きしました")}
+  // 入力欄はこのテンプレートの内容になっているので、写真の扱いを確かめながら表示中の報告に使う
+  if(!(await applySettings()))return;
+  rep.tplId=t.id;rep.tplName=t.name;applyOv(rep);persist();renderSlots();SM=homeSM();fillSettings();renderTplList();renderReports();
+  toast("テンプレート「"+t.name+"」の内容を表示中の報告に使いました");
+  if(rep.cfg.slots.map(s=>s.name).join("\n")!==oldNames)maybeFillRows(rep,$("#setConfirm"));
+};
+$("#btnDiffToTpl").onclick=()=>{
+  const rep=R(),i=D.templates.findIndex(x=>x.id===rep.tplId);if(i<0)return;const old=D.templates[i];
+  const c=clone(rep.cfg),tc=cfgOfTpl(old);Object.keys(rep.ov||{}).forEach(k=>{if(OV[k])OV[k][1](c,OV[k][0](tc))});
+  D.templates[i]=Object.assign(tplFromCfg(c,old.id,old.name,null),{rows:old.rows||[],sales:old.sales||"",customer:old.customer||""});
+  persist();fillSettings();renderTplList();toast("この報告の設定をテンプレート「"+old.name+"」に入れました");
 };
 function renderTplList(){
   const rep=R(),t=D.templates.find(x=>x.id===rep.tplId);
@@ -1898,7 +2020,7 @@ function renderTplList(){
     const del=document.createElement("button");del.className="btn";del.textContent="削除";del.style.padding="4px 10px";del.style.fontSize="12px";
     del.disabled=D.templates.length<=1;
     del.onclick=()=>{
-      if(del.dataset.armed){D.templates=D.templates.filter(x=>x.id!==tp.id);if(SM.id===tp.id)SM={mode:"report"};persist();fillSettings();toast("テンプレートを削除しました");return}
+      if(del.dataset.armed){D.templates=D.templates.filter(x=>x.id!==tp.id);if(SM.id===tp.id)SM=homeSM();persist();fillSettings();toast("テンプレートを削除しました");return}
       del.dataset.armed="1";del.textContent="本当に削除";del.classList.add("warn");
     };
     it.append(del);
@@ -1916,10 +2038,18 @@ $("#btnTplNew").onclick=async()=>{
   const name=$("#tplNewName").value.trim();
   if(!name){toast("新しいテンプレート名を入力してください");$("#tplNewName").focus();return}
   if(D.templates.some(t=>t.name===name)){toast("同じ名前のテンプレートがあります。別の名前にしてください");return}
+  if(SM.mode==="tpl"){
+    const d=readTplDraft();if(d.err){toast(d.err);return}
+    const rep=R(),oldNames=rep.cfg.slots.map(s=>s.name).join("\n"),id="t"+uid();
+    D.templates.push(Object.assign(d.tpl,{id,name}));persist();$("#tplNewName").value="";
+    SM={mode:"tpl",id};fillSettings();
+    if(await useFormForReport(rep,oldNames)){rep.tplId=id;rep.tplName=name;persist();SM=homeSM();fillSettings();renderReports()}
+    toast("テンプレート「"+name+"」を作り、表示中の報告に使いました");return;
+  }
   if(!(await applySettings()))return;
   const rep=R(),id="t"+uid();
   D.templates.push(tplFromCfg(rep.cfg,id,name,rep.meta));rep.tplId=id;rep.tplName=name;
-  $("#tplNewName").value="";persist();renderTplList();renderReports();
+  $("#tplNewName").value="";persist();SM=homeSM();fillSettings();renderReports();
   toast("テンプレート「"+name+"」を保存しました");
 };
 
