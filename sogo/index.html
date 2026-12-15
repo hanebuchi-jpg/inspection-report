@@ -15147,7 +15147,9 @@ window.qrcode=module.exports;})();
     if(/signature|thinking|block/i.test(m)) return 'AIとのやり取りがうまくつながりませんでした。「新しい会話」で始め直してください';
     if(/non-2xx|status code|5\d\d/i.test(m)) return 'AIの中継サーバーでエラーが起きました。少し待ってもう一度送ってください';
     return 'うまくいきませんでした。「新しい会話」で始め直してください（詳細：'+m.slice(0,120)+'）'; }
-  const api=b=>window.__AI_MOCK?window.__AI_MOCK(b):(typeof SHELL!=='undefined'&&SHELL.aiApi?SHELL.aiApi(b):Promise.reject(new Error('この画面では使えません')));
+  const api0=b=>window.__AI_MOCK?window.__AI_MOCK(b):(typeof SHELL!=='undefined'&&SHELL.aiApi?SHELL.aiApi(b):Promise.reject(new Error('この画面では使えません')));
+  /* 使った分を使用量の表示にすぐ足す（使用量は開いたときに取り直す） */
+  const api=async b=>{ const r=await api0(b); try{ if(r&&+r.usd>0&&st){ st.usedUsd=(+st.usedUsd||0)+(+r.usd); use(); } }catch(_){ } return r; };
   const name=id=>{ const s=S()&&S().get('staff',id); return s?s.name:''; };
   const lc=s=>String(s||'').toLowerCase();
   const has=(hay,q)=>!q||lc(hay).includes(lc(q).trim());
@@ -15628,7 +15630,7 @@ window.qrcode=module.exports;})();
   const CHIPS=['この画面の使い方を教えて','今日の自分の予定は？','明日13時から〇〇で予定を作って','有給を申請したい','先週の日報を要約して','Plaudの要約を貼るので日報にして'];
   function build(){
     el=document.createElement('div'); el.id='ai-panel'; el.hidden=true; el.setAttribute('role','dialog'); el.setAttribute('aria-label','AIに聞く');
-    el.innerHTML=`<div class="ai-grip" title="ドラッグで幅を変える" aria-hidden="true"></div><div class="ai-hgrip" title="上下に動かして高さを変える" aria-hidden="true"><i></i></div><div class="ai-head"><b>AIに聞く</b><button class="ai-priv" type="button" aria-pressed="false" title="この会話を非公開にする（記録は本人だけが見られ、集計にも使いません）">🔓</button><span class="ai-use"></span><button class="ai-min" type="button" title="畳んで画面を見る">画面を見る</button><button class="ai-dockb" type="button" title="画面の横に並べる／画面に重ねる" aria-label="並べ方を切り替える">⇥</button><button class="ai-big" type="button" aria-label="大きくする" title="大きくする・元に戻す">⤢</button><button class="ai-new" type="button">新しい会話</button><button class="ai-x" type="button" aria-label="閉じる">×</button></div>
+    el.innerHTML=`<div class="ai-grip" title="ドラッグで幅を変える" aria-hidden="true"></div><div class="ai-hgrip" title="上下に動かして高さを変える" aria-hidden="true"><i></i></div><div class="ai-head"><b>AIに聞く</b><button class="ai-priv" type="button" aria-pressed="false" title="この会話を非公開にする（記録は本人だけが見られ、集計にも使いません）">🔓</button><span class="ai-sp"></span><button class="ai-min" type="button" title="畳んで画面を見る">画面を見る</button><button class="ai-dockb" type="button" title="画面の横に並べる／画面に重ねる" aria-label="並べ方を切り替える">⇥</button><button class="ai-big" type="button" aria-label="大きくする" title="大きくする・元に戻す">⤢</button><button class="ai-new" type="button">新しい会話</button><button class="ai-x" type="button" aria-label="閉じる">×</button></div><div class="ai-usebar" hidden><span class="ai-use"></span><span class="ai-ub"><i></i></span></div>
       <div class="ai-log"><div class="ai-m a">使い方の質問、日報の検索・要約、Plaudの要約からの日報の下書きなどができます。<br><span class="ai-note">「〜して」と頼むと、AIが作って確認カードを出します（「保存する」を押すまで保存されません）。「〜したい」と聞くと、やり方を画面で案内します。送信・承認・削除はしません。答えが間違っていることもあります。</span></div>
         <div class="ai-chips"></div></div>
       <form class="ai-form"><textarea class="ai-in" rows="2" placeholder="質問や頼みたいことを入力（Shift+Enterで改行）"></textarea><button class="ai-send" type="submit">送る</button></form>`;
@@ -15636,7 +15638,7 @@ window.qrcode=module.exports;})();
     el.querySelector('.ai-form').onsubmit=e=>{ e.preventDefault(); send(el.querySelector('.ai-in').value); };
     { const m=micBtn(el.querySelector('.ai-in'),(t,err)=>{ if(err) return add('e',esc(err)); el.querySelector('.ai-chips').hidden=true; send(t); }); if(m) el.querySelector('.ai-send').before(m); }
     el.querySelector('.ai-in').addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){ e.preventDefault(); send(e.target.value); } });
-    const privLabel=()=>{ const b=el.querySelector('.ai-priv'); b.textContent=PRIV?'🔒 非公開':'🔓'; b.setAttribute('aria-pressed',String(PRIV)); b.classList.toggle('on',PRIV); };
+    const privLabel=()=>{ const b=el.querySelector('.ai-priv'); b.textContent=PRIV?'🔒':'🔓'; b.title=PRIV?'この会話は非公開（押すと非公開をやめる）':'この会話を非公開にする（記録は本人だけが見られ、集計にも使いません）'; b.setAttribute('aria-pressed',String(PRIV)); b.classList.toggle('on',PRIV); };
     el.querySelector('.ai-priv').onclick=async()=>{ PRIV=!PRIV; privLabel(); add('t',PRIV?'この会話は非公開です（記録は本人だけが見られ、集計にも使いません）':'この会話の非公開をやめました'); try{ if(typeof SHELL!=='undefined'&&SHELL.aiLogs) await SHELL.aiLogs('priv',{conv:CONV,priv:PRIV}); }catch(_){ } };
     el.querySelector('.ai-x').onclick=()=>panel(false);
     el.querySelector('.ai-min').onclick=()=>panel(false,true);
@@ -15657,7 +15659,11 @@ window.qrcode=module.exports;})();
     chipsRender();
     use();
   }
-  function use(){ if(!el||!st) return; el.querySelector('.ai-use').textContent=st.limitUsd?`今月 ${Math.round((st.usedUsd||0)/st.limitUsd*100)}%`:''; }
+  function use(){ if(!el||!st) return; const box=el.querySelector('.ai-usebar'); if(!box) return; if(!st.limitUsd){ box.hidden=true; return; }
+    const pct=Math.min(100,Math.round((st.usedUsd||0)/st.limitUsd*100)); box.hidden=false; box.classList.toggle('hi',pct>=80);
+    el.querySelector('.ai-use').textContent=`今月の使用量 ${pct}%${pct>=100?'（上限に達しました）':pct>=80?'（上限に近づいています）':''}`;
+    box.title=`今月 ${(st.usedUsd||0).toFixed(2)}ドル／上限 ${(+st.limitUsd).toFixed(2)}ドル（1人あたり・毎月1日に戻ります）`;
+    el.querySelector('.ai-ub i').style.width=pct+'%'; }
   let fab=null;
   const AI_ICON='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.6L12 15l-1.8-4.4L5.5 9l4.7-1.4z"/><path d="M18.5 14.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>';
   const isPc=()=>innerWidth>=1100, isMob=()=>matchMedia('(max-width:760px)').matches;
@@ -15666,7 +15672,7 @@ window.qrcode=module.exports;})();
   function layout(){ tabH(); const h=document.documentElement; const on=!!(el&&!el.hidden&&isPc()&&dockPref());
     h.classList.toggle('ai-dock',on); if(el){ el.classList.toggle('dock',on); if(on) h.style.setProperty('--aiw',(parseInt(el.style.width)||400)+'px'); } }
   function unread(on){ document.querySelectorAll('.ai-nav,.ai-tab,#ai-fab').forEach(b=>b.classList.toggle('ai-unread',!!on)); }
-  function panel(on,peek){ if(!el) build(); document.querySelectorAll('.ai-nav,.ai-tab').forEach(b=>{ b.classList.toggle('ai-on',!!on); b.setAttribute('aria-pressed',on?'true':'false'); const sp=b.classList.contains('ai-nav')&&b.querySelector('span'); if(sp) sp.textContent=on?'AIを閉じる':'AIに聞く'; }); if(on&&GD) guideStop(); el.hidden=!on; if(fab) fab.hidden=!!on; if(on){ unread(false); if(!isMob()) el.querySelector('.ai-in').focus(); } else if(peek&&fab){ fab.classList.add('ai-peek'); setTimeout(()=>fab.classList.remove('ai-peek'),2500); } layout(); }
+  function panel(on,peek){ if(!el) build(); if(on&&!peek&&st) api0({action:'status'}).then(x=>{ if(x&&x.limitUsd!=null){ st=x; use(); } }).catch(()=>{}); document.querySelectorAll('.ai-nav,.ai-tab').forEach(b=>{ b.classList.toggle('ai-on',!!on); b.setAttribute('aria-pressed',on?'true':'false'); const sp=b.classList.contains('ai-nav')&&b.querySelector('span'); if(sp) sp.textContent=on?'AIを閉じる':'AIに聞く'; }); if(on&&GD) guideStop(); el.hidden=!on; if(fab) fab.hidden=!!on; if(on){ unread(false); if(!isMob()) el.querySelector('.ai-in').focus(); } else if(peek&&fab){ fab.classList.add('ai-peek'); setTimeout(()=>fab.classList.remove('ai-peek'),2500); } layout(); }
   addEventListener('resize',()=>layout());
   function css(){ const s=document.createElement('style'); s.textContent=`
     #ai-fab{display:none!important}
@@ -15689,7 +15695,7 @@ window.qrcode=module.exports;})();
     #ai-panel,#ai-panel *{box-sizing:border-box}.ai-log,.ai-form,.ai-head{min-width:0}.ai-chip{max-width:100%;text-align:left}
     @media (max-width:760px){.ai-grip,.ai-dockb{display:none}#ai-panel.big{width:100%!important}#ai-panel,#ai-panel.big{left:0;right:0;bottom:var(--aitab,0px);top:auto;width:100%!important;max-width:100%;height:min(var(--aih,58dvh),calc(100dvh - var(--aitab,0px) - env(safe-area-inset-top,0px)))!important;overflow:hidden;border-radius:16px 16px 0 0;border:0;border-top:1px solid var(--line,#d3d8e2);box-shadow:0 -10px 30px rgba(0,0,0,.22)}#ai-panel.full{height:calc(100dvh - var(--aitab,0px) - env(safe-area-inset-top,0px))!important}.ai-hgrip{display:flex!important}.ai-min{font-size:12px}}
     .ai-head{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line,#d3d8e2)}.ai-head b{font-size:15px}
-    .ai-use{font-size:11px;color:var(--muted,#5a6476);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ai-head b{white-space:nowrap}.ai-new,.ai-x{flex:none}
+    .ai-sp{flex:1;min-width:0}.ai-usebar{display:flex;align-items:center;gap:8px;padding:2px 12px 6px;font-size:11.5px;color:var(--muted,#5a6476)}.ai-usebar[hidden]{display:none}.ai-use{white-space:nowrap}.ai-ub{flex:1;height:4px;border-radius:2px;background:var(--line,#e2e5ec);overflow:hidden;max-width:160px}.ai-ub i{display:block;height:100%;background:var(--accent,#3b5bdb)}.ai-usebar.hi{color:var(--warn,#b26b00)}.ai-usebar.hi .ai-ub i{background:var(--warn,#b26b00)}.ai-head b{white-space:nowrap}.ai-new,.ai-x{flex:none}
     .ai-big{border:1px solid var(--line,#d3d8e2);background:none;color:inherit;border-radius:8px;padding:3px 8px;cursor:pointer;font-size:15px;line-height:1;flex:none}
     .ai-grip{position:absolute;left:-4px;top:12px;bottom:12px;width:9px;cursor:ew-resize;z-index:2;border-radius:6px}.ai-grip:hover{background:var(--accent-soft,#e2e8f8)}
     #ai-panel{resize:none}#ai-panel.big{width:min(900px,calc(100vw - 32px))!important;height:calc(100dvh - 32px)}
