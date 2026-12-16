@@ -9143,7 +9143,7 @@ function kariRead(d){ if(!isKari(d)) return; const w=d.walk=d.walk||{}; [['name'
 /* 仮の見積 → 顧客・現場・案件 */
 const ICHIGEN='一見のお客様';
 function kqCands(w){ const n=kqNorm(w.name), tel=String(w.tel||'').replace(/\D/g,''), em=String(w.email||'').toLowerCase();
-  return all('customers').filter(c=>{ const cn=kqNorm(c.name); if(c.name===ICHIGEN) return false; return (n.length>=2&&cn&&(cn.includes(n)||n.includes(cn)))||(tel.length>=8&&String(c.tel||'').replace(/\D/g,'')===tel)||(em&&String(c.email||'').toLowerCase()===em)||(c.aliases||[]).some(a=>n.length>=2&&kqNorm(a)===n); }).slice(0,8); }
+  return all('customers').filter(c=>{ const cn=kqNorm(c.name); if(c.name===ICHIGEN) return false; return (n.length>=2&&cn&&(cn.includes(n)||n.includes(cn)))||(tel.length>=8&&String(c.tel||'').replace(/\D/g,'')===tel)||(em&&String(c.email||'').toLowerCase()===em)||(Array.isArray(c.aliases)?c.aliases:String(c.aliases||'').split(/[,、，\n]/)).some(a=>n.length>=2&&a&&kqNorm(a)===n); }).slice(0,8); }
 SHEETS.kqConv=(st)=>{ const q=get('quotes',st.id); if(!q) return {title:'顧客に登録',body:'<div class="empty">見つかりません</div>'};
   const w=q.walk||{}, cands=kqCands(w), m=st.mode||(cands.length?'exist':'new');
   if(st.cust==null) st.cust=cands[0]?.id||''; if(st.mode==null) st.mode=m;
