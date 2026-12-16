@@ -90,7 +90,7 @@ html,body{overflow-x:clip;overscroll-behavior-x:none}
 .snav > *{flex-shrink:0}
 .snav .grpb{display:flex;align-items:center;gap:8px;width:100%;flex:none;border:0;border-top:1px solid var(--line);border-radius:0;background:none;text-align:left;cursor:pointer;font:inherit;font-size:13px;font-weight:700;line-height:1.3;color:var(--muted);min-height:44px;padding:12px 10px 6px;margin-top:4px;letter-spacing:.02em}
 .snav .grpb:first-of-type{border-top:0;margin-top:0}
-.snav .grpb span:first-child{flex:1;min-width:0;white-space:normal}.snav .grpb i{font-style:normal;font-size:14px;line-height:1;flex:none;width:18px;text-align:center}.snav .grpb:hover{color:var(--fg);background:var(--surface-2)}
+.snav .grpb span:first-child{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.snav .grpb .grpn{font-size:11px;font-weight:400;color:var(--muted);margin-left:6px}.snav .grpb i{font-style:normal;font-size:14px;line-height:1;flex:none;width:18px;text-align:center}.snav .grpb:hover{color:var(--fg);background:var(--surface-2)}
 .snav .grpb[aria-expanded="false"]{color:var(--fg)}
 body.nav-mini .snav .grpb{min-height:0;height:10px;padding:0;margin:6px 0 0;width:36px;border-top:1px solid var(--line)}body.nav-mini .snav .grpb>*{display:none}
 .snav .who{display:flex;flex-direction:column;gap:3px;padding:0 6px 6px;font-size:11px;color:var(--muted)}
@@ -1721,7 +1721,7 @@ const SHELL=(()=>{
     $('#shell-nav').innerHTML=`<div class="brand"><button class="nav-tg" data-sgo="navmini" aria-label="${navMini()?'メニューを広げる':'メニューを縮める'}" title="${navMini()?'メニューを広げる':'メニューを縮める'}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><span class="bt bt-logo"><img src="icons/icon-32.png?v=2" alt="" width="24" height="24" style="border-radius:5px">OKcore</span></div>
       ${SB&&sbRole!=='admin'?`<div class="who"><span>ログイン中</span><b>${esc(S_API.staff().find(s=>s.id===me)?.name||'')}</b></div>`:`<label class="who"><span>${SB?'表示の確認（管理者のみ）':'利用者（試作用の切替）'}</span><select class="sinp" data-sgo-chg="me">${opts||'<option>（未登録）</option>'}</select></label>`}`+
       items().map(([gname,list])=>{ if(!gname) return list.map(btn).join(''); const shut=grpShut(gname)&&!navMini()&&!list.some(([m,r])=>isCur(m,r)); const bn=list.reduce((a,[m,r])=>a+(+b[m+':'+r]||0),0);
-        return `<button class="grp grpb" data-sgo="grp" data-g="${esc(gname)}" aria-expanded="${!shut}"><span>${esc(gname)}${shut?`（${list.length}）`:''}</span>${shut&&bn?`<span class="badge">${bn}</span>`:''}<i aria-hidden="true">${shut?'▸':'▾'}</i></button>`+(shut?'':list.map(btn).join('')); }).join('')+
+        return `<button class="grp grpb" data-sgo="grp" data-g="${esc(gname)}" aria-expanded="${!shut}"><span>${esc(gname)}${shut?`<small class="grpn">${list.length}件</small>`:''}</span>${shut&&bn?`<span class="badge">${bn}</span>`:''}<i aria-hidden="true">${shut?'▸':'▾'}</i></button>`+(shut?'':list.map(btn).join('')); }).join('')+
       `<div class="foot"><a class="sbl-link" href="manual.html" target="_blank" rel="noopener">マニュアル（使い方）</a><br><button class="sbl-link" data-inst>ホーム画面に追加・QRコード</button><br><button class="sbl-link" data-sgo="settab" data-k="view">表示の設定</button><br>${SB?`${esc(sbUser?.email||'')}<br><button class="sbl-link" data-sbl="logout">ログアウト</button>`:preview?'プレビュー（保存されません）':'共有データに保存中'}</div>`;
     // スマホの下タブ
     const all=flat();
