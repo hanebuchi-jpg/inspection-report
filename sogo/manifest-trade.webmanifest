@@ -1,0 +1,18 @@
+{
+  "name": "TRADE（OKcore）",
+  "short_name": "TRADE",
+  "description": "株式会社トレードの業務アプリ（OKcoreのTRADE版）",
+  "lang": "ja",
+  "id": "./?org=trade",
+  "start_url": "./?org=trade",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F2FAFD",
+  "theme_color": "#0E6B55",
+  "icons": [
+    {"src": "icons/icon-192.png?v=2", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png?v=2", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-maskable-512.png?v=2", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
