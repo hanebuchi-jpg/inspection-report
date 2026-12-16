@@ -7847,7 +7847,7 @@ VIEWS.kanryo=()=>{ const P_=isPartnerUser();
   L=L.sort(by(v=>(v.date||'')+'|'+(v.start||''),-1)).slice(0,300);
   h+=`<div class="kr-chips">${chip('krSt','todo','送る前 '+todo.length)}${chip('krSt','done','送信済み')}${chip('krSt','all','すべて')}<span class="kr-sp"></span>${krOffice()?chip('krWho','me','自分')+chip('krWho','all','全員'):''}${chip('krKind','adhoc','突発だけ')}${kind==='adhoc'?chip('krKind','all','すべての種類'):''}${st!=='todo'?chip('krPer','m','今月')+chip('krPer','p','先月')+chip('krPer','q','3か月'):''}</div>
     ${st==='todo'&&old?`<p class="small muted" style="margin:-4px 0 10px">今日から2週間前までの、まだ報告を送っていない作業予定です。${VS.krOld?`<button class="btn sm ghost" data-act="krOld">2週間より前を隠す</button>`:`それより前に、報告のない作業予定が${old}件あります。<button class="btn sm ghost" data-act="krOld">古い分も表示</button>`}</p>`:''}`;
-  h+=L.length?`<div class="kr-list">${L.map(v=>{ const [tg,tc]=krTag(v), sent=krSent(v), info=window.SHELL&&SHELL.visitInfo?SHELL.visitInfo(v.id):null;
+  h+=L.length?`<div class="kr-list">${L.map(v=>{ const [tg,tc]=krTag(v), sent=krSent(v), info=SHELL.visitInfo?SHELL.visitInfo(v.id):null;
       const site=v.adhoc?(v.adhocSite||''):(info?.site||''), ttl0=v.adhoc?(v.adhocItem||''):(info?.title||v.title||''), ttl=site&&ttl0.startsWith(site)?ttl0.slice(site.length).replace(/^[\s　・]+/,''):ttl0;
       return `<div class="kr-card"><div class="kr-h"><span class="pill ${tc}">${tg}</span><b class="kr-t" data-act="krVisit" data-id="${v.id}">${esc(site||ttl||'作業')}${site&&ttl?`　<span class="muted" style="font-weight:400">${esc(ttl)}</span>`:''}</b>${sent?'<span class="pill g">送信済み</span>':v.status==='完了'?'<span class="pill g">完了</span>':v.startedAt?'<span class="pill a">作業開始済み</span>':v.date===today()?'<span class="pill r">今日</span>':'<span class="pill a">送る前</span>'}</div>
         <div class="small muted">${esc(fmtMD(v.date))}${v.start?'　'+esc(v.start)+'〜':''}　${esc((v.staffIds||[]).map(id=>get('staff',id)?.name||'').filter(Boolean).join('・'))}</div>
@@ -7872,7 +7872,7 @@ Object.assign(ACT_S,{
   krOld(){ VS.krOld=!VS.krOld; render(); },
   async krGo(){ await krGo(); },
   krRk(el){ if(window.G_API&&G_API.rkOpenVisit) G_API.rkOpenVisit(el.dataset.id,el.dataset.mode); },
-  krVisit(el){ if(window.SHELL&&SHELL.openVisit) SHELL.openVisit(el.dataset.id); },
+  krVisit(el){ if(SHELL.openVisit) SHELL.openVisit(el.dataset.id); },
   krPo(el){ const p=get('porders',el.dataset.id); if(p&&window.G_API&&G_API.rkOpenPorder) G_API.rkOpenPorder(p,el.dataset.k,el.dataset.mode); },
   krPoOpen(el){ VS.poRepKey=''; openSheet({kind:'porder',id:el.dataset.id}); },
   krLink(el){ if(window.G_API&&G_API.krLink) G_API.krLink(el.dataset.id); },
