@@ -8713,7 +8713,8 @@ let toastT; function toast(m){ let t=$('.toast'); if(!t){t=document.createElemen
 const opt=(v,l,sel)=>`<option value="${esc(v)}" ${String(v)===String(sel??'')?'selected':''}>${esc(l)}</option>`;
 const staffOpts=(sel,list=staffList(),empty='（未設定）')=>opt('',empty,sel)+list.map(s=>opt(s.id,s.name+(s.kind==='協力会社'?'（協力）':''),sel)).join('');
 const custOpts=sel=>opt('','（選択）',sel)+all('customers').sort(by(c=>c.kana||c.name)).map(c=>opt(c.id,c.name,sel)).join('');
-const siteOpts=(cid,sel)=>opt('','（選択）',sel)+all('sites').filter(s=>!cid||s.customerId===cid).sort(by(siteLabel)).map(s=>opt(s.id,siteLabel(s),sel)).join('');
+// 選んでいる現場がほかの顧客の現場でも、選択肢に残す（消えると、画面を描き直したときに現場が空になり、保存で外れてしまうため）
+const siteOpts=(cid,sel)=>{ const ls=all('sites').filter(s=>!cid||s.customerId===cid).sort(by(siteLabel)); const x=sel&&!ls.some(s=>s.id===sel)?get('sites',sel):null; return opt('','（選択）',sel)+(x?opt(x.id,siteLabel(x)+'（別の顧客の現場）',sel):'')+ls.map(s=>opt(s.id,siteLabel(s),sel)).join(''); };
 const exMark=r=>r&&r.chk&&r.calUid?` <span class="pill w" title="${esc(r.chk)}">要確認</span>`:'';
 
 /* ---------- 表示設定の記憶（端末ごと） ---------- */
