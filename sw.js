@@ -1,4 +1,4 @@
-const VERSION = "v170";
+const VERSION = "v171";
 const CACHE = "inspect-" + VERSION;
 const CORE = ["./", "./index.html", "./okcommon.js", "./okmanual.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./apple-touch-icon.png",
   "./sagyo.html", "./manifest-sagyo.webmanifest", "./sagyo-icon-192.png", "./sagyo-icon-512.png", "./sagyo-icon-maskable-512.png", "./sagyo-apple-touch-icon.png",
@@ -33,4 +33,21 @@ self.addEventListener("fetch", e => {
       const cp = res.clone(); caches.open(CACHE).then(c => c.put(req, cp)); return res;
     })));
   }
+});
+// Webプッシュ通知（OKcore）：届いた通知を出し、押されたら OKcore の該当の画面を開く
+self.addEventListener("push", e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (_) { d = { title: "OKcore", body: e.data ? e.data.text() : "" }; }
+  const base = self.registration.scope;
+  e.waitUntil(self.registration.showNotification(d.title || "OKcore", { body: d.body || "", tag: d.tag || undefined, icon: base + "sogo/icons/icon-192.png?v=2", data: { url: d.url || "" }, lang: "ja" }));
+});
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  const u = (e.notification.data && e.notification.data.url) || "";
+  const target = self.registration.scope + "sogo/" + (u ? "?n=" + encodeURIComponent(u) : "");
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(cs => {
+    const c = cs.find(x => x.url.includes("/sogo/"));
+    if (c) { c.postMessage({ type: "okpush", url: u }); return c.focus(); }
+    return self.clients.openWindow(target);
+  }));
 });
