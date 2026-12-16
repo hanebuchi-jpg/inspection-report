@@ -7805,20 +7805,21 @@ const krCanAdhoc=()=>krOffice()||hasEx('report.adhoc');
 const krVisits=()=>{ try{ return window.G_API&&G_API.list?G_API.list('visits'):[]; }catch(_){ return []; } };
 const krSent=v=>(v.attachments||[]).some(a=>a.from==='報告アプリ');
 const krTag=v=>v.adhoc?['突発','a']:v.contractId?['定期','']:v.jobId?['案件','']:['作業',''];
-function krStaffTodo(){ const me=meId(), from=addDays(today(),-60);
+const KR_DAYS=14; // 「送る前」は今日から2週間前まで（それより前は「古い分も」で出す）
+function krStaffTodo(){ const me=meId(), from=addDays(today(),-KR_DAYS);
   return krVisits().filter(v=>(v.staffIds||[]).includes(me)&&v.status!=='中止'&&v.status!=='完了'&&!krSent(v)&&v.date&&v.date<=today()&&v.date>=from); }
 function krPartnerRows(){ const out=[];
   myPorders().forEach(p=>{ if(p.cancelled||p.stopped) return; (p.schedule||[]).forEach((r,i)=>{ if(!r.date||r.date>today()) return; const x=poRepOf(p,r,i), k=r.vid||String(i);
     out.push({p,r,i,k,rep:x,st:!x?'todo':x.ok?'ok':'wait',pre:(p.pre||{})[k]}); }); });
   return out.sort(by(x=>x.r.date+'|'+(x.r.start||''),-1)); }
-const krBadge=()=>{ try{ return isPartnerUser()?krPartnerRows().filter(x=>x.st==='todo').length:krStaffTodo().length; }catch(_){ return 0; } };
+const krBadge=()=>{ try{ const cut=addDays(today(),-KR_DAYS); return isPartnerUser()?krPartnerRows().filter(x=>x.st==='todo'&&x.r.date>=cut).length:krStaffTodo().length; }catch(_){ return 0; } };
 VIEWS.kanryo=()=>{ const P_=isPartnerUser();
   let h=`<div class="vhead"><h1>完了報告書</h1>${!P_&&krCanAdhoc()?`<button class="btn pri" data-act="krNew">＋ 突発の完了報告</button>`:''}</div>`;
   const chip=(k,v,l)=>`<button type="button" class="kr-c" data-act="krSet" data-k="${k}" data-v="${v}" aria-pressed="${(VS[k]||(k==='krSt'?'todo':k==='krWho'?'me':k==='krPer'?'m':'all'))===v}">${l}</button>`;
-  if(P_){ const rows=krPartnerRows(), st=VS.krSt||'todo', n=s=>rows.filter(x=>x.st===s).length;
+  if(P_){ const cut=addDays(today(),-KR_DAYS), rows0=krPartnerRows(), old=rows0.filter(x=>x.st==='todo'&&x.r.date<cut).length, rows=VS.krOld?rows0:rows0.filter(x=>x.st!=='todo'||x.r.date>=cut), st=VS.krSt||'todo', n=s=>rows.filter(x=>x.st===s).length;
     h+=`<div class="kr-chips">${chip('krSt','todo','送る前 '+n('todo'))}${chip('krSt','wait','確認待ち '+n('wait'))}${chip('krSt','ok','確認済み')}</div>`;
     const L=rows.filter(x=>x.st===st).slice(0,st==='ok'?60:200);
-    h+=st==='todo'?'<p class="small muted" style="margin:0 0 8px">発注書の予定から作ります。今日までの予定で、まだ報告を送っていないものです。</p>':'';
+    h+=st==='todo'?`<p class="small muted" style="margin:0 0 8px">発注書の予定から作ります。今日から2週間前までの予定で、まだ報告を送っていないものです。${old?(VS.krOld?' <button class="btn sm ghost" data-act="krOld">2週間より前を隠す</button>':` それより前に${old}件あります。<button class="btn sm ghost" data-act="krOld">古い分も表示</button>`):''}</p>`:'';
     h+=L.length?`<div class="kr-list">${L.map(x=>{ const r=x.r, ttl=r.title||x.p.title||'作業', site=r.siteName||(x.p.sites?.[0]?.name)||x.p.site?.name||'';
       const today_=r.date===today(), pre=x.pre&&x.pre.startedAt;
       return `<div class="kr-card"><div class="kr-h"><b>${esc(site||ttl)}${site&&ttl&&site!==ttl?`　${esc(ttl)}`:''}</b>${x.st==='todo'?(today_?'<span class="pill r">今日</span>':pre?'<span class="pill a">作業開始済み</span>':''):x.st==='wait'?'<span class="pill a">確認待ち</span>':'<span class="pill g">確認済み</span>'}</div>
@@ -7837,12 +7838,14 @@ VIEWS.kanryo=()=>{ const P_=isPartnerUser();
       <div class="kr-b" style="justify-content:flex-end"><button class="btn" data-act="krNewX">やめる</button><button class="btn pri" data-act="krGo">報告書アプリを開く</button></div></section>`; }
   const vs=krVisits().filter(v=>v.status!=='中止'&&(who==='all'||(v.staffIds||[]).includes(me)));
   const from=per==='m'?today().slice(0,8)+'01':per==='p'?ymAdd(ymOf(today()),-1)+'-01':addDays(today(),-92), to=per==='p'?ymAdd(ymOf(today()),-1)+'-31':'9999';
-  const todo=vs.filter(v=>v.status!=='完了'&&!krSent(v)&&v.date&&v.date<=today()&&v.date>=addDays(today(),-60));
+  const todoAll=vs.filter(v=>v.status!=='完了'&&!krSent(v)&&v.date&&v.date<=today()), cut=addDays(today(),-KR_DAYS);
+  const old=todoAll.filter(v=>v.date<cut).length, todo=VS.krOld?todoAll:todoAll.filter(v=>v.date>=cut);
   const done=vs.filter(v=>(krSent(v)||v.status==='完了')&&v.date>=from&&v.date<=to);
   let L=st==='todo'?todo:st==='done'?done:[...todo,...done.filter(v=>!todo.includes(v))];
   if(kind==='adhoc') L=L.filter(v=>v.adhoc);
   L=L.sort(by(v=>(v.date||'')+'|'+(v.start||''),-1)).slice(0,300);
-  h+=`<div class="kr-chips">${chip('krSt','todo','送る前 '+todo.length)}${chip('krSt','done','送信済み')}${chip('krSt','all','すべて')}<span class="kr-sp"></span>${krOffice()?chip('krWho','me','自分')+chip('krWho','all','全員'):''}${chip('krKind','adhoc','突発だけ')}${kind==='adhoc'?chip('krKind','all','すべての種類'):''}${st!=='todo'?chip('krPer','m','今月')+chip('krPer','p','先月')+chip('krPer','q','3か月'):''}</div>`;
+  h+=`<div class="kr-chips">${chip('krSt','todo','送る前 '+todo.length)}${chip('krSt','done','送信済み')}${chip('krSt','all','すべて')}<span class="kr-sp"></span>${krOffice()?chip('krWho','me','自分')+chip('krWho','all','全員'):''}${chip('krKind','adhoc','突発だけ')}${kind==='adhoc'?chip('krKind','all','すべての種類'):''}${st!=='todo'?chip('krPer','m','今月')+chip('krPer','p','先月')+chip('krPer','q','3か月'):''}</div>
+    ${st==='todo'&&old?`<p class="small muted" style="margin:-4px 0 10px">今日から2週間前までの、まだ報告を送っていない作業予定です。${VS.krOld?`<button class="btn sm ghost" data-act="krOld">2週間より前を隠す</button>`:`それより前に、報告のない作業予定が${old}件あります。<button class="btn sm ghost" data-act="krOld">古い分も表示</button>`}</p>`:''}`;
   h+=L.length?`<div class="kr-list">${L.map(v=>{ const [tg,tc]=krTag(v), sent=krSent(v), info=window.SHELL&&SHELL.visitInfo?SHELL.visitInfo(v.id):null;
       const site=v.adhoc?(v.adhocSite||''):(info?.site||''), ttl=v.adhoc?(v.adhocItem||v.title||''):(info?.title||v.title||'');
       return `<div class="kr-card"><div class="kr-h"><span class="pill ${tc}">${tg}</span><b class="kr-t" data-act="krVisit" data-id="${v.id}">${esc(site||ttl||'作業')}${site&&ttl?`　<span class="muted" style="font-weight:400">${esc(ttl)}</span>`:''}</b>${sent?'<span class="pill g">送信済み</span>':v.status==='完了'?'<span class="pill g">完了</span>':v.startedAt?'<span class="pill a">作業開始済み</span>':v.date===today()?'<span class="pill r">今日</span>':'<span class="pill a">送る前</span>'}</div>
@@ -7865,6 +7868,7 @@ Object.assign(ACT_S,{
   krSet(el){ VS[el.dataset.k]=el.dataset.v; render(); },
   krNew(){ VS.krNew=VS.krNew||{date:today()}; render(); setTimeout(()=>{ const e=document.getElementById('kr_site'); if(e) e.focus(); },50); },
   krNewX(){ VS.krNew=null; render(); },
+  krOld(){ VS.krOld=!VS.krOld; render(); },
   async krGo(){ await krGo(); },
   krRk(el){ if(window.G_API&&G_API.rkOpenVisit) G_API.rkOpenVisit(el.dataset.id,el.dataset.mode); },
   krVisit(el){ if(window.SHELL&&SHELL.openVisit) SHELL.openVisit(el.dataset.id); },
