@@ -13525,7 +13525,12 @@ document.addEventListener('focusout',e=>{ if(SG&&(e.target===SG.inp)) setTimeout
 addEventListener('scroll',()=>{ if(SG&&SG.inp&&document.contains(SG.inp)) sgFor(SG.inp); },true);
 addEventListener('resize',()=>sgClose());
 /* ---------- 3) 欄に合ったキーボード ---------- */
-function kb(root){ (root.querySelectorAll?root:document).querySelectorAll('input:not([type]),input[type=text],input[type=search]').forEach(el=>{
+/* パソコン（マウス操作）では inputmode を付けない：Windowsの日本語入力は inputmode="numeric/decimal" の欄に入ると半角英数に切り替わり、
+   次の欄（品目・単位など）に移っても戻らないため。スマホ・タブレットでは数字キーボードを出すために付けたままにする */
+const KB_DESK=matchMedia('(pointer:fine)').matches&&!matchMedia('(any-pointer:coarse)').matches;
+function kb(root){ const R=(root.querySelectorAll?root:document);
+  if(KB_DESK){ R.querySelectorAll('input[inputmode]:not([inputmode=email])').forEach(el=>el.removeAttribute('inputmode')); return; }
+  R.querySelectorAll('input:not([type]),input[type=text],input[type=search]').forEach(el=>{
   if(el.hasAttribute('inputmode')||el.dataset.kb) return; el.dataset.kb='1';
   const id=(el.id||'')+' '+Object.entries(el.dataset).map(([k,v])=>k+'='+v).join(' ');
   if(el.classList.contains('num')) el.setAttribute('inputmode','decimal');
