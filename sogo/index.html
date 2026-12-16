@@ -3024,7 +3024,8 @@ function setF(k,v){ P.f={...(P.f||{}),[k]:v}; savePrefs(); }
 const mySites=()=>(me()?.mySites||[]).filter(id=>get('sites',id));
 const normQ=t=>String(t||'').replace(/[\s　]/g,'').toLowerCase();
 const nameHit=(s,q)=>!q||normQ(`${s.name}${s.aliases||''}${s.empNo||''}`).includes(normQ(q));
-const kindOf=s=>s.kind==='協力会社'?'ptn':(s.shift||s.role==='パート'||s.role==='part')?'part':'emp';
+// パートかどうか：段階（管理者〜社員）が決まっている人は段階のとおり。段階が決まっていない人だけ「シフトに入る」でパートと見なす
+const kindOf=s=>s.kind==='協力会社'?'ptn':(s.kind==='パート'||s.role==='part'||s.role==='パート'||(!['admin','lead','manager','staff','kiosk'].includes(s.role)&&!!s.shift))?'part':'emp';
 const KIND_L={emp:'社員',part:'パート・アルバイト',ptn:'協力会社'};
 function siteOptsF(withAll=true){ const my=mySites(); return [...(my.length?[['my',`担当現場（${my.map(id=>siteShort(get('sites',id))).join('・')}）`]]:[]),...(withAll?[['','すべての現場']]:[]),...sitesOf().map(x=>[x.id,x.name])]; }
 const siteDef=()=>mySites().length?'my':'';
@@ -6549,7 +6550,7 @@ function accDay(s,date){
   return r;
 }
 const accCell=(v,q)=>{ v=v==null?'':String(v); return q||/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; };
-const empTypeOf=s=>s.empType||((s.kind==='パート'||s.shift||s.role==='part'||s.role==='パート')?'パート':'正社員');
+const empTypeOf=s=>s.empType||((s.kind==='パート'||s.role==='part'||s.role==='パート'||(!['admin','lead','manager','staff','kiosk'].includes(s.role)&&!!s.shift))?'パート':'正社員');
 function accLines(s,m){ const L=[[s.name,empTypeOf(s),''].map(v=>accCell(v)).join(','),ACC_HEAD];
   for(let d=m+'-01';ymOf(d)===m;d=addDays(d,1)){ const r=accDay(s,d);
     L.push([r.date,r.kind,r.in?accCell(r.in,true):'',r.out?accCell(r.out,true):'',r.outs?accCell(r.outs,true):'',accHM(r.work),accHM(r.ext),accHM(r.ot),r.late,r.early,r.otReq,r.eotReq,r.dawn,accHM(r.night),r.in?accHM(r.brk):'',accHM(r.outMin),accCell(r.reason),accCell(r.note),accCell(r.shift),r.irr].join(',')); }
@@ -11934,7 +11935,7 @@ docOn('input',e=>{ const t=e.target; if(t.id!=='pk-q') return; VS.pickQ=t.value;
 
 /* ---------- 日程・差配：担当をまとまり（本社勤務・現場勤務・パート・協力会社・担当未定）で出し分け・畳む ---------- */
 const SG_ORDER=['本社勤務','現場勤務','パート','協力会社','担当未定'];
-const sgOf=s=>!s||!s.id?'担当未定':s.kind==='協力会社'?'協力会社':(s.kind==='パート'||s.shift||s.role==='part'||s.role==='パート')?'パート':(workplaceOf(s)||'本社勤務');
+const sgOf=s=>!s||!s.id?'担当未定':s.kind==='協力会社'?'協力会社':(s.kind==='パート'||s.role==='part'||s.role==='パート'||(!['admin','lead','manager','staff','kiosk'].includes(s.role)&&!!s.shift))?'パート':(workplaceOf(s)||'本社勤務');
 function sgPrefs(){ if(!VS.schedHide){ let p={}; try{ p=JSON.parse(localStorage.getItem('okg-prefs')||'{}'); }catch(_){} VS.schedHide=Array.isArray(p.schedHide)?p.schedHide:['パート']; VS.schedFold=Array.isArray(p.schedFold)?p.schedFold:[]; } return VS.schedHide; }
 { const sp0=savePrefs; savePrefs=function(){ sp0(); try{ const p=JSON.parse(localStorage.getItem('okg-prefs')||'{}'); p.schedHide=VS.schedHide||['パート']; p.schedFold=VS.schedFold||[]; localStorage.setItem('okg-prefs',JSON.stringify(p)); }catch(_){} }; }
 { const ss0=staffShown; staffShown=v=>{ if(!ss0(v)) return false; const h=sgPrefs(); if(!h.length) return true; const ids=v.staffIds||[]; if(!ids.length) return !h.includes('担当未定'); return ids.some(i=>!h.includes(sgOf(get('staff',i)))); }; }
@@ -13724,7 +13725,7 @@ const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','
 const N=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+96)).replace(/\s+/g,'');
 const ST={};            // 検索語・絞り込みは、画面を描き直しても保つ（key ごと）
 const LIMIT=8;
-const kind=s=>s.kind==='協力会社'?'協力会社':(s.shift||s.role==='パート'||s.role==='part')?'パート':'社員';
+const kind=s=>s.kind==='協力会社'?'協力会社':(s.kind==='パート'||s.role==='part'||s.role==='パート'||(!['admin','lead','manager','staff','kiosk'].includes(s.role)&&!!s.shift))?'パート':'社員';
 const staff=list=>list.map(s=>({id:s.id,name:s.name||'',group:kind(s),alias:`${s.aliases||''} ${s.empNo||''}`}));
 const okG=(g,it)=>!g||(g==='@rel'?it.rel:it.group===g);
 function html(o){
