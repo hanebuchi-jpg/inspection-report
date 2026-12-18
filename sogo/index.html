@@ -8578,6 +8578,35 @@ docOn('drop',async e=>{ const col=e.target.closest&&e.target.closest('[data-rpco
   (x.log=x.log||[]).push({at:new Date().toISOString(),by:meId(),txt:`${from} → ${k}（ボードで移動${RP_ST.indexOf(k)<RP_ST.indexOf(r.st)?'・戻す':''}）`});
   const {id,...rest}=x; await put('repairs',id,{...rest,updatedAt:new Date().toISOString()}); toast(`${x.no} を「${k}」にしました`); });
 
+/* 顧客・現場の画面（Gの顧客／現場シート）に出す「納入した機械」（TRADEだけ）。
+   販売の形・レンタル／リースの月額・保守の月額と期間・保証・次の交換・これまでの別途（交換・修理）・修理中のもの */
+function custMachHtml(custId,siteId){
+  if(window.OKORG!=='trade'||!canMach()) return '';
+  const ms=all('machines').filter(m=>(siteId?m.siteId===siteId:m.customerId===custId)).sort(by(m=>(m.status==='撤去・返却'?'1':'0')+(m.deliveredAt||'')));
+  const rs=all('repairs').filter(r=>!r.inactive&&(siteId?r.siteId===siteId:r.customerId===custId)&&r.st!=='完了');
+  const live=ms.filter(m=>m.status!=='撤去・返却');
+  const rent=live.filter(m=>['リース','レンタル'].includes(m.saleType)).reduce((a,m)=>a+(+m.monthly||0),0);
+  const mnt=live.filter(m=>m.planName&&m.status!=='保守切れ').reduce((a,m)=>a+(+m.planMonthly||0),0);
+  const y1=addDy(today(),-365);
+  const extra=m=>(m.logs||[]).reduce((a,l)=>a+(+l.extra||0),0), extra1=m=>(m.logs||[]).filter(l=>(l.date||'')>=y1).reduce((a,l)=>a+(+l.extra||0),0);
+  const row=m=>{ const nx=m.status==='撤去・返却'?null:mcNext(m), soon=mcEndSoon(m), ex=extra(m), ex1=extra1(m);
+    const money=[m.saleType==='一括販売'||m.saleType==='本体一括＋保守月額'?(m.salePrice?`本体 ${yenC(m.salePrice)}`:''):(m.monthly?`${m.saleType}月額 ${yenC(m.monthly)}`:''),
+      m.planName?`保守 ${esc(m.planName)}${m.planMonthly?' 月額 '+yenC(m.planMonthly):''}`:'保守なし'].filter(Boolean).join('　');
+    const per=[m.ctrEnd?`契約〜${jd(m.ctrEnd)}`:'',m.planEnd?`保守〜${jd(m.planEnd)}`:'',m.warrantyUntil?`保証〜${jd(m.warrantyUntil)}`:''].filter(Boolean).join('・');
+    return `<div class="li" data-xmc="${m.id}" style="cursor:pointer;${m.status==='撤去・返却'?'opacity:.55':''}"><div class="grow">${esc(mcTitle(m))} <span class="pill">${esc(m.saleType||'')}</span>${m.status!=='稼働中'?` <span class="pill w">${esc(m.status)}</span>`:''}
+      <div class="small muted">${esc(siteId?'':siteName(m.siteId)||'設置場所なし')}${m.deliveredAt?`　納入 ${jd(m.deliveredAt)}`:''}${m.leaseCo?`　${esc(m.leaseCo)}`:''}</div>
+      <div class="small">${money}</div>
+      <div class="small muted">${per}${soon.length?` <span class="pill w">${soon.map(([k])=>k).join('・')}の期限が近い</span>`:''}</div>
+      ${nx||ex?`<div class="small">${nx?`次の交換 ${esc(get('items',nx.itemId)?.name||'')} ${jd(nx.due)}${nx.due<=today()?' <span class="pill r">時期です</span>':''}`:''}${ex?`　別途（交換・修理）直近1年 ${yenC(ex1)}／累計 ${yenC(ex)}`:''}</div>`:''}</div></div>`; };
+  if(!ms.length&&!rs.length) return `<section class="sec"><h3>納入した機械</h3><p class="small muted">この${siteId?'現場':'顧客'}に納入した機械はまだ登録されていません。「機械・部品」→「納入した機械」で登録します。</p></section>`;
+  return `<section class="sec"><h3>納入した機械 <span class="num muted">${live.length}</span><span class="sp small">${rent?`レンタル・リース 月 ${yenC(rent)}　`:''}${mnt?`保守 月 ${yenC(mnt)}`:''}</span></h3>
+    ${ms.length?`<div class="list">${ms.map(row).join('')}</div>`:''}
+    ${rs.length?`<h3 style="margin-top:10px">修理中のもの <span class="num muted">${rs.length}</span></h3><div class="list">${rs.map(r=>`<div class="li" data-xrp="${r.id}" style="cursor:pointer"><span class="num small">${esc(r.no||'')}</span><div class="grow">${esc(rpItem(r))}<div class="small muted">${esc(r.symptom||'')}</div></div><span class="pill">${esc(rpCol(r))}</span>${rpTotal(r).sub?`<span class="num small">${yenC(rpTotal(r).sub)}</span>`:''}</div>`).join('')}</div>`:''}
+    <p class="small muted" style="margin:4px 0 0">金額は税抜。押すと機械の台帳（修理は修理票）が開きます。</p></section>`; }
+document.addEventListener('click',e=>{ const a=e.target.closest&&e.target.closest('[data-xmc],[data-xrp]'); if(!a) return; e.preventDefault(); e.stopPropagation();
+  const mid=a.dataset.xmc, rid=a.dataset.xrp; try{ document.querySelector('#G [data-act="close"]')?.click(); }catch(_){}
+  SHELL.go('S',mid?'machines':'repairs'); setTimeout(()=>{ if(mid){ const m=get('machines',mid); if(m) openSheet({kind:'machine',mc:structuredClone(m)}); } else rpOpenId(rid); },250); },true);
+
 /* 共通の見た目 */
 document.head.insertAdjacentHTML('beforeend',`<style>
 #S .costbar{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:flex-end;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 14px;margin:0 0 10px}
@@ -9083,7 +9112,7 @@ async function aiSaveBooking(b){ const r=get('resources',b.rid); if(!r||r.active
 async function aiSaveSupply(r){ const ok=canStock()||myStockSites().includes(r.siteId); if(!r.siteId||!ok) return {ok:false,error:'その現場の補充は依頼できません（担当の現場だけ）'};
   const lines=(r.lines||[]).filter(l=>+l.qty>0&&get('items',l.itemId)); if(!lines.length&&!String(r.note||'').trim()) return {ok:false,error:'品名と数量がありません'};
   await put('supplyreqs',null,{siteId:r.siteId,lines:lines.map(l=>({itemId:l.itemId,qty:+l.qty})),note:r.note||'',staffId:meId(),at:new Date().toISOString(),status:'依頼中',aiBy:meId()}); return {ok:true,msg:'補充を依頼しました'}; }
-window.S_API={ openRepair:id=>rpOpenId(id), repairSales:m=>{ try{ return rpSales(m); }catch(_){ return []; } }, openPo:id=>{ VS.poRepKey=''; openSheet({kind:'porder',id}); }, knOpen:d=>knOpenDraft(d), todoInner:()=>todoInner(), todoN:()=>todoN(), wbToday:x=>wbToday(x), wbFixN:()=>pendingFix().length+pendingLv().length, wbFixOpen:()=>{ VS.tTab=pendingFix().length?'fix':'leave'; render(); }, newReport:o=>newReport(o),
+window.S_API={ custMachHtml:(c,s)=>{ try{ return custMachHtml(c,s); }catch(_){ return ''; } }, openRepair:id=>rpOpenId(id), repairSales:m=>{ try{ return rpSales(m); }catch(_){ return []; } }, openPo:id=>{ VS.poRepKey=''; openSheet({kind:'porder',id}); }, knOpen:d=>knOpenDraft(d), todoInner:()=>todoInner(), todoN:()=>todoN(), wbToday:x=>wbToday(x), wbFixN:()=>pendingFix().length+pendingLv().length, wbFixOpen:()=>{ VS.tTab=pendingFix().length?'fix':'leave'; render(); }, newReport:o=>newReport(o),
   aiSaveBooking:b=>aiSaveBooking(b), aiSaveSupply:r=>aiSaveSupply(r),
   resOn:()=>resOn().map(r=>({id:r.id,name:r.name,cat:r.cat,catL:RES_CAT[r.cat]||'',qty:+r.qty||1,plate:r.plate||'',place:r.place||'',seats:r.seats||''})),
   resProblems:x=>resProblems(x,null), resCats:()=>({...RES_CAT}),
@@ -10415,7 +10444,7 @@ SHEETS.customer=({id})=>{
   </div></section>
   <section class="sec"><h3>現場・店舗 <span class="num muted">${sites.length}</span><span class="sp"><button class="btn sm" data-act="new-site" data-cust="${id}">＋ 現場</button></span></h3>
    ${sites.length?`<div class="list">${sites.map(s=>`<div class="li" data-act="site-view" data-id="${s.id}"><div class="grow">${esc(siteLabel(s))}<div class="small muted">${esc(s.address||'')}${s.keyRequired?'　鍵必要':''}</div></div><span class="small muted">定期 ${ctrs.filter(x=>x.siteId===s.id&&x.active!==false).length}</span></div>`).join('')}</div>`:'<p class="empty">現場が未登録です。</p>'}</section>
-  ${dailySecList(dly,id,'')}<section class="sec"><h3>定期契約 <span class="num muted">${ctrs.length}</span><span class="sp"><button class="btn sm" data-act="new-contract" data-cust="${id}">＋ 定期契約</button></span></h3>
+  ${window.OKORG==='trade'&&window.S_API?.custMachHtml?S_API.custMachHtml(id,''):''}${dailySecList(dly,id,'')}<section class="sec"><h3>定期契約 <span class="num muted">${ctrs.length}</span><span class="sp"><button class="btn sm" data-act="new-contract" data-cust="${id}">＋ 定期契約</button></span></h3>
    ${ctrs.length?`<div class="list">${ctrs.map(x=>`<div class="li" data-act="contract" data-id="${x.id}"><div class="grow">${esc(x.service)}<div class="small muted">${esc(siteName(x.siteId))}　${esc(cycleText(x.cycle))}</div></div><span class="num">${yen(contractUnit(x))}</span></div>`).join('')}</div>`:'<p class="empty">定期契約はありません。</p>'}</section>
   <section class="sec"><h3>案件 <span class="num muted">${jobs.length}</span><span class="sp"><button class="btn sm" data-act="new-job" data-cust="${id}">＋ 案件</button></span></h3>
    ${jobs.length?`<div class="list">${jobs.map(j=>`<div class="li" data-act="job" data-id="${j.id}"><span class="pill ${STAGE_TONE[j.stage]}">${esc(j.stage)}</span><div class="grow">${esc(j.title)}<div class="small muted">${esc(siteName(j.siteId))}</div></div><span class="num">${man(jobMoney(j).sales)}</span></div>`).join('')}</div>`:'<p class="empty">案件はありません。</p>'}</section>
@@ -10437,7 +10466,7 @@ SHEETS.siteView=({id})=>{
   body:`<div class="small muted">${esc(custName(s.customerId))}${s.storeNo?'　店番 '+esc(s.storeNo):''}${s.address?'　'+esc(s.address):''}${s.keyRequired?'　<span class="pill w">鍵必要</span>':''}</div>
   ${s.note?`<div class="callout w">${esc(s.note)}</div>`:''}
   <div class="money"><div><div class="l">定期契約</div><div class="v num">${ks.filter(x=>x.active!==false).length}件</div></div><div><div class="l">今後12か月の定期売上</div><div class="v num">${man(yr)}</div></div><div><div class="l">スポット案件</div><div class="v num">${spot.length}件</div></div><div><div class="l">スポット売上（受注済み）</div><div class="v num">${man(spot.filter(j=>['受注','施工','完了'].includes(j.stage)).reduce((a,j)=>a+jobMoney(j).sales,0))}</div></div></div>
-  ${dailySecList(dlyS,s.customerId,id)}<section class="sec"><h3>定期契約 <span class="num muted">${ks.length}</span><span class="sp"><button class="btn sm" data-act="new-contract" data-cust="${s.customerId}" data-site="${id}">＋ 定期契約</button></span></h3>
+  ${window.OKORG==='trade'&&window.S_API?.custMachHtml?S_API.custMachHtml(s.customerId,id):''}${dailySecList(dlyS,s.customerId,id)}<section class="sec"><h3>定期契約 <span class="num muted">${ks.length}</span><span class="sp"><button class="btn sm" data-act="new-contract" data-cust="${s.customerId}" data-site="${id}">＋ 定期契約</button></span></h3>
     ${ks.length?`<div class="list">${ks.map(x=>`<div class="li" data-act="contract" data-id="${x.id}" style="${x.active===false?'opacity:.55':''}"><div class="grow">${esc(x.service)}${x.active===false?' <span class="pill r">停止</span>':''}${x.needsReview?' <span class="pill w">周期を確認</span>':''}${x.chk?' <span class="pill w">要確認</span>':''}<div class="small muted">${esc(cycleText(x.cycle))}　${esc((x.staffIds||[]).map(staffName).join('・'))}</div></div><span class="num">${yen(contractUnit(x))}${x.cycle?.kind==='flat'?'/月':'/回'}</span></div>`).join('')}</div>`:'<p class="empty">定期契約はありません。</p>'}</section>
   <section class="sec"><h3>スポット案件 <span class="num muted">${spot.length}</span><span class="sp"><button class="btn sm" data-act="new-job" data-cust="${s.customerId}" data-site="${id}">＋ 案件</button></span></h3>
     ${spot.length?`<div class="list">${spot.map(jobRow).join('')}</div>`:'<p class="empty">スポット案件はありません。</p>'}
