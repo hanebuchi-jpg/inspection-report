@@ -990,10 +990,105 @@ body.kiosk-on .app,body.kiosk-on #shell-tab{display:none}
 .wb .unsched{position:static!important;max-height:none!important;border:0!important;padding:0!important;background:none!important}
 .wb .unsched summary{list-style:none}
 </style>
+<style>/* ===== 追加の色のテーマ（明るい表示のときだけ）。OKとTRADEで別々に選べる（端末に okcore-pop／okcore-pop-trade で保存） ===== */
+@media not all and (prefers-color-scheme: dark){
+:root[data-pop="g"],:root[data-pop="g"] #S,:root[data-pop="g"] #G{--bg:#eef8f4;--surface:#fff;--surface-2:#e0f1ea;--line:#cfe7dd;--fg:#16332b;--muted:#4d6b62;--accent:#0E8A6B;--accent-fg:#fff;--accent-soft:#d9f3e8}
+:root[data-pop="g"] #shell-nav{background:#0E5E4A;border-right:0;color:#fff}
+:root[data-pop="g"] #shell-nav button[data-sgo="go"]{color:#f2f5f7}
+:root[data-pop="g"] #shell-nav button[data-sgo="go"]:hover{background:#137560;color:#fff}
+:root[data-pop="g"] #shell-nav button[data-sgo="go"][aria-current="page"]{background:#c8f0df;color:#0b4a3a}
+:root[data-pop="g"] #shell-nav button[data-sgo="go"][aria-current="page"] svg{color:#0b4a3a}
+:root[data-pop="g"] #shell-nav .grp,:root[data-pop="g"] #shell-nav .who,:root[data-pop="g"] #shell-nav .foot{color:#a9dccb}
+:root[data-pop="g"] #shell-nav .who b,:root[data-pop="g"] #shell-nav .brand,:root[data-pop="g"] #shell-nav .nav-tg{color:#fff}
+:root[data-pop="g"] #shell-nav .who select{color:#16332b;background:#fff}
+:root[data-pop="g"] #shell-nav .ai-nav{background:#ffffff!important;color:#0E5E4A!important;border:0!important}
+:root[data-pop="g"] #shell-nav .ai-nav.ai-on{background:#ffd23f!important;color:#3a2a00!important}
+:root[data-pop="g"] #S .panel,:root[data-pop="g"] #G .panel{border:0;box-shadow:0 2px 10px rgba(20,30,40,.07);border-top:4px solid #0E8A6B}
+:root[data-pop="g"] .btn.pri{box-shadow:0 4px 10px color-mix(in srgb,var(--accent) 30%,transparent)}
+:root[data-pop="n"],:root[data-pop="n"] #S,:root[data-pop="n"] #G{--bg:#f1f5fb;--surface:#fff;--surface-2:#e4ebf6;--line:#d4deee;--fg:#16243d;--muted:#55637d;--accent:#1f5fbf;--accent-fg:#fff;--accent-soft:#e0eafb}
+:root[data-pop="n"] #shell-nav{background:#12305B;border-right:0;color:#fff}
+:root[data-pop="n"] #shell-nav button[data-sgo="go"]{color:#f2f5f7}
+:root[data-pop="n"] #shell-nav button[data-sgo="go"]:hover{background:#1c427a;color:#fff}
+:root[data-pop="n"] #shell-nav button[data-sgo="go"][aria-current="page"]{background:#ffffff;color:#12305B}
+:root[data-pop="n"] #shell-nav button[data-sgo="go"][aria-current="page"] svg{color:#12305B}
+:root[data-pop="n"] #shell-nav .grp,:root[data-pop="n"] #shell-nav .who,:root[data-pop="n"] #shell-nav .foot{color:#a9bbd9}
+:root[data-pop="n"] #shell-nav .who b,:root[data-pop="n"] #shell-nav .brand,:root[data-pop="n"] #shell-nav .nav-tg{color:#fff}
+:root[data-pop="n"] #shell-nav .who select{color:#16243d;background:#fff}
+:root[data-pop="n"] #shell-nav .ai-nav{background:#ffffff!important;color:#12305B!important;border:0!important}
+:root[data-pop="n"] #shell-nav .ai-nav.ai-on{background:#ffd23f!important;color:#3a2a00!important}
+:root[data-pop="n"] #S .panel,:root[data-pop="n"] #G .panel{border:0;box-shadow:0 2px 10px rgba(20,30,40,.07);border-top:4px solid #1f5fbf}
+:root[data-pop="n"] .btn.pri{box-shadow:0 4px 10px color-mix(in srgb,var(--accent) 30%,transparent)}
+:root[data-pop="s"],:root[data-pop="s"] #S,:root[data-pop="s"] #G{--bg:#eef7fc;--surface:#fff;--surface-2:#dff0fa;--line:#cde6f4;--fg:#123247;--muted:#4b6678;--accent:#0b84c6;--accent-fg:#fff;--accent-soft:#dcf0fb}
+:root[data-pop="s"] #shell-nav{background:#0b6fa4;border-right:0;color:#fff}
+:root[data-pop="s"] #shell-nav button[data-sgo="go"]{color:#f2f5f7}
+:root[data-pop="s"] #shell-nav button[data-sgo="go"]:hover{background:#0f80bc;color:#fff}
+:root[data-pop="s"] #shell-nav button[data-sgo="go"][aria-current="page"]{background:#ffffff;color:#0b6fa4}
+:root[data-pop="s"] #shell-nav button[data-sgo="go"][aria-current="page"] svg{color:#0b6fa4}
+:root[data-pop="s"] #shell-nav .grp,:root[data-pop="s"] #shell-nav .who,:root[data-pop="s"] #shell-nav .foot{color:#bfe3f7}
+:root[data-pop="s"] #shell-nav .who b,:root[data-pop="s"] #shell-nav .brand,:root[data-pop="s"] #shell-nav .nav-tg{color:#fff}
+:root[data-pop="s"] #shell-nav .who select{color:#123247;background:#fff}
+:root[data-pop="s"] #shell-nav .ai-nav{background:#ffffff!important;color:#0b6fa4!important;border:0!important}
+:root[data-pop="s"] #shell-nav .ai-nav.ai-on{background:#ffd23f!important;color:#3a2a00!important}
+:root[data-pop="s"] #S .panel,:root[data-pop="s"] #G .panel{border:0;box-shadow:0 2px 10px rgba(20,30,40,.07);border-top:4px solid #0b84c6}
+:root[data-pop="s"] .btn.pri{box-shadow:0 4px 10px color-mix(in srgb,var(--accent) 30%,transparent)}
+:root[data-pop="r"],:root[data-pop="r"] #S,:root[data-pop="r"] #G{--bg:#fbf1f4;--surface:#fff;--surface-2:#f5e3e9;--line:#ecd2db;--fg:#3b1622;--muted:#7a5360;--accent:#b3264f;--accent-fg:#fff;--accent-soft:#fbe0e8}
+:root[data-pop="r"] #shell-nav{background:#7a1f3d;border-right:0;color:#fff}
+:root[data-pop="r"] #shell-nav button[data-sgo="go"]{color:#f2f5f7}
+:root[data-pop="r"] #shell-nav button[data-sgo="go"]:hover{background:#922a4c;color:#fff}
+:root[data-pop="r"] #shell-nav button[data-sgo="go"][aria-current="page"]{background:#ffe1ea;color:#7a1f3d}
+:root[data-pop="r"] #shell-nav button[data-sgo="go"][aria-current="page"] svg{color:#7a1f3d}
+:root[data-pop="r"] #shell-nav .grp,:root[data-pop="r"] #shell-nav .who,:root[data-pop="r"] #shell-nav .foot{color:#efbccb}
+:root[data-pop="r"] #shell-nav .who b,:root[data-pop="r"] #shell-nav .brand,:root[data-pop="r"] #shell-nav .nav-tg{color:#fff}
+:root[data-pop="r"] #shell-nav .who select{color:#3b1622;background:#fff}
+:root[data-pop="r"] #shell-nav .ai-nav{background:#ffffff!important;color:#7a1f3d!important;border:0!important}
+:root[data-pop="r"] #shell-nav .ai-nav.ai-on{background:#ffd23f!important;color:#3a2a00!important}
+:root[data-pop="r"] #S .panel,:root[data-pop="r"] #G .panel{border:0;box-shadow:0 2px 10px rgba(20,30,40,.07);border-top:4px solid #b3264f}
+:root[data-pop="r"] .btn.pri{box-shadow:0 4px 10px color-mix(in srgb,var(--accent) 30%,transparent)}
+:root[data-pop="m"],:root[data-pop="m"] #S,:root[data-pop="m"] #G{--bg:#f5f1fc;--surface:#fff;--surface-2:#ebe3f8;--line:#ded3f1;--fg:#261a3d;--muted:#625679;--accent:#7a4fd0;--accent-fg:#fff;--accent-soft:#ece3ff}
+:root[data-pop="m"] #shell-nav{background:#4a2a7a;border-right:0;color:#fff}
+:root[data-pop="m"] #shell-nav button[data-sgo="go"]{color:#f2f5f7}
+:root[data-pop="m"] #shell-nav button[data-sgo="go"]:hover{background:#5a3592;color:#fff}
+:root[data-pop="m"] #shell-nav button[data-sgo="go"][aria-current="page"]{background:#efe6ff;color:#4a2a7a}
+:root[data-pop="m"] #shell-nav button[data-sgo="go"][aria-current="page"] svg{color:#4a2a7a}
+:root[data-pop="m"] #shell-nav .grp,:root[data-pop="m"] #shell-nav .who,:root[data-pop="m"] #shell-nav .foot{color:#cdb9ee}
+:root[data-pop="m"] #shell-nav .who b,:root[data-pop="m"] #shell-nav .brand,:root[data-pop="m"] #shell-nav .nav-tg{color:#fff}
+:root[data-pop="m"] #shell-nav .who select{color:#261a3d;background:#fff}
+:root[data-pop="m"] #shell-nav .ai-nav{background:#ffffff!important;color:#4a2a7a!important;border:0!important}
+:root[data-pop="m"] #shell-nav .ai-nav.ai-on{background:#ffd23f!important;color:#3a2a00!important}
+:root[data-pop="m"] #S .panel,:root[data-pop="m"] #G .panel{border:0;box-shadow:0 2px 10px rgba(20,30,40,.07);border-top:4px solid #7a4fd0}
+:root[data-pop="m"] .btn.pri{box-shadow:0 4px 10px color-mix(in srgb,var(--accent) 30%,transparent)}
+:root[data-pop="o"],:root[data-pop="o"] #S,:root[data-pop="o"] #G{--bg:#fff6ef;--surface:#fff;--surface-2:#fde9da;--line:#f6d7bf;--fg:#3a2414;--muted:#7a5a45;--accent:#ea580c;--accent-fg:#fff;--accent-soft:#ffe7d6}
+:root[data-pop="o"] #shell-nav{background:#c2410c;border-right:0;color:#fff}
+:root[data-pop="o"] #shell-nav button[data-sgo="go"]{color:#f2f5f7}
+:root[data-pop="o"] #shell-nav button[data-sgo="go"]:hover{background:#d4520f;color:#fff}
+:root[data-pop="o"] #shell-nav button[data-sgo="go"][aria-current="page"]{background:#fff1e6;color:#a3380b}
+:root[data-pop="o"] #shell-nav button[data-sgo="go"][aria-current="page"] svg{color:#a3380b}
+:root[data-pop="o"] #shell-nav .grp,:root[data-pop="o"] #shell-nav .who,:root[data-pop="o"] #shell-nav .foot{color:#ffd3b5}
+:root[data-pop="o"] #shell-nav .who b,:root[data-pop="o"] #shell-nav .brand,:root[data-pop="o"] #shell-nav .nav-tg{color:#fff}
+:root[data-pop="o"] #shell-nav .who select{color:#3a2414;background:#fff}
+:root[data-pop="o"] #shell-nav .ai-nav{background:#ffffff!important;color:#c2410c!important;border:0!important}
+:root[data-pop="o"] #shell-nav .ai-nav.ai-on{background:#ffd23f!important;color:#3a2a00!important}
+:root[data-pop="o"] #S .panel,:root[data-pop="o"] #G .panel{border:0;box-shadow:0 2px 10px rgba(20,30,40,.07);border-top:4px solid #ea580c}
+:root[data-pop="o"] .btn.pri{box-shadow:0 4px 10px color-mix(in srgb,var(--accent) 30%,transparent)}
+:root[data-pop="k"],:root[data-pop="k"] #S,:root[data-pop="k"] #G{--bg:#f4f4f2;--surface:#fff;--surface-2:#e9e9e5;--line:#dcdcd6;--fg:#1f2227;--muted:#5d6168;--accent:#3d6fd1;--accent-fg:#fff;--accent-soft:#e3eafb}
+:root[data-pop="k"] #shell-nav{background:#2b2f36;border-right:0;color:#fff}
+:root[data-pop="k"] #shell-nav button[data-sgo="go"]{color:#f2f5f7}
+:root[data-pop="k"] #shell-nav button[data-sgo="go"]:hover{background:#3a3f48;color:#fff}
+:root[data-pop="k"] #shell-nav button[data-sgo="go"][aria-current="page"]{background:#f3c623;color:#2b2f36}
+:root[data-pop="k"] #shell-nav button[data-sgo="go"][aria-current="page"] svg{color:#2b2f36}
+:root[data-pop="k"] #shell-nav .grp,:root[data-pop="k"] #shell-nav .who,:root[data-pop="k"] #shell-nav .foot{color:#a7adb8}
+:root[data-pop="k"] #shell-nav .who b,:root[data-pop="k"] #shell-nav .brand,:root[data-pop="k"] #shell-nav .nav-tg{color:#fff}
+:root[data-pop="k"] #shell-nav .who select{color:#1f2227;background:#fff}
+:root[data-pop="k"] #shell-nav .ai-nav{background:#ffffff!important;color:#2b2f36!important;border:0!important}
+:root[data-pop="k"] #shell-nav .ai-nav.ai-on{background:#ffd23f!important;color:#3a2a00!important}
+:root[data-pop="k"] #S .panel,:root[data-pop="k"] #G .panel{border:0;box-shadow:0 2px 10px rgba(20,30,40,.07);border-top:4px solid #2b2f36}
+:root[data-pop="k"] .btn.pri{box-shadow:0 4px 10px color-mix(in srgb,var(--accent) 30%,transparent)}
+}
+</style>
 <style>/* 長いタグがスマホで画面の外にはみ出さないように */#S .tags .tag{max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}#S .tags .tag .k{white-space:nowrap;flex:none}</style>
 <style>.snav .bt-logo{display:flex;align-items:center;gap:7px;white-space:nowrap}body.nav-mini .snav .bt-logo{display:none}</style>
 <style>/* TRADE版：上の細い帯・名前の色・会社の切り替え */
-html.org-trade body::before{content:"";position:fixed;left:0;right:0;top:0;height:3px;background:#0E8A6B;z-index:10000;pointer-events:none}
+html.org-trade body::before{content:"";position:fixed;left:0;right:0;top:0;height:5px;background:#0E8A6B;z-index:10000;pointer-events:none}
 .org-tr{color:#0E8A6B;font-weight:800;letter-spacing:.04em}
 .snav .org-row{padding:0 10px 8px}
 .org-sw{display:flex;align-items:center;gap:6px;width:100%;justify-content:center;min-height:36px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--muted);font:inherit;font-size:12px;cursor:pointer}
@@ -1161,7 +1256,7 @@ window.HANKO=(function(){
   return {surname,svg,box};
 })();
 </script>
-<script>try{var _p=localStorage.getItem('okcore-pop');document.documentElement.dataset.pop=_p===null?'b':_p;}catch(e){document.documentElement.dataset.pop='b';}</script>
+<script>window.OKPOPKEY=window.OKORG==='trade'?'okcore-pop-trade':'okcore-pop';window.OKPOPDEF=window.OKORG==='trade'?'g':'b';try{var _p=localStorage.getItem(window.OKPOPKEY);document.documentElement.dataset.pop=_p===null?window.OKPOPDEF:_p;}catch(e){document.documentElement.dataset.pop=window.OKPOPDEF;}</script>
 </head><body>
 <div class="app">
   <nav class="nav snav" id="shell-nav" aria-label="メニュー"></nav>
@@ -2562,7 +2657,7 @@ VIEWS.settings=()=>{
     if(['admin','lead'].includes(roleS())) h+=pushCfgHtml();
     h+=`<div class="panel"><h2>担当現場（あなたの設定・どの端末でも同じ）</h2><div class="pbody"><div class="small">${mySites().map(id=>esc(get('sites',id).name)).join('、')||'未設定'}　<button class="btn sm" data-act="editStaff" data-id="${meId()}">変更する</button></div><div class="hint">担当現場を決めておくと、シフト表・人別・出退勤・タイムカードの絞り込みが最初から担当現場になります。</div></div></div>`;
     h+=`<div class="panel"><h2>この端末の表示（この端末だけに保存）</h2><div class="pbody" style="display:flex;flex-direction:column;gap:14px">
-      <div class="fld"><span>色のテーマ</span><div class="popsw" role="group" aria-label="色のテーマ">${[['b','カラフル（標準）',['#1e2a5a','#ffcf33','#5b8cff','#ff6b6b']],['a','元気なポップ',['#cf4f1a','#ffd23f','#0f766e','#fff7ec']],['c','やわらかパステル',['#ffb3c7','#bde0fe','#d7c4ff','#caffbf']],['','シンプル（前の色）',['#ffffff','#2b4aad','#e2e8f8','#5a6476']]].map(([k,l,cs])=>`<button type="button" data-act="popTheme" data-v="${k}" aria-pressed="${(document.documentElement.dataset.pop||'')===k}"><span class="sw">${cs.map(c=>`<i style="background:${c};border:1px solid #0002"></i>`).join('')}</span><b>${l}</b></button>`).join('')}</div><div class="hint">押すとすぐ変わります（この端末に保存）。暗い表示（ダークモード）のときは色のテーマは使いません。</div></div>
+      <div class="fld"><span>色のテーマ（${esc(window.OKSHORT||'')}の画面）</span><div class="small muted" style="margin:-2px 0 6px">OKとTRADEで別々に選べます。いまは${esc(window.OKSHORT||'')}の画面の色を選んでいます（もう一方の画面に切り替えて選ぶと、そちらの色になります）。</div><div class="popsw" role="group" aria-label="色のテーマ">${[['b','カラフル（標準）',['#1e2a5a','#ffcf33','#5b8cff','#ff6b6b']],['a','元気なポップ',['#cf4f1a','#ffd23f','#0f766e','#fff7ec']],['c','やわらかパステル',['#ffb3c7','#bde0fe','#d7c4ff','#caffbf']],['','シンプル（前の色）',['#ffffff','#2b4aad','#e2e8f8','#5a6476']],['g','森のグリーン',['#0E5E4A','#0E8A6B','#eef8f4','#c8f0df']],['n','ネイビー（落ち着き）',['#12305B','#1f5fbf','#f1f5fb','#ffffff']],['s','空色',['#0b6fa4','#0b84c6','#eef7fc','#ffffff']],['r','えんじ',['#7a1f3d','#b3264f','#fbf1f4','#ffe1ea']],['m','むらさき',['#4a2a7a','#7a4fd0','#f5f1fc','#efe6ff']],['o','オレンジ',['#c2410c','#ea580c','#fff6ef','#fff1e6']],['k','チャコール（モノトーン）',['#2b2f36','#3d6fd1','#f4f4f2','#f3c623']]].map(([k,l,cs])=>`<button type="button" data-act="popTheme" data-v="${k}" aria-pressed="${(document.documentElement.dataset.pop||'')===k}"><span class="sw">${cs.map(c=>`<i style="background:${c};border:1px solid #0002"></i>`).join('')}</span><b>${l}</b></button>`).join('')}</div><div class="hint">押すとすぐ変わります（この端末に保存）。暗い表示（ダークモード）のときは色のテーマは使いません。</div></div>
       <label class="fld"><span>カレンダーの初期表示</span><select class="inp auto" data-chg="calView"><option value="month" ${P.calView==='month'?'selected':''}>月</option><option value="week" ${P.calView==='week'?'selected':''}>週</option><option value="day" ${P.calView==='day'?'selected':''}>日</option></select></label>
       <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-chg="openDetail" ${P.openDetail?'checked':''}> 予定・報告の「詳細項目」を最初から開いておく（こだわりたい人向け）</label>
       <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="axisLockChk" ${(()=>{ try{ return localStorage.getItem('okcore-axislock')!=='0'; }catch(_){ return true; } })()?'checked':''}> 表を動かすとき、縦か横の一方だけに動かす（斜めにずれない）</label>
@@ -3897,7 +3992,7 @@ docOn('click',async ev=>{
     case 'calToday': VS.calDate=today(); VS.calSel=today(); render(); break;
     case 'calDay': { const d=el.dataset.date; if(VS.wishMode&&isShiftStaff(me())){ VS.calSel=d; await cycleWish(meId(),d); break; } if(matchMedia('(max-width:900px)').matches||VS.calSel!==d||(P.calView||'month')==='month'){ VS.calSel=d; render(); } else newEvent(d); break; }
     case 'dispatchOnly': P.calEv=false; P.calRp=false; P.calDs=true; savePrefs(); render(); break;
-    case 'popTheme': { const v=el.dataset.v||''; document.documentElement.dataset.pop=v; try{ localStorage.setItem('okcore-pop',v); }catch(_){} render(); toast('色のテーマを変えました'); break; }
+    case 'popTheme': { const v=el.dataset.v||''; document.documentElement.dataset.pop=v; try{ localStorage.setItem(window.OKPOPKEY||'okcore-pop',v); }catch(_){} render(); toast(`${window.OKSHORT||''}の画面の色を変えました`); break; }
     case 'repGroup': P.repGroup=el.dataset.v; savePrefs(); render(); break;
     case 'calSide': P.calSide=P.calSide===false; savePrefs(); render(); break;
     case 'newEvent': newEvent(el.dataset.date,el.dataset.staff); break;
