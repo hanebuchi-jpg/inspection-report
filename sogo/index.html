@@ -7803,7 +7803,7 @@ const isPart=x=>!!x.ptype||partModels(x.id).length>0;
 const cycTxt=(m,h)=>[+m?`${+m}か月`:'',+h?`${(+h).toLocaleString()}時間`:''].filter(Boolean).join('・');
 const nz=v=>v!==''&&v!=null;
 const cycOf=(x,mp)=>({m:mp&&nz(mp.cycleM)?mp.cycleM:x.cycleM, h:mp&&nz(mp.cycleH)?mp.cycleH:x.cycleH});
-const gpRate=(buy,sell)=>+sell?Math.round((+sell-(+buy||0))/+sell*100):null;
+const gpRate=(buy,sell)=>+sell&&+buy?Math.round((+sell-(+buy))/+sell*100):null; // 仕入単価が空なら出さない
 VIEWS.machines=()=>{
   if(!canMach()) return '<div class="panel"><div class="pbody"><p class="empty">機械・部品は、段階1〜3（管理者・責任者・営業事務）の人が使えます。</p></div></div>';
   const tab=VS.mcTab||'parts';
@@ -7856,7 +7856,7 @@ function mpFields(x){ const ms=mmodels(); const sel=new Set(x._models||[]);
     <label class="fld"><span>種類</span><select class="inp" data-it="ptype"><option value="">（部品にしない）</option>${PTYPES.map(t=>`<option ${t===(x.ptype||'')?'selected':''}>${t}</option>`).join('')}</select></label>
     ${f('maker','メーカー','list="mp-makers"')}<datalist id="mp-makers">${[...new Set(items().map(i=>i.maker).concat(mmodels().map(m=>m.maker)).filter(Boolean))].map(s=>`<option>${esc(s)}</option>`).join('')}</datalist>
     ${f('sell','販売単価（円）','inputmode="numeric"')}
-    <div class="fld"><span>粗利率</span><div class="num" style="padding:8px 0">${r!=null?r+'%':'<span class="muted">販売単価を入れると出ます</span>'}</div></div>
+    <div class="fld"><span>粗利率</span><div class="num" style="padding:8px 0">${r!=null?r+'%':'<span class="muted">仕入単価と販売単価を入れると出ます</span>'}</div></div>
     ${f('cycleM','交換周期（月）','inputmode="numeric" placeholder="例：6"')}${f('cycleH','交換周期（稼働時間）','inputmode="numeric" placeholder="例：500"')}</div>
     <p class="small muted" style="margin:4px 0 8px">交換は、月数と稼働時間の<b>早いほう</b>で来ます。片方だけでもかまいません。機種ごとに違うときは機種の画面で変えられます（契約ごとの違いは、次の段階の「機械の台帳」で入れられるようにします）。</p>
     <div class="fld"><span>使える機種</span>${ms.length?`<div class="chips">${ms.map(m=>`<button type="button" data-act="mpModelTg" data-id="${m.id}" aria-pressed="${sel.has(m.id)}">${esc(mmName(m))}${mmEnd(m)?'（終売）':''}</button>`).join('')}</div>`:'<div class="small muted">機種がまだありません（「機種」のタブで登録します）</div>'}</div></section>`; }
