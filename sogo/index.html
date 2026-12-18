@@ -8591,7 +8591,7 @@ function custMachData(custId,siteId){
       return {id:m.id,title:mcTitle(m),site:siteName(m.siteId),status:m.status||'稼働中',saleType:m.saleType||'',deliveredAt:m.deliveredAt||'',leaseCo:m.leaseCo||'',
         salePrice:+m.salePrice||0,monthly:['リース','レンタル'].includes(m.saleType)?(+m.monthly||0):0,planName:m.planName||'',planMonthly:+m.planMonthly||0,
         ctrEnd:m.ctrEnd||'',planEnd:m.planEnd||'',warrantyUntil:m.warrantyUntil||'',soon:mcEndSoon(m).map(([k])=>k),
-        next:nx?{name:get('items',nx.itemId)?.name||'',due:nx.due}:null,
+        next:nx?{name:(nx.item?.name||'')+(mcDue(m).filter(r=>r.due&&r.due<=today()).length>1?` ほか${mcDue(m).filter(r=>r.due&&r.due<=today()).length-1}件`:''),due:nx.due}:null,
         extra:(m.logs||[]).reduce((a,l)=>a+(+l.extra||0),0),extra1:(m.logs||[]).filter(l=>(l.date||'')>=y1).reduce((a,l)=>a+(+l.extra||0),0)}; }),
     rs:rs.map(r=>({id:r.id,no:r.no||'',item:rpItem(r),col:rpCol(r),amt:rpTotal(r).sub,symptom:r.symptom||''}))}; }
 /* 顧客・現場の画面（Gの顧客／現場シート）に出す「納入した機械」（TRADEだけ）。
@@ -8613,7 +8613,7 @@ function custMachHtml(custId,siteId){
       <div class="small muted">${esc(siteId?'':siteName(m.siteId)||'設置場所なし')}${m.deliveredAt?`　納入 ${jd(m.deliveredAt)}`:''}${m.leaseCo?`　${esc(m.leaseCo)}`:''}</div>
       <div class="small">${money}</div>
       <div class="small muted">${per}${soon.length?` <span class="pill w">${soon.map(([k])=>k).join('・')}の期限が近い</span>`:''}</div>
-      ${nx||ex?`<div class="small">${nx?`次の交換 ${esc(get('items',nx.itemId)?.name||'')} ${jd(nx.due)}${nx.due<=today()?' <span class="pill r">時期です</span>':''}`:''}${ex?`　別途（交換・修理）直近1年 ${yenC(ex1)}／累計 ${yenC(ex)}`:''}</div>`:''}</div></div>`; };
+      ${nx||ex?`<div class="small">${nx?`次の交換 ${esc(nx.item?.name||'')} ${jd(nx.due)}${nx.due<=today()?' <span class="pill r">時期です</span>':''}`:''}${ex?`　別途（交換・修理）直近1年 ${yenC(ex1)}／累計 ${yenC(ex)}`:''}</div>`:''}</div></div>`; };
   if(!ms.length&&!rs.length) return `<section class="sec"><h3>納入した機械</h3><p class="small muted">この${siteId?'現場':'顧客'}に納入した機械はまだ登録されていません。「機械・部品」→「納入した機械」で登録します。</p></section>`;
   return `<section class="sec"><h3>納入した機械 <span class="num muted">${live.length}</span><span class="sp small">${rent?`レンタル・リース 月 ${yenC(rent)}　`:''}${mnt?`保守 月 ${yenC(mnt)}`:''}</span></h3>
     ${ms.length?`<div class="list">${ms.map(row).join('')}</div>`:''}
