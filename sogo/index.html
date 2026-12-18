@@ -3558,9 +3558,11 @@ SHEETS.shxMenu=()=>({title:'印刷・Excel',body:`<div class="sec"><div class="l
 docOn('change',e=>{ const t=e.target; if(t.id==='shxFile'&&t.files&&t.files[0]) shxImportFile(t.files[0]); });
 VIEWS.shiftset=()=>{
   const site=shCur(); const tab=VS.ssTab||'pat';
-  const siteOpts=sitesOf().map(s=>`<option value="${s.id}" ${site?.id===s.id?'selected':''}>${esc(s.name)}</option>`).join('');
+  /* 現場の選択肢は、日常清掃の契約（有効・終了日が過ぎていない）がある現場だけ。いま選んでいる現場と「すべて出す」は別 */
+  const ssDaily=s=>dailyOfSite(s.id).some(c=>!c.end||c.end>=today()); const allS=sitesOf(), nOther=allS.filter(s=>!ssDaily(s)).length;
+  const siteOpts=allS.filter(s=>VS.ssAllSites||ssDaily(s)||s.id===site?.id).map(s=>`<option value="${s.id}" ${site?.id===s.id?'selected':''}>${esc(s.name)}${ssDaily(s)?'':'（日常契約なし）'}</option>`).join('');
   let h=`${SHELL.setTabOk('shift')?`<div class="vhead"><h1>設定</h1></div>${SHELL.setTabsHtml('shift')}`:''}<div class="vhead"><h2 style="margin:0;font-size:18px">シフト設定</h2><button class="btn" data-act="go" data-r="shift">シフト表へ</button></div>
-  <div class="toolbar"><select class="inp auto" data-chg="shSite" aria-label="現場">${siteOpts}</select>${site?`<span class="small muted">略称：${esc(siteShort(site))}　<button class="btn sm ghost" data-act="editMaster" data-col="sites" data-id="${site.id}">現場の編集</button></span>`:''}</div>
+  <div class="toolbar"><select class="inp auto" data-chg="shSite" aria-label="現場">${siteOpts}</select>${nOther?`<label class="small"><input type="checkbox" data-chg="ssAllSites" ${VS.ssAllSites?'checked':''}> 日常契約のない現場も出す（${nOther}件）</label>`:''}${site?`<span class="small muted">略称：${esc(siteShort(site))}　<button class="btn sm ghost" data-act="editMaster" data-col="sites" data-id="${site.id}">現場の編集</button></span>`:''}</div>
   <div class="tabs" role="tablist">${[['pat','勤務パターン'],['area','持ち場と必要人数'],['staff','スタッフ条件'],['opt','その他'],...(BIZLIB?[['bz','BizLib連携（移行期間のみ）']]:[])].map(([k,l])=>`<button role="tab" aria-selected="${tab===k}" data-act="ssTab" data-v="${k}">${l}</button>`).join('')}</div>`;
   if(!site) return h+'<div class="empty">現場を登録してください</div>';
   if(tab==='pat'){
