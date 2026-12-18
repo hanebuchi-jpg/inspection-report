@@ -3143,6 +3143,8 @@ function wishPrompt(){
 }
 
 /* ---------- シフト表 ---------- */
+/* シフトの現場の選択肢：日常清掃の契約（有効・終了日が過ぎていない）がある現場だけ。「日常契約のない現場も出す」（VS.ssAllSites）で全部 */
+const siteDaily=s=>dailyOfSite(s.id).some(c=>!c.end||c.end>=today());
 function shSites(){ const withP=new Set(all('patterns').map(p=>p.siteId)); return sitesOf().filter(s=>withP.has(s.id)).concat(sitesOf().filter(s=>!withP.has(s.id))); }
 function shCur(){ const ss=shSites(); if(!VS.shSite&&mySites().length) VS.shSite=mySites()[0]; let site=get('sites',VS.shSite); if(!site||(VS.shCust&&site.customerId!==VS.shCust)) site=ss.find(s=>!VS.shCust||s.customerId===VS.shCust); VS.shSite=site?.id||''; if(VS.shArea&&get('areas',VS.shArea)?.siteId!==VS.shSite) VS.shArea=''; return site; }
 function cellView(site,ym,s,day,areaId){
@@ -3158,12 +3160,14 @@ function cellView(site,ym,s,day,areaId){
 }
 VIEWS.shift=()=>{
   const site=shCur(); const m=VS.sMonth; const days=daysOfMonth(m); const ym=m;
-  const custOpts=custs().filter(c=>sitesOf(c.id).length).map(c=>`<option value="${c.id}" ${VS.shCust===c.id?'selected':''}>${esc(c.name)}</option>`).join('');
-  const siteOpts=shSites().filter(s=>!VS.shCust||s.customerId===VS.shCust).sort(by(s=>mySites().includes(s.id)?0:1)).map(s=>`<option value="${s.id}" ${site?.id===s.id?'selected':''}>${mySites().includes(s.id)?'★ ':''}${esc(s.name)}${all('patterns').some(p=>p.siteId===s.id)?'':'（未設定）'}</option>`).join('');
+  if(!VS.shInit){ VS.shInit=1; if(site&&!siteDaily(site)&&!VS.ssAllSites){ const d=shSites().filter(siteDaily).sort(by(x=>mySites().includes(x.id)?0:1))[0]; if(d){ VS.shSite=d.id; VS.shCust=''; VS.shArea=''; return VIEWS.shift(); } } }
+  const showS=x=>VS.ssAllSites||siteDaily(x)||x.id===site?.id; const nOther=sitesOf().filter(x=>!siteDaily(x)).length;
+  const custOpts=custs().filter(c=>sitesOf(c.id).some(showS)).map(c=>`<option value="${c.id}" ${VS.shCust===c.id?'selected':''}>${esc(c.name)}</option>`).join('');
+  const siteOpts=shSites().filter(showS).filter(s=>!VS.shCust||s.customerId===VS.shCust).sort(by(s=>mySites().includes(s.id)?0:1)).map(s=>`<option value="${s.id}" ${site?.id===s.id?'selected':''}>${mySites().includes(s.id)?'★ ':''}${esc(s.name)}${all('patterns').some(p=>p.siteId===s.id)?'':'（未設定）'}${siteDaily(s)?'':'（日常契約なし）'}</option>`).join('');
   let h=`<div class="vhead"><h1>シフト</h1>${site?`<span class="pill ${shiftPublished(ym,site.id)?'g':'w'}">${shiftPublished(ym,site.id)?'公開済み':'作成中（スタッフには見えません）'}</span>`:''}</div>
   <div class="toolbar">
     <select class="inp auto shsel" data-chg="shCust" aria-label="顧客"><option value="">顧客すべて</option>${custOpts}</select>
-    <select class="inp auto shsel" data-chg="shSite" aria-label="現場">${siteOpts}</select>
+    <select class="inp auto shsel" data-chg="shSite" aria-label="現場">${siteOpts}</select>${nOther?`<label class="small"><input type="checkbox" data-chg="ssAllSites" ${VS.ssAllSites?'checked':''}> 日常契約のない現場も出す</label>`:''}
     <span style="display:inline-flex;gap:4px;align-items:center"><button class="btn sm" data-act="sMonth" data-n="-1" aria-label="前月">‹</button><b style="min-width:84px;text-align:center">${ymLabel(m)}</b><button class="btn sm" data-act="sMonth" data-n="1" aria-label="翌月">›</button></span>
     <div class="seg">${[['site','現場別'],['person','人別<span class="pci">（全現場）</span>']].map(([k,l])=>`<button data-act="shView" data-v="${k}" aria-pressed="${(VS.shView||'site')===k}">${l}</button>`).join('')}</div>
     <span class="mft menu" data-mf="shm" style="margin-left:auto;display:inline-flex;gap:8px;flex-wrap:wrap">${MF.more('shm','シフトの操作')}${site&&VS.shView!=='person'?`<button class="btn mfi" data-act="shClOpen" title="年末年始・棚卸など、店舗が休みの日">店舗の休み${(site.closed||[]).some(x=>x.shift!==false)?'（'+(site.closed||[]).filter(x=>x.shift!==false).length+'）':''}</button>`:''}${site&&VS.shView!=='person'&&canPlan()?`<button class="btn mfi" data-act="planIn" title="週の型と出勤指定だけをこの月のシフトに入れます">週の型・指定を入れる</button>`:''}${site&&VS.shView!=='person'?`<button class="btn mfi" data-act="autoAsk">自動作成</button><button class="btn mfi ${shiftPublished(ym,site.id)?'':'pri'}" data-act="shiftPub">${shiftPublished(ym,site.id)?'公開を取り消す':'確定して公開'}</button>`:''}${site&&VS.shView!=='person'?`<button class="btn mfi" data-act="shxMenu">印刷・Excel</button>`:''}<button class="btn mfi" data-act="go" data-r="shiftset">シフト設定</button></span>
@@ -3559,7 +3563,7 @@ docOn('change',e=>{ const t=e.target; if(t.id==='shxFile'&&t.files&&t.files[0]) 
 VIEWS.shiftset=()=>{
   const site=shCur(); const tab=VS.ssTab||'pat';
   /* 現場の選択肢は、日常清掃の契約（有効・終了日が過ぎていない）がある現場だけ。いま選んでいる現場と「すべて出す」は別 */
-  const ssDaily=s=>dailyOfSite(s.id).some(c=>!c.end||c.end>=today()); const allS=sitesOf(), nOther=allS.filter(s=>!ssDaily(s)).length;
+  const ssDaily=siteDaily; const allS=sitesOf(), nOther=allS.filter(s=>!ssDaily(s)).length;
   if(!VS.ssInit){ VS.ssInit=1; if(site&&!ssDaily(site)&&!VS.ssAllSites){ const d=allS.find(ssDaily); if(d){ VS.shSite=d.id; VS.shCust=''; VS.shArea=''; return VIEWS.shiftset(); } } }
   const siteOpts=allS.filter(s=>VS.ssAllSites||ssDaily(s)||s.id===site?.id).map(s=>`<option value="${s.id}" ${site?.id===s.id?'selected':''}>${esc(s.name)}${ssDaily(s)?'':'（日常契約なし）'}</option>`).join('');
   let h=`${SHELL.setTabOk('shift')?`<div class="vhead"><h1>設定</h1></div>${SHELL.setTabsHtml('shift')}`:''}<div class="vhead"><h2 style="margin:0;font-size:18px">シフト設定</h2><button class="btn" data-act="go" data-r="shift">シフト表へ</button></div>
