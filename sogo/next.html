@@ -1446,7 +1446,7 @@ const SHELL=(()=>{
           if(ov.length>2000) setTimeout(()=>sbCompact(db),8000); }
         else { // 前の形式（1件ずつ）があれば1回だけ写す。写したら前の保存は消す
           const name1=sbCacheNameV1(); const has1=indexedDB.databases?(await indexedDB.databases()).some(d=>d.name===name1):false;
-          const old=has1?await new Promise(res=>{ try{ setTimeout(()=>res(null),2500); const r=indexedDB.open(name1,1); r.onupgradeneeded=()=>{ try{ r.transaction.abort(); }catch(_){ } }; r.onsuccess=()=>res(r.result); r.onerror=()=>res(null); r.onblocked=()=>res(null); }catch(_){ res(null); } }):null;
+          const old=has1?await new Promise(res=>{ try{ let late=false; setTimeout(()=>{ late=true; res(null); },2500); const r=indexedDB.open(name1,1); r.onupgradeneeded=()=>{ try{ r.transaction.abort(); }catch(_){ } }; r.onsuccess=()=>{ if(late){ try{ r.result.close(); }catch(_){ } } else res(r.result); }; r.onerror=()=>res(null); r.onblocked=()=>res(null); }catch(_){ res(null); } }):null;
           if(old){ try{ const m1=await sbIdbGet(old,'meta','m'); if(m1&&m1.v===1&&Date.now()-m1.at<=7*864e5){ const rows=await sbIdbAll(old,'docs'); rows.forEach(r=>col(r.c).set(r.i,r.d)); m={...m1,v:SB_CACHE_V};
               await sbCompact(db); await sbIdbPut(db,'meta','m',m); // まとめを書き終えてから目印を置く（途中で閉じても半端なまとめを読まない）
               try{ old.close(); }catch(_){ } indexedDB.deleteDatabase(name1); } else { try{ old.close(); }catch(_){ } } }catch(_){ try{ old.close(); }catch(__){ } } }
