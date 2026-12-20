@@ -6786,7 +6786,9 @@ const yenC=n=>'¥'+Math.round(+n||0).toLocaleString('ja-JP');
 const hrs=m=>m?(Math.round(m/6)/10).toLocaleString('ja-JP')+'h':'';
 /* 日常清掃の契約（G 側のデータ） */
 const ctrList=()=>{ try{ return window.G_API&&G_API.list?G_API.list('contracts'):[]; }catch(_){ return []; } };
-const dailyOfSite=sid=>ctrList().filter(c=>c.cat==='daily'&&c.siteId===sid&&c.active!==false);
+/* 現場ごとの有効な日常清掃の契約：G のデータが変わるまで、現場ごとにまとめたものを使い回す（写しを返す） */
+let DOS={k:null,m:null};
+const dailyOfSite=sid=>{ const k=window.G_API&&G_API.dataVer?G_API.dataVer():0; if(DOS.k!==k||!DOS.m){ const m=new Map(); for(const c of ctrList()) if(c.cat==='daily'&&c.active!==false){ if(!m.has(c.siteId)) m.set(c.siteId,[]); m.get(c.siteId).push(c); } DOS={k,m}; } return (DOS.m.get(sid)||[]).slice(); };
 const ctrActiveIn=(c,ym)=>!(c.start&&ym<String(c.start).slice(0,7))&&!(c.end&&ym>String(c.end).slice(0,7));
 /* 日常清掃の売上：月額固定（単価×数量）／時間単価×時間／日単価×作業日数（1日に何人入っても1日）。資材費・管理費（月額）は、どの方式でも毎月足す */
 // 資材費・管理費：円（月額）か％（その月の基本の請求額に対する割合。端数は切り捨て）
