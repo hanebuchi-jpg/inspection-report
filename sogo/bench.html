@@ -2068,7 +2068,6 @@ const ROLE_L={admin:'1 管理者',lead:'2 責任者（上長）',manager:'3 営�
    データ: 共有DB（db capability）。使えない環境ではメモリ上のサンプルで動作。
    ========================================================= */
 const COLS=['staff','customers','sites','jobs','events','reports','punches','wishes','fixreqs','meta','areas','patterns','shifts','bizlib','porders','pdates','resources','bookings','reslogs','prefs','leaves','wages','items','stockmoves','purchases','supplyreqs','seals','seallogs','rbundles','rbrows','pbills','knowledge','mmodels','machines','repairs'];
-const TYPES=['作業','訪問・営業','社内・会議','休み・私用','シフト'];
 const R_KINDS=['日報','訪問報告','要対応・クレーム','その他'];
 const MODES={full:'フル機能',simple:'報告＋勤怠',report:'報告のみ',time:'勤怠のみ'};
 const MODE_DESC={full:'すべての機能（カレンダー・シフト・差配・全員の報告と勤怠・修正申請の承認・顧客別・設定）',simple:'出退勤・日常報告・自分の予定・タイムカード',report:'日常報告・自分の予定（出退勤ボタンは出ません）',time:'出退勤・自分の予定・タイムカード（報告は出ません）'};
@@ -2171,7 +2170,9 @@ function del0(col,id){
 }
 
 /* ---------- lookups ---------- */
-let staffList=()=>all('staff').filter(s=>!s.inactive&&s.role!=='kiosk').sort(by(s=>`${s.kind==='協力会社'?1:0}-${pad(s.order||0)}-${s.name}`));
+/* 担当者の一覧（並べ替え済み）は、データが変わるまで使い回す。呼んだ側が並べ替えても崩れないよう写しを返す */
+let SLC={k:-1,v:[]};
+let staffList=()=>{ if(SLC.k!==dataVer){ SLC={k:dataVer,v:all('staff').filter(s=>!s.inactive&&s.role!=='kiosk').sort(by(s=>`${s.kind==='協力会社'?1:0}-${pad(s.order||0)}-${s.name}`))}; } return SLC.v.slice(); };
 let employees=()=>staffList().filter(s=>s.kind!=='協力会社');
 let partners=()=>staffList().filter(s=>s.kind==='協力会社');
 let staffName=id=>get('staff',id)?.name||'（未設定）';
@@ -2533,7 +2534,6 @@ VIEWS.reports=()=>{
   if(VS.repDept&&!simple) list=list.filter(r=>deptOf(r.staffId)===VS.repDept);
   if(VS.repQ){ const q=VS.repQ.toLowerCase(); list=list.filter(r=>(r.body+' '+(r.title||'')+' '+(r.work||'')+' '+(r.bzPlace||'')+' '+reportTags(r).map(tagName).join(' ')+' '+staffName(r.staffId)).toLowerCase().includes(q)); }
   list.sort(by(r=>r.date+(r.time||''),-1));
-  const tagOpts=[['customer',custs()],['partner',partners()]].map(([k,arr])=>`<optgroup label="${TAGK[k]}">${arr.map(x=>`<option value="${k}:${x.id}" ${VS.repTag===k+':'+x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</optgroup>`).join('');
   let h=`<div class="vhead"><h1>${simple?'自分の報告':'日常報告'}</h1><span class="mft menu" data-mf="repm" style="display:inline-flex;gap:8px;flex-wrap:wrap">${simple?'':MF.more('repm')+'<button class="btn mfi" data-act="repExport">テキストで書き出す</button>'}<button class="btn pri fabm" data-act="newReport">＋ 報告を書く</button></span></div>
   <div class="toolbar mft" data-mf="rep">${MF.btn('rep',rfCount(simple))}
     <div class="seg mfi" role="group" aria-label="期間">${[['d','日'],['w','週'],['m','月'],['c','期間指定'],['all','全期間']].map(([u,l])=>`<button data-act="rpU" data-u="${u}" aria-pressed="${R.u===u}">${l}</button>`).join('')}</div>
@@ -2584,15 +2584,17 @@ VIEWS.time=()=>{
   if(tab==='cost') return h+(costTabOk()?costTab():'');
   if(tab==='today'){
     const t=today();
+    const evT=new Map(); for(const e of evAll()){ if(e.date===t) new Set(e.staffIds||[]).forEach(i=>evT.set(i,(evT.get(i)||0)+1)); }
+    const repT=new Set(); for(const r of all('reports')) if(r.date===t) repT.add(r.staffId);
     const allS=staffList(); const q=F('t_q'), fst=F('t_st'), fsi=F('t_site',siteDef()), fk=F('t_kind');
     const list=allS.filter(s=>{ if(!nameHit(s,q)||(fk&&kindOf(s)!==fk)||!staffAtSite(s,fsi,t)) return false; if(!fst) return true; const st=punchState(s.id,t);
-      if(fst==='norep') return usesReport(s)&&!all('reports').some(r=>r.date===t&&r.staffId===s.id); if(fst==='sched') return evAll().some(e=>e.date===t&&(e.staffIds||[]).includes(s.id)); return usesTime(s)&&st===fst; });
+      if(fst==='norep') return usesReport(s)&&!repT.has(s.id); if(fst==='sched') return evT.has(s.id); return usesTime(s)&&st===fst; });
     h+=fBar([fSearch('t_q'),fSel('t_st',[['','状態：すべて'],['working','勤務中'],['before','未出勤'],['done','退勤済'],['sched','今日の予定がある人'],['norep','報告が未提出']],'状態'),fSel('t_site',siteOptsF(),'現場',siteDef()),fSel('t_kind',[['','区分：すべて'],...Object.entries(KIND_L)],'区分')],list.length,allS.length,['t_q','t_st','t_site','t_kind']);
-    h+=`<m-b class="mcards spb">${list.length?list.map(s=>{ const p=punchOf(s.id,t); const st=punchState(s.id,t); const ev=evAll().filter(e=>e.date===t&&(e.staffIds||[]).includes(s.id)).length; const rp=all('reports').some(r=>r.date===t&&r.staffId===s.id);
+    h+=`<m-b class="mcards spb">${list.length?list.map(s=>{ const p=punchOf(s.id,t); const st=punchState(s.id,t); const ev=evT.get(s.id)||0; const rp=repT.has(s.id);
       return `<button type="button" class="mcard" data-act="openPunch" data-staff="${s.id}" data-date="${t}"><div class="mc1"><span class="dot" style="background:${pc(s)}"></span>${esc(s.name)}<span class="r">${!usesTime(s)&&!p?'<span class="muted small">対象外</span>':st==='working'?'<span class="pill g">勤務中</span>':st==='done'?'<span class="pill">退勤済</span>':'<span class="pill w">未出勤</span>'}</span></div><div class="mc2"><span class="num">${p?.in?`${p.in}〜${p.out||''}`:'打刻なし'}</span>${p?.in?`<span>実働 <span class="num">${fmtMin(workMin(p))}</span></span>`:''}${ev?`<span>予定 ${ev}件</span>`:''}${usesReport(s)?`<span>${rp?'報告済':'報告 未提出'}</span>`:''}</div></button>`; }).join(''):'<div class="empty">該当する人はいません</div>'}</m-b>`;
     h+=`<div class="panel pco"><div class="pbody"><div class="scroll"><table class="t"><thead><tr><th>担当</th><th>状態</th><th>出勤</th><th>退勤</th><th class="r">休憩</th><th class="r">実働</th><th>今日の予定</th><th>報告</th></tr></thead><tbody>`;
     if(!list.length) h+=`<tr><td colspan="8" class="empty">該当する人はいません</td></tr>`;
-    list.forEach(s=>{ const p=punchOf(s.id,t); const st=punchState(s.id,t); const ev=evAll().filter(e=>e.date===t&&(e.staffIds||[]).includes(s.id)).length; const rp=all('reports').some(r=>r.date===t&&r.staffId===s.id);
+    list.forEach(s=>{ const p=punchOf(s.id,t); const st=punchState(s.id,t); const ev=evT.get(s.id)||0; const rp=repT.has(s.id);
       h+=`<tr class="click" data-act="openPunch" data-staff="${s.id}" data-date="${t}"><td><span class="dot" style="background:${pc(s)}"></span> ${esc(s.name)} ${(s.mode||'full')!=='full'?`<span class="pill">${MODES[s.mode]}</span>`:''}</td><td>${!usesTime(s)&&!p?'<span class="muted small">対象外</span>':st==='working'?'<span class="pill g">勤務中</span>':st==='done'?'<span class="pill">退勤済</span>':'<span class="pill w">未出勤</span>'}</td><td class="num">${p?.in||'—'}</td><td class="num">${p?.out||'—'}</td><td class="r num">${p?.in?fmtMin(+p.breakMin||0):'—'}</td><td class="r num">${fmtMin(workMin(p))}</td><td class="num">${ev?ev+'件':'—'}</td><td>${rp?'<span class="pill g">提出済</span>':usesReport(s)?'<span class="pill">未提出</span>':'<span class="muted small">対象外</span>'}</td></tr>`; });
     h+=`</tbody></table></div><div class="hint" style="margin-top:6px">行をタップすると打刻の修正ができます（修正履歴が残ります）。</div></div></div>`;
     return h;
@@ -3209,7 +3211,11 @@ let spanDays=e=>e&&e.endDate&&e.date&&e.endDate>e.date?Math.round((parseD(e.endD
 let evSpan=list=>list.flatMap(e=>{ const n=spanDays(e); if(n<2||n>92||e.shift||e.visit) return [e]; const out=[];
   for(let i=0,d=e.date;i<n;i++,d=addDays(d,1)) out.push({...e,date:d,spanIdx:i,spanN:n,spanFrom:e.date,start:i===0?e.start:'',end:i===n-1?e.end:''}); return out; });
 let spanLbl=e=>e&&e.spanN?`（${e.spanIdx+1}/${e.spanN}日目）`:'';
-let evAll=()=>isPartner(me())?[...evSpan(all('events').filter(e=>!e.tpl&&(e.staffIds||[]).includes(meId()))),...poEvents()]:[...evSpan(all('events').filter(e=>!e.tpl)),...shiftVirtual(),...SHELL.visitsAsEvents()];
+/* カレンダーの全予定（予定＋シフト＋作業予定）。S・Gのデータと見ている人が変わるまで同じ配列を使い回す（呼ぶ側は filter などで読むだけ） */
+let EVA={k:'',v:[]};
+let evAll=()=>{ const k=dataVer+'|'+(window.G_API?G_API.dataVer():'')+'|'+meId(); if(EVA.k===k) return EVA.v;
+  const v=isPartner(me())?[...evSpan(all('events').filter(e=>!e.tpl&&(e.staffIds||[]).includes(meId()))),...poEvents()]:[...evSpan(all('events').filter(e=>!e.tpl)),...shiftVirtual(),...SHELL.visitsAsEvents()];
+  EVA={k,v}; return v; };
 
 /* 1日の予定（全現場）と、重なり・移動時間の判定 */
 function dayItems(staffId,date){
@@ -5837,7 +5843,6 @@ let pbP2=n=>String(n).padStart(2,'0');
 let mEnd=ym=>addDays(ymAdd(ym,1)+'-01',-1);
 let dayIn=(ym,d)=>d==='end'||d===''||d==null?mEnd(ym):`${ym}-${pbP2(Math.min(+d,+mEnd(ym).slice(8)))}`;
 let dayLbl=d=>d==='end'?'末日':`${d}日`;
-let payLbl=(m,d)=>`${['当月','翌月','翌々月'][+m]||m+'か月後'}${dayLbl(d)}`;
 function pbCfg(){ return {close:'end',payMonths:1,payDay:'end',mode:'statement',confirmDays:7,regNo:'',partners:{},...(get('meta','billing')||{})}; }
 function pbRule(pid){ const c=pbCfg(), o=(c.partners||{})[pid]||{}, has=k=>o[k]!==undefined&&o[k]!=='';
   return {close:has('close')?o.close:c.close,payMonths:has('payMonths')?+o.payMonths:+c.payMonths,payDay:has('payDay')?o.payDay:c.payDay,mode:has('mode')?o.mode:c.mode,
@@ -6762,9 +6767,6 @@ let canWageEdit=()=>roleS()==='admin'||hasEx('wage.edit');
 let costTabOk=()=>!isSimple()&&(canWage()||['admin','lead','manager'].includes(roleS()));
 let yenC=n=>'¥'+Math.round(+n||0).toLocaleString('ja-JP');
 let hrs=m=>m?(Math.round(m/6)/10).toLocaleString('ja-JP')+'h':'';
-function wageOf(sid,date){ const w=get('wages',sid); if(!w) return null;
-  const h=(w.hist||[]).filter(x=>!x.from||x.from<=date).sort(by(x=>x.from||''));
-  const c=h[h.length-1]; return c?{hourly:+c.hourly||0,transport:+c.transport||0}:null; }
 /* 日常清掃の契約（G 側のデータ） */
 let ctrList=()=>{ try{ return window.G_API&&G_API.list?G_API.list('contracts'):[]; }catch(_){ return []; } };
 let dailyOfSite=sid=>ctrList().filter(c=>c.cat==='daily'&&c.siteId===sid&&c.active!==false);
@@ -6792,40 +6794,6 @@ function siteSplit(s,date){
 }
 /* 1か月・全現場の集計（データが変わらない限り使い回す） */
 const SCM={};
-function siteCostMonth(ym){
-  const key=ym+'|'+dataVer+'|'+(window.G_API&&G_API.dataVer?G_API.dataVer():''); if(SCM[ym]?.key===key) return SCM[ym].v;
-  const cfg=costCfg(), wf=1+(+cfg.welfare||0)/100, R={}, noWage=new Set();
-  const row=sid=>R[sid]??={siteId:sid,planMin:0,planCost:0,planDays:0,actMin:0,actCost:0,actDays:0,mat:0,people:{}};
-  const WDp={}, WDa={}; // 現場ごとの作業した日（日単価の計算用）
-  const person=(r,s)=>r.people[s.id]??={id:s.id,name:s.name,planMin:0,planCost:0,actMin:0,actCost:0,days:0};
-  // 予定（シフト）
-  for(const d of all('shifts').filter(d=>d.ym===ym)){ const r=row(d.siteId);
-    for(const [k,arr] of Object.entries(d.cells||{})){ const [sid,day]=k.split('|'); const s=get('staff',sid); if(!s) continue; const date=`${ym}-${pad(day)}`;
-      let min=0,nt=0; (arr||[]).forEach(c=>{ const p=patOfCell(c); const n=patMin(p); if(!n) return; min+=n; let a=toMin(p.start),b=toMin(p.end); if(b<=a) b+=1440; nt+=Math.min(n,nightMin(a,b)); });
-      if(!min) continue; (WDp[d.siteId]??=new Set()).add(date); const w=wageOf(sid,date); const pr=person(r,s); r.planMin+=min; r.planDays++; pr.planMin+=min;
-      if(!w){ noWage.add(sid); continue; }
-      const sites=Object.keys(shiftDayMap().get(sid+'|'+date)||{}).length||1;
-      const c=(w.hourly*(min+nt*(+cfg.night||0)/100)/60)*wf+w.transport/sites; r.planCost+=c; pr.planCost+=c; } }
-  // 実績（打刻）
-  const pm=new Set(); all('punches').forEach(p=>{ if(ymOf(p.date)===ym&&p.in&&p.out) pm.add(p.staffId); });
-  pm.forEach(sid=>{ const s=get('staff',sid); if(!s) return;
-    daysOfMonth(ym).forEach(date=>{ const p=punchOf(sid,date); if(!p||!p.in||!p.out) return; const o=attDay(s,date); if(!o.work) return;
-      const w=wageOf(sid,date); if(!w) noWage.add(sid);
-      const base=w?(w.hourly*(o.work+o.outOT*(+cfg.ot||0)/100+o.night*(+cfg.night||0)/100+o.hol*(+cfg.hol||0)/100)/60)*wf:0;
-      siteSplit(s,date).forEach(([site,share])=>{ const r=row(site), pr=person(r,s); if(share>0) (WDa[site]??=new Set()).add(date); r.actMin+=o.work*share; r.actDays+=share; pr.actMin+=o.work*share; pr.days+=share;
-        if(w){ const c=base*share+w.transport*share; r.actCost+=c; pr.actCost+=c; } }); }); });
-  // 資材（在庫から現場へ出したもの）
-  if(typeof matCostMonth==='function') Object.entries(matCostMonth(ym)).forEach(([sid,v])=>{ row(sid).mat+=v; });
-  // 契約（日常清掃）
-  Object.values(R).forEach(r=>{ const cs=dailyOfSite(r.siteId).filter(c=>ctrActiveIn(c,ym)); r.ctrs=cs;
-    r.hourly=cs.some(c=>c.billing==='hourly'); r.planWD=WDp[r.siteId]?.size||0; r.actWD=WDa[r.siteId]?.size||0;
-    r.budget=cs.reduce((a,c)=>a+(+c.laborBudget||0),0); r.capMin=cs.reduce((a,c)=>a+(+c.hoursCap||0)*60,0);
-    r.revPlan=cs.reduce((a,c)=>a+dailyRevOf(c,ym,r.planMin,r.planWD),0);
-    r.revAct=cs.reduce((a,c)=>a+dailyRevOf(c,ym,r.actMin,r.actWD),0); });
-  // 契約はあるが、まだシフトも打刻もない現場
-  ctrList().filter(c=>c.cat==='daily'&&c.active!==false&&ctrActiveIn(c,ym)&&!R[c.siteId]).forEach(c=>{ const r=row(c.siteId); r.ctrs=[c]; r.hourly=c.billing==='hourly'; r.budget=+c.laborBudget||0; r.capMin=(+c.hoursCap||0)*60; r.revPlan=r.revAct=dailyRevOf(c,ym,0,0); });
-  const v={rows:R,noWage:[...noWage]}; SCM[ym]={key,v}; return v;
-}
 /* 締めた月は確定値（保存済み）を使う */
 function siteCostFinal(ym){
   const snap=get('wages','cost_'+ym);
@@ -6930,11 +6898,6 @@ docOn('input',e=>{ const t=e.target;
   if(t.id==='wg-q'&&sheet?.kind==='wageList'){ sheet.q=t.value; const pos=t.selectionStart; renderOverlay(); const n=byId('wg-q'); if(n){ n.focus(); try{ n.setSelectionRange(pos,pos); }catch(_){ } } } });
 docOn('change',e=>{ const t=e.target; if(t.id==='wg-nw'&&sheet?.kind==='wageList'){ sheet.nw=t.checked; renderOverlay(); } });
 /* ---------- 時給：まとめて変更・まとめて保存・Excelから貼り付け ---------- */
-async function wagePutOne(id,{from,hourly,transport}){
-  const w=get('wages',id)||{hist:[]};
-  const hist=(w.hist||[]).filter(x=>(x.from||'')!==(from||'')).concat([{from:from||'',hourly:+hourly,transport:+transport||0,by:meId(),at:new Date().toISOString()}]).sort(by(x=>x.from||''));
-  await put('wages',id,{kind:'wage',staffId:id,hist});
-}
 let wgList=()=>{ const q=sheet.q||'', nw=sheet.nw, need=new Set(siteCostMonth(VS.tMonth).noWage);
   return staffList().filter(s=>s.kind!=='協力会社'&&usesTime(s)).filter(s=>(!q||String(s.name+(s.dept||'')).includes(q))&&(!nw||need.has(s.id))); };
 let wgNow=(id,d)=>wageOf(id,d||'9999-12-31');
@@ -7425,7 +7388,6 @@ let canStock=()=>['admin','lead','manager'].includes(roleS())||hasEx('stock.edit
 const WH='wh';
 let locName=l=>l===WH?(get('meta','stockcfg')?.whName||'本社倉庫'):(siteName(l)||'（削除された現場）');
 const MV_KINDS={in:'入荷',out:'払出',move:'移動',use:'使用',adjust:'棚卸'};
-const PU_ST=['作成中','発注済','一部入荷','入荷済','取消'];
 const PU_TONE={'作成中':'','発注済':'a','一部入荷':'w','入荷済':'g','取消':'r'};
 let items=()=>all('items').filter(x=>!x.inactive).sort(by(x=>(x.cat||'')+(x.kana||x.name)));
 let itemName=id=>get('items',id)?.name||'（削除された品目）';
@@ -7449,7 +7411,6 @@ let myStockSites=()=>{ const ss=(typeof mySites==='function'?mySites():[]); retu
 let openReqs=()=>all('supplyreqs').filter(r=>r.status==='依頼中').sort(by(r=>r.at||''));
 let puNo=()=>{ const y=today().slice(0,7).replace('-',''); const n=all('purchases').filter(p=>String(p.no||'').startsWith('B'+y)).length+1; return `B${y}-${String(n).padStart(3,'0')}`; };
 let canSealS=()=>['admin','lead'].includes(roleS())||hasEx('seal.use');
-let sealOnS=st=>!!(st&&canSealS()&&get('seals','kakuin')?.img&&st.seal!==false);
 async function puLog(p,sealed,how){ await put('seallogs',null,{doc:'purchase',refId:p.id||'',no:p.no||'',title:p.supplier||'',sealed,approved:null,how,by:meId(),at:new Date().toISOString()}); }
 let company=()=>{ try{ return (window.G_API&&G_API.get&&G_API.get('settings','main'))||{}; }catch(_){ return {}; } };
 
@@ -9645,7 +9606,6 @@ try{ pbP2=__w("S.pbP2",pbP2); }catch(_){}
 try{ mEnd=__w("S.mEnd",mEnd); }catch(_){}
 try{ dayIn=__w("S.dayIn",dayIn); }catch(_){}
 try{ dayLbl=__w("S.dayLbl",dayLbl); }catch(_){}
-try{ payLbl=__w("S.payLbl",payLbl); }catch(_){}
 try{ pbCfg=__w("S.pbCfg",pbCfg); }catch(_){}
 try{ pbRule=__w("S.pbRule",pbRule); }catch(_){}
 try{ pbPeriod=__w("S.pbPeriod",pbPeriod); }catch(_){}
@@ -9769,7 +9729,6 @@ try{ canWageEdit=__w("S.canWageEdit",canWageEdit); }catch(_){}
 try{ costTabOk=__w("S.costTabOk",costTabOk); }catch(_){}
 try{ yenC=__w("S.yenC",yenC); }catch(_){}
 try{ hrs=__w("S.hrs",hrs); }catch(_){}
-try{ wageOf=__w("S.wageOf",wageOf); }catch(_){}
 try{ ctrList=__w("S.ctrList",ctrList); }catch(_){}
 try{ dailyOfSite=__w("S.dailyOfSite",dailyOfSite); }catch(_){}
 try{ ctrActiveIn=__w("S.ctrActiveIn",ctrActiveIn); }catch(_){}
@@ -9782,13 +9741,11 @@ try{ dailyKindTxt=__w("S.dailyKindTxt",dailyKindTxt); }catch(_){}
 try{ ctrPrice=__w("S.ctrPrice",ctrPrice); }catch(_){}
 try{ shiftDayMap=__w("S.shiftDayMap",shiftDayMap); }catch(_){}
 try{ siteSplit=__w("S.siteSplit",siteSplit); }catch(_){}
-try{ siteCostMonth=__w("S.siteCostMonth",siteCostMonth); }catch(_){}
 try{ siteCostFinal=__w("S.siteCostFinal",siteCostFinal); }catch(_){}
 try{ siteHours=__w("S.siteHours",siteHours); }catch(_){}
 try{ shiftCostBar=__w("S.shiftCostBar",shiftCostBar); }catch(_){}
 try{ costTab=__w("S.costTab",costTab); }catch(_){}
 try{ wageSave=__w("S.wageSave",wageSave); }catch(_){}
-try{ wagePutOne=__w("S.wagePutOne",wagePutOne); }catch(_){}
 try{ wgList=__w("S.wgList",wgList); }catch(_){}
 try{ wgNow=__w("S.wgNow",wgNow); }catch(_){}
 try{ wgTargets=__w("S.wgTargets",wgTargets); }catch(_){}
@@ -9803,6 +9760,7 @@ try{ w2site=__w("S.w2site",w2site); }catch(_){}
 try{ w2pers=__w("S.w2pers",w2pers); }catch(_){}
 try{ minWageAt=__w("S.minWageAt",minWageAt); }catch(_){}
 try{ rateOf=__w("S.rateOf",rateOf); }catch(_){}
+try{ wageOf=__w("S.wageOf",wageOf); }catch(_){}
 try{ mainSiteOf=__w("S.mainSiteOf",mainSiteOf); }catch(_){}
 try{ isHolD=__w("S.isHolD",isHolD); }catch(_){}
 try{ workIv=__w("S.workIv",workIv); }catch(_){}
@@ -9818,8 +9776,10 @@ try{ paidUnitPay=__w("S.paidUnitPay",paidUnitPay); }catch(_){}
 try{ paidOfMonth=__w("S.paidOfMonth",paidOfMonth); }catch(_){}
 try{ personMonth=__w("S.personMonth",personMonth); }catch(_){}
 try{ planDay=__w("S.planDay",planDay); }catch(_){}
+try{ siteCostMonth=__w("S.siteCostMonth",siteCostMonth); }catch(_){}
 try{ w2stamp=__w("S.w2stamp",w2stamp); }catch(_){}
 try{ upHist=__w("S.upHist",upHist); }catch(_){}
+try{ wagePutOne=__w("S.wagePutOne",wagePutOne); }catch(_){}
 try{ w2putSite=__w("S.w2putSite",w2putSite); }catch(_){}
 try{ w2putPS=__w("S.w2putPS",w2putPS); }catch(_){}
 try{ w2putBase=__w("S.w2putBase",w2putBase); }catch(_){}
@@ -9865,7 +9825,6 @@ try{ myStockSites=__w("S.myStockSites",myStockSites); }catch(_){}
 try{ openReqs=__w("S.openReqs",openReqs); }catch(_){}
 try{ puNo=__w("S.puNo",puNo); }catch(_){}
 try{ canSealS=__w("S.canSealS",canSealS); }catch(_){}
-try{ sealOnS=__w("S.sealOnS",sealOnS); }catch(_){}
 try{ puLog=__w("S.puLog",puLog); }catch(_){}
 try{ company=__w("S.company",company); }catch(_){}
 try{ qkPOs=__w("S.qkPOs",qkPOs); }catch(_){}
@@ -10211,7 +10170,10 @@ let custName=id=>get('customers',id)?.name||'（顧客未設定）';
 function siteLabel(s){ if(!s) return ''; return s.facility&&s.facility!==s.name? `${s.facility}　${s.name}`: s.name; }
 let siteName=id=>siteLabel(get('sites',id));
 let staffName=id=>get('staff',id)?.name||'';
-let staffList=()=>all('staff').filter(s=>!s.inactive&&s.role!=='kiosk').sort(by(s=>`${s.kind==='協力会社'?1:0}-${pad(s.order||0)}-${s.name}`));
+/* 担当者の一覧（並べ替え済み）は、データが変わるまで使い回す（分析の絞り込み中は毎回作る）。写しを返す */
+let SLC={k:-1,v:[]};
+let staffList=()=>{ if(typeof ANA_CTX!=='undefined'&&ANA_CTX) return all('staff').filter(s=>!s.inactive&&s.role!=='kiosk').sort(by(s=>`${s.kind==='協力会社'?1:0}-${pad(s.order||0)}-${s.name}`));
+  if(SLC.k!==GDATA){ SLC={k:GDATA,v:all('staff').filter(s=>!s.inactive&&s.role!=='kiosk').sort(by(s=>`${s.kind==='協力会社'?1:0}-${pad(s.order||0)}-${s.name}`))}; } return SLC.v.slice(); };
 let employees=()=>staffList().filter(s=>s.kind!=='協力会社');
 let salesStaff=()=>{ const r=employees().filter(s=>['admin','lead','manager'].includes(s.role)); return r.length?r:employees(); };
 let partners=()=>staffList().filter(s=>s.kind==='協力会社');
@@ -10430,7 +10392,10 @@ let shortStaff=n=>String(n||'').replace(/^定期清掃\s*/,'').replace(/[（(].*
 /* ---------- 担当で絞り込み ---------- */
 function staffShown(v){ const set=VS.schedStaff; if(!set) return true; const ids=v.staffIds||[]; if(!ids.length) return set.includes('__none'); return ids.some(i=>set.includes(i)); }
 function schedRows(){ const list=[...staffList(),{id:'',name:'担当未定',kind:''}]; const set=VS.schedStaff; return set?list.filter(s=>set.includes(s.id||'__none')):list; }
-function countMonthStaff(id){ const m=VS.schedView==='month'||VS.schedView==='board'?(VS.monthView||ymOf(today())):ymOf(VS.weekStart||today()); return all('visits').filter(v=>vMonth(v)===m&&(id?(v.staffIds||[]).includes(id):!(v.staffIds||[]).length)).length; }
+let CMS={k:'',m:null};
+function countMonthStaff(id){ const m=VS.schedView==='month'||VS.schedView==='board'?(VS.monthView||ymOf(today())):ymOf(VS.weekStart||today()); const k=m+'|'+GDATA;
+  if(CMS.k!==k){ const c=new Map(); for(const v of all('visits')){ if(vMonth(v)!==m) continue; const ids=v.staffIds||[]; if(!ids.length) c.set('',(c.get('')||0)+1); else new Set(ids).forEach(i=>c.set(i,(c.get(i)||0)+1)); } CMS={k,m:c}; }
+  return CMS.m.get(id||'')||0; }
 let activeJobsOf=id=>all('jobs').filter(j=>!['完了','失注'].includes(j.stage)&&(j.ownerId||'')===id).length;
 const PICK={
   sched:{get:()=>VS.schedStaff,set:v=>{VS.schedStaff=v;},title:'表示する担当',unit:()=>`${+(VS.schedView==='month'||VS.schedView==='board'?(VS.monthView||ymOf(today())):ymOf(VS.weekStart||today())).slice(5)}月`,
@@ -10677,12 +10642,12 @@ VIEWS.contracts={
       .sort(by(c=>custName(c.customerId)+siteName(c.siteId)+(c.service||'')));
     if(!cs.length&&(VS.ctrCat||q||VS.ctrCust)) return `<div class="panel"><div class="pbody empty">${VS.ctrCat==='daily'?'日常清掃の契約はまだありません。「＋ 日常清掃」で登録します。':'該当する契約がありません'}</div></div>`;
     if(!cs.length) return `<div class="panel"><div class="pbody"><p>定期契約がまだありません。</p><p class="small muted">「＋ 定期契約」で1件ずつ登録するか、契約台帳のExcelから取り込めます。取り込んだあと「日程をまとめて作成」で、今後12か月分の作業予定ができます。</p></div></div>`;
-    const vs=all('visits');
-    const annual=cs.filter(c=>c.active!==false).reduce((a,c)=>a+contractRevenueIn(c,tm,12),0);
+    const vByC=new Map(); for(const v of all('visits')){ if(!v.contractId) continue; if(!vByC.has(v.contractId)) vByC.set(v.contractId,[]); vByC.get(v.contractId).push(v); }
+    const annual=cs.filter(c=>c.active!==false).reduce((a,c)=>a+contractRevenueIn(c,tm,12),0), lim=VS.ctrLim||200;
     return `<p class="small muted" style="margin:0 0 10px">${cs.length}件　今後12か月の売上見込み <b class="num">${man(annual)}</b></p>
     <div class="panel scroll"><table class="t"><thead><tr><th>顧客／現場</th><th>作業内容</th><th>周期</th><th class="r">単価×数量</th><th class="r">1回の金額</th><th class="r">原価・粗利率</th><th>担当</th><th>今後の予定</th></tr></thead><tbody>${
-      cs.map(c=>{const mine=vs.filter(v=>v.contractId===c.id&&vMonth(v)>=tm&&isOpenVisit(v));const un=mine.filter(v=>!v.date).length;
-        return `<tr class="click" data-act="contract" data-id="${c.id}" style="${c.active===false?'opacity:.55':''}"><td>${esc(custName(c.customerId))}${exMark(c)}<div class="small muted">${esc(siteName(c.siteId))}</div></td><td>${esc(c.service)}${isOut(c)?' <span class="pill">外注</span>':''}${nextChange(c)?` <span class="pill a">${+nextChange(c).from.slice(5)}月〜 改定</span>`:''}${c.active===false?' <span class="pill r">停止</span>':''}${c.needsReview?' <span class="pill w">周期を確認</span>':''}${c.chk?' <span class="pill w">要確認</span>':''}</td><td>${esc(isDaily(c)?dailyLabel(c):cycleText(c.cycle))}${c.recog==='next'?'<div><span class="pill a">翌月計上</span></div>':''}</td><td class="r num" style="white-space:nowrap">${isHourly(c)?`${yen(c.unitPrice)}/h`:isDayBill(c)?`${yen(c.unitPrice)}/日`:`${yen(c.unitPrice)}×${esc(c.qty||1)}${esc(c.unit||'')}`}</td><td class="r num">${yen(contractUnit(c))}${isMonP(c)?'<div><span class="pill a">月額固定</span></div>':''}</td><td class="r num small">${num(c.cost)||(isDaily(c)&&dailyCost(c)!=null)?`${yen(contractCostUnit(c))}<div class="muted">${contractUnit(c)?Math.round((1-contractCostUnit(c)/contractUnit(c))*100):0}%${/推定/.test(c.costNote||'')?' 推定':''}</div>`:'<span class="muted">未入力</span>'}</td><td class="small">${esc((c.staffIds||[]).map(staffName).join('・'))}</td><td class="small">${isDaily(c)?`<span class="muted">${esc(dailyNow(c))}</span>`:c.cycle?.kind==='flat'?'<span class="muted">月額</span>':mine.length?`${mine.length}件${un?` <span class="pill w">未定${un}</span>`:''}`:'<span class="muted">未作成</span>'}</td></tr>`;}).join('')}</tbody></table></div>`;
+      cs.slice(0,lim).map(c=>{const mine=(vByC.get(c.id)||[]).filter(v=>vMonth(v)>=tm&&isOpenVisit(v));const un=mine.filter(v=>!v.date).length;
+        return `<tr class="click" data-act="contract" data-id="${c.id}" style="${c.active===false?'opacity:.55':''}"><td>${esc(custName(c.customerId))}${exMark(c)}<div class="small muted">${esc(siteName(c.siteId))}</div></td><td>${esc(c.service)}${isOut(c)?' <span class="pill">外注</span>':''}${nextChange(c)?` <span class="pill a">${+nextChange(c).from.slice(5)}月〜 改定</span>`:''}${c.active===false?' <span class="pill r">停止</span>':''}${c.needsReview?' <span class="pill w">周期を確認</span>':''}${c.chk?' <span class="pill w">要確認</span>':''}</td><td>${esc(isDaily(c)?dailyLabel(c):cycleText(c.cycle))}${c.recog==='next'?'<div><span class="pill a">翌月計上</span></div>':''}</td><td class="r num" style="white-space:nowrap">${isHourly(c)?`${yen(c.unitPrice)}/h`:isDayBill(c)?`${yen(c.unitPrice)}/日`:`${yen(c.unitPrice)}×${esc(c.qty||1)}${esc(c.unit||'')}`}</td><td class="r num">${yen(contractUnit(c))}${isMonP(c)?'<div><span class="pill a">月額固定</span></div>':''}</td><td class="r num small">${num(c.cost)||(isDaily(c)&&dailyCost(c)!=null)?`${yen(contractCostUnit(c))}<div class="muted">${contractUnit(c)?Math.round((1-contractCostUnit(c)/contractUnit(c))*100):0}%${/推定/.test(c.costNote||'')?' 推定':''}</div>`:'<span class="muted">未入力</span>'}</td><td class="small">${esc((c.staffIds||[]).map(staffName).join('・'))}</td><td class="small">${isDaily(c)?`<span class="muted">${esc(dailyNow(c))}</span>`:c.cycle?.kind==='flat'?'<span class="muted">月額</span>':mine.length?`${mine.length}件${un?` <span class="pill w">未定${un}</span>`:''}`:'<span class="muted">未作成</span>'}</td></tr>`;}).join('')}</tbody></table></div>${cs.length>lim?`<button class="btn" data-act="ctr-lim" style="margin-top:8px">さらに表示（残り${cs.length-lim}件）</button>`:''}`;
   }
 };
 
@@ -11765,7 +11730,6 @@ docOn('click',async e=>{
 });
 
 /* 自動保存フィールド */
-let saveT=null;
 docOn('change',async e=>{
   const t=e.target;
   if(t.dataset.jf&&sheet?.kind==='job'){ const k=t.dataset.jf; let v=t.value; if(['expectedAmount','extraCost'].includes(k)) v=num(v); const ch={[k]:v}; if(k==='customerId'){ch.siteId='';} await patch('jobs',sheet.id,ch);
@@ -12307,7 +12271,7 @@ let poWhen=iso=>{ if(!iso) return ''; const d=new Date(iso); return `${d.getMont
 function poPill(oid){ const st=poState(get('porders',oid)); return st?` <span class="pill ${st.k}" title="協力会社の確認">${esc(st.l)}</span>`:''; }
 /* 誰が対応するか：質問は案件の営業担当 → 遅ければ上長（設定） */
 function poOwner(p){ const o=get('orders',p.id), j=get('jobs',o?.jobId); return j?.ownerId||''; }
-let poOwnersOf=p=>{ const o=poOwner(p); if(o) return [o]; return employees().filter(x=>!x.inactive&&['admin','lead','manager'].includes(roleOf(x))).map(x=>x.id); };
+let poOwnersOf=p=>{ const o=poOwner(p); if(o) return [o]; return employees().filter(x=>!x.inactive&&['admin','lead','manager'].includes(roleOf(x))).map(x=>x.id); }; // employees は使い回しの一覧なので、何度呼んでも軽い
 function poIssues(){
   const st=S(), escH=num(st.poEscHours)||24, escTo=st.poEscTo||[], now=Date.now(), out=[];
   for(const p of all('porders')){
@@ -12443,7 +12407,6 @@ async function decideAp(id,ok,comment){
 function apMine(me){ me=me||SHELL.meId(); return all('approvals').filter(a=>a.status==='申請中'&&canApproveFor(a.requestedBy,me,a)); }
 function apReturned(me){ me=me||SHELL.meId(); return all('approvals').filter(a=>a.status==='差戻し'&&a.requestedBy===me&&!a.seen); }
 function apApproved(me){ me=me||SHELL.meId(); return all('approvals').filter(a=>a.status==='承認'&&a.requestedBy===me&&!a.seen); }
-function apHomeAlerts(){ const a=[]; const n=apMine().length, r=apReturned().length, k=apApproved().length; if(n) a.push(['r',n,'あなたの承認待ち','ap','']); if(r) a.push(['w',r,'差し戻された申請','ap','']); if(k) a.push(['g',k,'承認された申請（見積・発注書の送付など次の操作へ）','ap','']); const u=['admin','lead','manager'].includes(roleOf(meStaff()))&&window.S_API?S_API.unregDue():0; if(u) a.push(['w',u,'登録をすすめる訪問先（日常報告に2回以上）','unreg','']); const rs=['admin','lead','manager'].includes(roleOf(meStaff()))?reportsUnsent().length:0; if(rs) a.push(['w',rs,'お客様に送っていない完了報告書','rsend','']); return a; }
 /* 承認が止まっていたら：設定の時間を過ぎた申請は、責任者・管理者・代理の人も承認できる */
 let apOverdue=a=>{ const h=num(S().apEscHours); return h>0&&a.status==='申請中'&&Date.now()-new Date(a.requestedAt).getTime()>h*3600e3; };
 SHEETS.approvals=()=>{
@@ -13200,11 +13163,14 @@ let dailyFees=(c,b)=>isDaily(c)?dcFeeG(c,'matFee',b)+dcFeeG(c,'mgmtFee',b):0;
 let dcFeeTxtG=c=>[['matFee','資材費'],['mgmtFee','管理費']].map(([k,l])=>num(c[k])?l+' '+(c[k+'Mode']==='pct'?num(c[k])+'%':yen(num(c[k]))):'').filter(Boolean).join('・');
 function dayCount(c,ym){ if(!window.S_API||!S_API.siteHours||!c.siteId) return 0; const h=S_API.siteHours(c.siteId,ym); return (ym<ymOf(today())?(h.actDays||h.planDays):h.planDays)||0; }
 function hourlyHours(c,ym){ if(!window.S_API||!S_API.siteHours||!c.siteId) return 0; const h=S_API.siteHours(c.siteId,ym); return ((ym<ymOf(today())?(h.act||h.plan):h.plan)||0)/60; }
+/* 現場ごとの有効な日常清掃の契約（GDATAが変わるまで使い回す。分析の絞り込み中は毎回） */
+let DSB={k:-1,m:null};
+function dailySibs(sid){ const ana=typeof ANA_CTX!=='undefined'&&ANA_CTX; if(ana||DSB.k!==GDATA){ const m=new Map(); for(const x of all('contracts')) if(isDaily(x)&&x.active!==false){ if(!m.has(x.siteId)) m.set(x.siteId,[]); m.get(x.siteId).push(x); } if(ana) return m.get(sid)||[]; DSB={k:GDATA,m}; } return DSB.m.get(sid)||[]; }
 function dailyCost(c,ym){ // 人件費（時給を見られる人だけ）＋資材。同じ現場に日常清掃が複数あれば売上の割合で分ける
   if(!window.S_API||!S_API.canWage||!S_API.canWage()) return null;
   const R=S_API.siteCost(ym); const r=R&&R.rows[c.siteId]; if(!r) return 0;
   const past=ym<ymOf(today()); const tot=(past?r.actCost:r.planCost)+(+r.mat||0);
-  const sibs=all('contracts').filter(x=>isDaily(x)&&x.siteId===c.siteId&&x.active!==false);
+  const sibs=dailySibs(c.siteId);
   if(sibs.length<2) return tot; const rv=x=>contractUnit(x,ym);
   const all_=sibs.reduce((a,x)=>a+rv(x),0); return all_?tot*rv(c)/all_:tot/sibs.length; }
 let dailyLabel=c=>(isHourly(c)?'日常清掃・時間単価':isDayBill(c)?'日常清掃・日単価':'日常清掃・月額')+(dcFeeTxtG(c)?`（${dcFeeTxtG(c)}）`:'');
@@ -13905,6 +13871,7 @@ Object.assign(ACT_G,{
   'cu-fold'(){ cuPrefSet('list',!cuPref('list',true)); render(); },
   'cu-f'(el){ VS.cuF=el.dataset.v; render(); },
   'cu-lim'(){ VS.cuLim=(VS.cuLim||200)+300; render(); },
+  'ctr-lim'(){ VS.ctrLim=(VS.ctrLim||200)+300; render(); },
   'cu-exp'(el){ VS.cuExp={...(VS.cuExp||{}),[el.dataset.k]:!(VS.cuExp||{})[el.dataset.k]}; render(); },
   'cu-edit'(el){ const id=el.dataset.id; if(el.dataset.k==='site') openSheet({kind:'site',live:false,draft:{...get('sites',id)}}); else openSheet({kind:'customer',id}); },
   'cu-rep'(el){ const id=el.dataset.id; try{ SHELL.go('S','reports'); setTimeout(()=>{ const r=document.querySelector('#S'); const b=document.createElement('button'); b.hidden=true; b.dataset.act='openReport'; b.dataset.id=id; r.appendChild(b); b.click(); b.remove(); },60); }catch(_){ } },
@@ -15288,7 +15255,7 @@ function anaLanding(fs){ const A=plBuildFor(fs,'act'), F=plBuildFor(fs,'fc'), cm
   const rows=F.ms.map((m,i)=>{ const a=A.v[i], f=F.v[i], b=B[m]||{}; const use=m<cm?a:f; return {m,a,f,use,past:m<cm,bs:+b.s||0,bp:+b.p||0}; });
   return {A,F,rows}; }
 function anaLandHtml(fs){ const {A,F,rows}=anaLanding(fs); const cm=ymOf(today());
-  const L=rows.reduce((t,r)=>({s:t.s+r.use.s,e:t.e+r.use.e,bs:t.bs+r.bs,bp:t.bp+r.bp}),{s:0,e:0,bs:0,bp:0}); const hasB=L.bs||L.bp;
+  const L=rows.reduce((t,r)=>({s:t.s+r.use.s,e:t.e+r.use.e,bs:t.bs+r.bs,bp:t.bp+r.bp}),{s:0,e:0,bs:0,bp:0});
   const W=720,H=220,Lx=64,Bt=24,T=10,bw=(W-Lx-10)/12; const mx=Math.max(1,...rows.map(r=>Math.max(r.use.s,r.bs))); const step=niceStep(mx/4); const ticks=[]; for(let v=0;v<mx+step;v+=step) ticks.push(v); const top=ticks[ticks.length-1]||mx; const y=v=>T+(H-T-Bt)*(1-v/top);
   const svg=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="月別の予算と実績・予測">${ticks.map(v=>`<line x1="${Lx}" x2="${W-6}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${Lx-6}" y="${y(v)+4}" text-anchor="end">${man(v).replace('円','')}</text>`).join('')}
    ${rows.map((r,i)=>{ const x=Lx+i*bw; const w=bw*.36; return `${r.bs?`<rect x="${x+bw*.1}" y="${y(r.bs)}" width="${w}" height="${y(0)-y(r.bs)}" fill="var(--muted)" fill-opacity=".35" rx="2"><title>${ymLabel(r.m)} 予算 ${ayen(r.bs)}</title></rect>`:''}<rect x="${x+bw*.5}" y="${y(r.use.s)}" width="${w}" height="${y(0)-y(r.use.s)}" fill="var(--accent)" fill-opacity="${r.past?1:.45}" rx="2"><title>${ymLabel(r.m)} ${r.past?'実績':'予測'} ${ayen(r.use.s)}</title></rect><text x="${x+bw/2}" y="${H-7}" text-anchor="middle">${+r.m.slice(5)}月</text>`; }).join('')}</svg>`;
@@ -15652,7 +15619,6 @@ try{ decideAp=__w("G.decideAp",decideAp); }catch(_){}
 try{ apMine=__w("G.apMine",apMine); }catch(_){}
 try{ apReturned=__w("G.apReturned",apReturned); }catch(_){}
 try{ apApproved=__w("G.apApproved",apApproved); }catch(_){}
-try{ apHomeAlerts=__w("G.apHomeAlerts",apHomeAlerts); }catch(_){}
 try{ apOverdue=__w("G.apOverdue",apOverdue); }catch(_){}
 try{ flowAuto=__w("G.flowAuto",flowAuto); }catch(_){}
 try{ nowIso=__w("G.nowIso",nowIso); }catch(_){}
@@ -15742,6 +15708,7 @@ try{ dailyFees=__w("G.dailyFees",dailyFees); }catch(_){}
 try{ dcFeeTxtG=__w("G.dcFeeTxtG",dcFeeTxtG); }catch(_){}
 try{ dayCount=__w("G.dayCount",dayCount); }catch(_){}
 try{ hourlyHours=__w("G.hourlyHours",hourlyHours); }catch(_){}
+try{ dailySibs=__w("G.dailySibs",dailySibs); }catch(_){}
 try{ dailyCost=__w("G.dailyCost",dailyCost); }catch(_){}
 try{ dailyLabel=__w("G.dailyLabel",dailyLabel); }catch(_){}
 try{ dailyNow=__w("G.dailyNow",dailyNow); }catch(_){}
