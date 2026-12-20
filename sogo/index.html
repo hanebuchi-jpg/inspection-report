@@ -1443,7 +1443,8 @@ const SHELL=(()=>{
       if(db){ try{ m=await sbIdbGet(db,'meta','m'); if(m&&(m.v!==SB_CACHE_V||Date.now()-m.at>7*864e5)) m=null; // 1週間ごとに全部取り直す（見えなくなったデータを消すため）
         if(m){ const sn=await sbReq(db.transaction('meta').objectStore('meta').getAll(SNAP_R())); sn.forEach(x=>{ const mp=col(x.c); x.rows.forEach(([i,d])=>mp.set(i,d)); });
           const ov=await sbIdbAll(db,'docs'); ov.forEach(r=>{ if(r.d==null) col(r.c).delete(r.i); else col(r.c).set(r.i,r.d); });
-          if(ov.length>2000) setTimeout(()=>sbCompact(db),8000); }
+          if(ov.length>2000) setTimeout(()=>sbCompact(db),8000);
+          setTimeout(async()=>{ try{ const n1=sbCacheNameV1(); if(indexedDB.databases&&(await indexedDB.databases()).some(d=>d.name===n1)) indexedDB.deleteDatabase(n1); }catch(_){ } },20000); } // 前の形式の保存が残っていれば消す（古い画面が開いている間は待ちになるだけ）
         else { // 前の形式（1件ずつ）があれば1回だけ写す。写したら前の保存は消す
           const name1=sbCacheNameV1(); const has1=indexedDB.databases?(await indexedDB.databases()).some(d=>d.name===name1):false;
           const old=has1?await new Promise(res=>{ try{ let late=false; setTimeout(()=>{ late=true; res(null); },2500); const r=indexedDB.open(name1,1); r.onupgradeneeded=()=>{ try{ r.transaction.abort(); }catch(_){ } }; r.onsuccess=()=>{ if(late){ try{ r.result.close(); }catch(_){ } } else res(r.result); }; r.onerror=()=>res(null); r.onblocked=()=>res(null); }catch(_){ res(null); } }):null;
