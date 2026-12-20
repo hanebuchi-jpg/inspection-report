@@ -1379,16 +1379,21 @@ const SHELL=(()=>{
   const SB=(window.SB_CONFIG&&window.supabase)?window.supabase.createClient(SB_CONFIG.url,SB_CONFIG.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true},...(ORG!=='ok'?{global:{headers:{'x-org':ORG}}}:{})}):null;
   let sbUser=null, sbStaffId='', sbRole='', sbReadyResolve; const sbReady=new Promise(r=>{ sbReadyResolve=r; });
   const sbMapErr=e=>{ const m=String(e?.message||''); if(e?.code==='42501'||/row-level security|violates/.test(m)) return {code:/管理者|変更できません/.test(m)?m:'権限がありません'}; return {code:m||'通信エラー'}; };
-  const SB_CACHE_V=1;
-  const sbCacheName=()=>(ORG==='ok'?'shin-cache-':'shin-cache-'+ORG+'-')+(sbUser?.id||'x')+'-'+(sbStaffId||'')+'-'+(sbRole||'');
+  /* 端末の保存（IndexedDB）：shin-cache2-… に、コレクションごとに1件のまとめ（meta の 'snap\u0000コレクション'）＋その後の変更（docs、消したものは d:null）。
+     1件ずつ2万件以上を読むより数倍速い（2026-12：1.65秒→0.34秒）。
+     前の形式（shin-cache-…、1件ずつ）は別の保存場所なので、古い画面が開いたままでも混ざらない。最初の1回だけ前の形式から写して、前の保存は消す */
+  const SNAP_R=()=>IDBKeyRange.bound('snap\u0000','snap\u0000\uffff');
+  const SB_CACHE_V=2;
+  const sbCacheTail=()=>(ORG==='ok'?'':ORG+'-')+(sbUser?.id||'x')+'-'+(sbStaffId||'')+'-'+(sbRole||'');
+  const sbCacheName=()=>'shin-cache2-'+sbCacheTail(), sbCacheNameV1=()=>'shin-cache-'+sbCacheTail();
   const sbIdbCache={};
-  function sbIdb(name){ return sbIdbCache[name]??=new Promise(res=>{ try{ if(!window.indexedDB) return res(null); const r=indexedDB.open(name,1);
-    r.onupgradeneeded=()=>{ r.result.createObjectStore('docs'); r.result.createObjectStore('meta'); }; r.onsuccess=()=>res(r.result); r.onerror=()=>res(null); r.onblocked=()=>res(null); }catch(_){ res(null); } }); }
+  function sbIdb(name){ return sbIdbCache[name]??=new Promise(res=>{ try{ if(!window.indexedDB) return res(null); setTimeout(()=>res(null),4000); /* 返事がないとき（ほかの画面の都合で止まる）は保存を使わずに進む */ const r=indexedDB.open(name,1);
+    r.onupgradeneeded=()=>{ r.result.createObjectStore('docs'); r.result.createObjectStore('meta'); }; r.onsuccess=()=>{ const d=r.result; d.onversionchange=()=>{ try{ d.close(); }catch(_){ } delete sbIdbCache[name]; }; res(d); }; r.onerror=()=>res(null); r.onblocked=()=>res(null); }catch(_){ res(null); } }); }
   const sbReq=q=>new Promise((res,rej)=>{ q.onsuccess=()=>res(q.result); q.onerror=()=>rej(q.error); });
   const sbIdbGet=(db,st,k)=>sbReq(db.transaction(st).objectStore(st).get(k));
   const sbIdbAll=(db,st)=>sbReq(db.transaction(st).objectStore(st).getAll());
   const sbIdbPut=(db,st,k,v)=>sbReq(db.transaction(st,'readwrite').objectStore(st).put(v,k));
-  async function sbCacheClear(){ try{ const ls=indexedDB.databases?await indexedDB.databases():[]; await Promise.all(ls.filter(d=>String(d.name).startsWith('shin-cache-')).map(d=>new Promise(r=>{ const q=indexedDB.deleteDatabase(d.name); q.onsuccess=q.onerror=q.onblocked=r; }))); }catch(_){ } }
+  async function sbCacheClear(){ try{ const ls=indexedDB.databases?await indexedDB.databases():[]; await Promise.all(ls.filter(d=>/^shin-cache2?-/.test(String(d.name))).map(d=>new Promise(r=>{ const q=indexedDB.deleteDatabase(d.name); q.onsuccess=q.onerror=q.onblocked=r; }))); }catch(_){ } }
   // 退社日（leaveDate）を過ぎた人は「使わない」として扱う（データはそのまま。退社日の翌日から一覧などに出なくなる）
   const leaveOff=d=>{ if(!d||d.inactive||!d.leaveDate) return d; const t=new Date(Date.now()+9*3600e3).toISOString().slice(0,10); return d.leaveDate<t?{...d,inactive:true,leaveAuto:true}:d; };
   function sbDb(){
@@ -1405,7 +1410,10 @@ const SHELL=(()=>{
     const dirty=new Map(); let dirtyT=0;
     const keep=(c,id,d)=>{ dirty.set(c+'\u0000'+id,d===undefined?null:{c,i:id,d}); clearTimeout(dirtyT); dirtyT=setTimeout(flushCache,1500); };
     async function flushCache(){ if(!dirty.size) return; const db=await sbIdb(ck); if(!db) return; const items=[...dirty]; dirty.clear();
-      try{ const tx=db.transaction('docs','readwrite'), s=tx.objectStore('docs'); items.forEach(([k,v])=>v?s.put(v,k):s.delete(k)); }catch(_){ } }
+      try{ const tx=db.transaction('docs','readwrite'), s=tx.objectStore('docs'); items.forEach(([k,v])=>{ if(v) s.put(v,k); else { const j=k.indexOf('\u0000'); s.put({c:k.slice(0,j),i:k.slice(j+1),d:null},k); } }); }catch(_){ } }
+    // まとめ直し：いまの全データをコレクションごとの1件にして、変更の記録（docs）を空にする
+    async function sbCompact(db){ try{ await flushCache(); const tx=db.transaction(['meta','docs'],'readwrite'), sn=tx.objectStore('meta'); sn.delete(SNAP_R()); tx.objectStore('docs').clear();
+      Object.entries(cache).forEach(([c,mp])=>sn.put({c,rows:[...mp]},'snap\u0000'+c)); await new Promise(r=>{ tx.oncomplete=r; tx.onerror=r; tx.onabort=r; }); }catch(_){ } }
     const maxTs=(a,b)=>!a?b:!b?a:(a>b?a:b);
     async function fullLoad(){
       const step=1000; let from=0, since=null;
@@ -1433,7 +1441,16 @@ const SHELL=(()=>{
     const load=(async()=>{
       const db=await sbIdb(ck); let m=null;
       if(db){ try{ m=await sbIdbGet(db,'meta','m'); if(m&&(m.v!==SB_CACHE_V||Date.now()-m.at>7*864e5)) m=null; // 1週間ごとに全部取り直す（見えなくなったデータを消すため）
-        if(m){ const rows=await sbIdbAll(db,'docs'); rows.forEach(r=>col(r.c).set(r.i,r.d)); } }catch(_){ m=null; } }
+        if(m){ const sn=await sbReq(db.transaction('meta').objectStore('meta').getAll(SNAP_R())); sn.forEach(x=>{ const mp=col(x.c); x.rows.forEach(([i,d])=>mp.set(i,d)); });
+          const ov=await sbIdbAll(db,'docs'); ov.forEach(r=>{ if(r.d==null) col(r.c).delete(r.i); else col(r.c).set(r.i,r.d); });
+          if(ov.length>2000) setTimeout(()=>sbCompact(db),8000); }
+        else { // 前の形式（1件ずつ）があれば1回だけ写す。写したら前の保存は消す
+          const name1=sbCacheNameV1(); const has1=indexedDB.databases?(await indexedDB.databases()).some(d=>d.name===name1):false;
+          const old=has1?await new Promise(res=>{ try{ let late=false; setTimeout(()=>{ late=true; res(null); },2500); const r=indexedDB.open(name1,1); r.onupgradeneeded=()=>{ try{ r.transaction.abort(); }catch(_){ } }; r.onsuccess=()=>{ if(late){ try{ r.result.close(); }catch(_){ } } else res(r.result); }; r.onerror=()=>res(null); r.onblocked=()=>res(null); }catch(_){ res(null); } }):null;
+          if(old){ try{ const m1=await sbIdbGet(old,'meta','m'); if(m1&&m1.v===1&&Date.now()-m1.at<=7*864e5){ const rows=await sbIdbAll(old,'docs'); rows.forEach(r=>col(r.c).set(r.i,r.d)); m={...m1,v:SB_CACHE_V};
+              await sbCompact(db); await sbIdbPut(db,'meta','m',m); // まとめを書き終えてから目印を置く（途中で閉じても半端なまとめを読まない）
+              try{ old.close(); }catch(_){ } indexedDB.deleteDatabase(name1); } else { try{ old.close(); }catch(_){ } } }catch(_){ try{ old.close(); }catch(__){ } } }
+        } }catch(_){ m=null; } }
       if(m){ // 端末の保存分ですぐ開き、差分は後から
         (async()=>{ try{ const r=await delta(m); META=r.meta; await sbIdbPut(db,'meta','m',r.meta); r.changed.forEach(c=>notify(c)); flushCache(); }
           catch(e){ console.warn('差分の取得に失敗、全部読み直します',e); [...Object.keys(cache)].forEach(c=>col(c).clear()); const f=await fullLoad(); if(f){ await sbSaveAll(db,f); Object.keys(cache).forEach(notify); } } })();
@@ -1450,8 +1467,8 @@ const SHELL=(()=>{
     setInterval(()=>{ if(document.visibilityState==='visible'&&Date.now()-cuAt>55e3) catchUp(); },15e3);
     document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&Date.now()-cuAt>5e3) catchUp(); });
     addEventListener('online',()=>catchUp());
-    async function sbSaveAll(db,f){ const tx=db.transaction(['docs','meta'],'readwrite'); const s=tx.objectStore('docs'); s.clear();
-      Object.entries(cache).forEach(([c,mp])=>mp.forEach((d,i)=>s.put({c,i,d},c+'\u0000'+i))); tx.objectStore('meta').put({...f,v:SB_CACHE_V},'m');
+    async function sbSaveAll(db,f){ const tx=db.transaction(['docs','meta'],'readwrite'); tx.objectStore('docs').clear(); const sn=tx.objectStore('meta'); sn.delete(SNAP_R());
+      Object.entries(cache).forEach(([c,mp])=>sn.put({c,rows:[...mp]},'snap\u0000'+c)); sn.put({...f,v:SB_CACHE_V},'m');
       await new Promise(r=>{ tx.oncomplete=r; tx.onerror=r; }); }
     // リアルタイムの知らせはサーバーの会社の見出しが付かないので、ほかの会社の分はここで捨てる
     const orgOk=o=>!o||o===ORG||o==='*';
