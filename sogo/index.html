@@ -1534,7 +1534,7 @@ const SHELL=(()=>{
   function sbLoginLabel(){ const e=sbUser?.email||''; return sbIsIdMail(e)?'ID '+e.split('@')[0].toUpperCase():e; }
   async function sbFnX(name,body={}){ // 報告書アプリとの連動など、ほかのサーバー処理
     const {data,error}=await SB.functions.invoke(name,{body});
-    if(error){ let m=error.message; try{ const j=await error.context.json(); if(j?.error) m=j.error; }catch(_){} throw new Error(m); }
+    if(error){ let m=error.message, rl=false; try{ const j=await error.context.json(); if(j?.error) m=j.error; rl=!!j?.relink; }catch(_){} throw Object.assign(new Error(m),{relink:rl}); }
     return data;
   }
   async function sbFn(action,body={}){ // 社員IDのログイン発行・共用端末の打刻（サーバー処理）
@@ -17420,13 +17420,16 @@ window.qrcode=module.exports;})();
   /* ---- Plaudから日報（試作：連携した人だけ）。要約を取り出すのはサーバー（plaud-link）、まとめるのはAI、保存は本人 ---- */
   const PL={allowed:false,linked:false,html:'',items:[],date:''};
   const plApi=b=>window.__PL_MOCK?window.__PL_MOCK(b):(typeof SHELL!=='undefined'&&SHELL.plaudApi?SHELL.plaudApi(b):Promise.reject(new Error('この画面では使えません')));
-  async function plaudStatus(){ try{ const r=await plApi({action:'status'}); PL.allowed=!!r.allowed; PL.linked=!!r.linked; }catch(_){ PL.allowed=false; } }
+  /* 1日1回は action:'keep'（しばらく使わなくても Plaudの鍵が切れないよう、サーバーが前もって更新する） */
+  async function plaudStatus(){ let act='status', day=''; try{ day=new Date(Date.now()+9*3600e3).toISOString().slice(0,10); if(localStorage.getItem('okcore-plkeep')!==day) act='keep'; }catch(_){ }
+    try{ const r=await plApi({action:act}); PL.allowed=!!r.allowed; PL.linked=!!r.linked; PL.expired=!!r.expired; if(act==='keep'&&r.allowed){ try{ localStorage.setItem('okcore-plkeep',day); }catch(_){ } } }catch(_){ PL.allowed=false; } }
   function plSet(bar,h){ PL.html=h; PL.mode=''; let box=bar.querySelector('.ai-plaud'); if(!box){ box=document.createElement('div'); box.className='ai-plaud'; bar.appendChild(box); } box.innerHTML=h; plaudWire(bar); }
   const liveBar=()=>[...document.querySelectorAll('.ai-fill')].find(b=>b.isConnected&&b.querySelector('.ai-plaud-b'));
   async function plaudOpen(bar){
     if(!PL.linked){ await plaudStatus(); }
     if(!PL.linked){
-      plSet(bar,'<div class="ai-plaud-h">Plaudと連携します</div><p>Plaudのログイン画面が開きます。ログインして「許可」を押したら、この画面に戻って、もう一度「Plaudから」を押してください。</p><div class="ai-plaud-btns"><button type="button" class="pri" data-pl="start">Plaudの画面を開く</button><button type="button" data-pl="close">やめる</button></div>');
+      plSet(bar,PL.expired?'<div class="ai-plaud-h e">Plaudの許可が切れました</div><p>しばらく使わないと、Plaudの許可が切れることがあります。下のボタンでPlaudのログイン画面を開いて「許可」を押すと、つなぎ直せます（録音や要約は消えません）。戻ったら、もう一度「Plaudから」を押してください。</p><div class="ai-plaud-btns"><button type="button" class="pri" data-pl="start">Plaudとつなぎ直す</button><button type="button" data-pl="close">やめる</button></div>'
+        :'<div class="ai-plaud-h">Plaudと連携します</div><p>Plaudのログイン画面が開きます。ログインして「許可」を押したら、この画面に戻って、もう一度「Plaudから」を押してください。</p><div class="ai-plaud-btns"><button type="button" class="pri" data-pl="start">Plaudの画面を開く</button><button type="button" data-pl="close">やめる</button></div>');
       return; }
     const o=S().sheetObj(); const date=(o&&o.date)||new Date(Date.now()+9*3600e3).toISOString().slice(0,10); PL.date=date;
     plSet(bar,`<div class="ai-plaud-h">${esc(jp(date))} のPlaudを読み込んでいます…</div>`);
@@ -17438,7 +17441,9 @@ window.qrcode=module.exports;})();
         <div class="ai-pl-split"><span class="mu">分け方</span>${[['cust','顧客・店舗ごと'],['one','全部1件にまとめる'],['rec','録音ごと']].map(([v,l])=>`<label><input type="radio" name="pl-split" value="${v}" ${plSplit()===v?'checked':''}> ${l}</label>`).join('')}</div>
         <div class="ai-plaud-btns"><button type="button" class="pri" data-pl="make">選んだ要約から日報を作る</button><button type="button" data-pl="close">閉じる</button><button type="button" class="lnk" data-pl="unlink">連携を解除</button></div>
         <p class="mu">AIは、要約から社長・役員向けの日報（概要・1分要約・経緯・決定事項・課題・今後の対応）を作り、下の本文に入れます。人名・店名・金額は保存する前に確かめてください。保存はいつものボタンで。</p>`);
-    }catch(e){ const m=String(e&&e.message||e); if(/連携していません|許可が切れて/.test(m)) PL.linked=false; plSet(liveBar()||bar,`<div class="ai-plaud-h e">読み込めませんでした</div><p>${esc(aiErr(m))}</p><div class="ai-plaud-btns"><button type="button" data-pl="close">閉じる</button>${PL.linked?'':'<button type="button" class="pri" data-pl="start">Plaudと連携し直す</button>'}</div>`); } }
+    }catch(e){ const m=String(e&&e.message||e); const rl=(e&&e.relink)||/連携していません|許可が切れて|つなぎ直/.test(m); if(rl){ PL.linked=false; PL.expired=true; }
+      plSet(liveBar()||bar,rl?`<div class="ai-plaud-h e">Plaudの許可が切れました</div><p>しばらく使わないと、Plaudの許可が切れることがあります。下のボタンでPlaudのログイン画面を開いて「許可」を押すと、つなぎ直せます（録音や要約は消えません）。戻ったら、もう一度「Plaudから」を押してください。</p><div class="ai-plaud-btns"><button type="button" class="pri" data-pl="start">Plaudとつなぎ直す</button><button type="button" data-pl="close">閉じる</button></div>`
+        :`<div class="ai-plaud-h e">読み込めませんでした</div><p>${esc(aiErr(m))}</p><div class="ai-plaud-btns"><button type="button" data-pl="close">閉じる</button><button type="button" data-pl="retry">もう一度</button></div>`); } }
   // 何件かに分かれたときの下書き一覧（1件ずつ「保存」か「この画面に入れる」。同じ内容のものはチェックしてまとめる）
   const plNorm=t=>String(t||'').replace(/[\s　・（）()「」【】、。,.\-－ー]/g,'').toLowerCase();
   const plBig=t=>{ const a=plNorm(t), o=new Set(); for(let i=0;i<a.length-1;i++) o.add(a.slice(i,i+2)); return o; };
@@ -17498,6 +17503,7 @@ window.qrcode=module.exports;})();
   function plaudWire(bar){ const box=bar.querySelector('.ai-plaud'); if(!box) return;
     box.querySelectorAll('[data-pl]').forEach(b=>b.onclick=async()=>{ const a=b.dataset.pl;
       if(a==='close'){ PL.html=''; box.remove(); return; }
+      if(a==='retry'){ plaudOpen(bar); return; }
       if(a==='start'){ b.disabled=true; const w=window.open('about:blank','_blank'); try{ const r=await plApi({action:'start',ret:location.origin+location.pathname}); if(w) w.location.href=r.url; else location.assign(r.url); plSet(bar,'<div class="ai-plaud-h">Plaudの画面で許可してください</div><p>許可したら、この画面に戻って「Plaudから」をもう一度押してください。</p><div class="ai-plaud-btns"><button type="button" data-pl="close">閉じる</button></div>'); }catch(e){ if(w) w.close(); plSet(bar,`<div class="ai-plaud-h e">連携を始められませんでした</div><p>${esc(aiErr(e&&e.message))}</p><div class="ai-plaud-btns"><button type="button" data-pl="close">閉じる</button></div>`); } return; }
       if(a==='unlink'){ b.disabled=true; try{ await plApi({action:'unlink'}); PL.linked=false; plSet(bar,'<div class="ai-plaud-h">連携を解除しました</div><div class="ai-plaud-btns"><button type="button" data-pl="close">閉じる</button></div>'); }catch(e){ b.disabled=false; } return; }
       if(a==='make'){ const sel=[...box.querySelectorAll('[data-pli]:checked')].map(x=>PL.items[+x.dataset.pli]).filter(x=>x&&x.summary);
