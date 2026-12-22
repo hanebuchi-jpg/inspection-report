@@ -8716,6 +8716,12 @@ docOn('change',e=>{ const t=e.target;
     if(k==='itemId'){ const x=get('items',t.value); if(x) Object.assign(l,{itemId:x.id,name:x.name,unit:x.unit||'',price:l.price===''||l.price==null?(+x.sell||''):l.price,cost:+x.price||0,from:WH}); delete l.pick; }
     else l[k]=t.value; renderOverlay(); } });
 
+/* 顧客・現場の画面（Gの顧客ページ）用のデータ：物品の納品（販売）。新しい順。在庫を扱える人だけ */
+function custDlvData(custId,siteId){ if(!canStock()) return null; const y1=addDy(today(),-365);
+  const ds=deliveries().filter(d=>d.status!=='取消'&&(siteId?d.siteId===siteId:d.customerId===custId)).sort(by(d=>d.date||d.createdAt||'',-1));
+  const done=ds.filter(d=>d.status==='納品済');
+  return {open:ds.filter(d=>d.status==='納品待ち').length, nobill:done.filter(d=>!d.billed).length, year:done.filter(d=>(d.date||'')>=y1).reduce((a,d)=>a+dlvTotal(d).sub,0),
+    rows:ds.slice(0,30).map(d=>({id:d.id,no:d.no||'',status:d.status,billed:!!d.billed,date:d.date||'',amt:dlvTotal(d).sub,items:(d.lines||[]).map(l=>`${l.name} ${l.qty}${l.unit||''}`).join('、'),site:siteName(d.siteId)})),total:ds.length}; }
 /* 顧客・現場の画面（Gの顧客ページ）用のデータ：機械1台ずつの金額・期間・次の交換、修理中のもの、月額の合計 */
 function custMachData(custId,siteId){
   if(window.OKORG!=='trade'||!canMach()) return null;
@@ -8757,6 +8763,8 @@ function custMachHtml(custId,siteId){
     ${ms.length?`<div class="list">${ms.map(row).join('')}</div>`:''}
     ${rs.length?`<h3 style="margin-top:10px">修理中のもの <span class="num muted">${rs.length}</span></h3><div class="list">${rs.map(r=>`<div class="li" data-xrp="${r.id}" style="cursor:pointer"><span class="num small">${esc(r.no||'')}</span><div class="grow">${esc(rpItem(r))}<div class="small muted">${esc(r.symptom||'')}</div></div><span class="pill">${esc(rpCol(r))}</span>${rpTotal(r).sub?`<span class="num small">${yenC(rpTotal(r).sub)}</span>`:''}</div>`).join('')}</div>`:''}
     <p class="small muted" style="margin:4px 0 0">金額は税抜。押すと機械の台帳（修理は修理票）が開きます。</p></section>`; }
+document.addEventListener('click',e=>{ const x=e.target.closest&&e.target.closest('[data-xdl]'); if(!x) return; e.preventDefault(); e.stopPropagation();
+  try{ document.querySelector('#G [data-act="close"]')?.click(); }catch(_){ } VS.stTab='dlv'; SHELL.go('S','stock'); setTimeout(()=>{ const d=get('deliveries',x.dataset.xdl); if(d) openSheet({kind:'dlv',d:structuredClone(d)}); },250); },true);
 document.addEventListener('click',e=>{ const a=e.target.closest&&e.target.closest('[data-xmc],[data-xrp]'); if(!a) return; e.preventDefault(); e.stopPropagation();
   const mid=a.dataset.xmc, rid=a.dataset.xrp; try{ document.querySelector('#G [data-act="close"]')?.click(); }catch(_){}
   SHELL.go('S',mid?'machines':'repairs'); setTimeout(()=>{ if(mid){ const m=get('machines',mid); if(m) openSheet({kind:'machine',mc:structuredClone(m)}); } else rpOpenId(rid); },250); },true);
@@ -9266,7 +9274,7 @@ async function aiSaveBooking(b){ const r=get('resources',b.rid); if(!r||r.active
 async function aiSaveSupply(r){ const ok=canStock()||myStockSites().includes(r.siteId); if(!r.siteId||!ok) return {ok:false,error:'その現場の補充は依頼できません（担当の現場だけ）'};
   const lines=(r.lines||[]).filter(l=>+l.qty>0&&get('items',l.itemId)); if(!lines.length&&!String(r.note||'').trim()) return {ok:false,error:'品名と数量がありません'};
   await put('supplyreqs',null,{siteId:r.siteId,lines:lines.map(l=>({itemId:l.itemId,qty:+l.qty})),note:r.note||'',staffId:meId(),at:new Date().toISOString(),status:'依頼中',aiBy:meId()}); return {ok:true,msg:'補充を依頼しました'}; }
-window.S_API={ deliverySales:m=>{ try{ return dlvSales(m); }catch(_){ return []; } }, custMachData:(c,s)=>{ try{ return custMachData(c,s); }catch(_){ return null; } }, custMachHtml:(c,s)=>{ try{ return custMachHtml(c,s); }catch(_){ return ''; } }, openRepair:id=>rpOpenId(id), repairSales:m=>{ try{ return rpSales(m); }catch(_){ return []; } }, openPo:id=>{ VS.poRepKey=''; openSheet({kind:'porder',id}); }, knOpen:d=>knOpenDraft(d), todoInner:()=>todoInner(), todoN:()=>todoN(), wbToday:x=>wbToday(x), wbFixN:()=>pendingFix().length+pendingLv().length, wbFixOpen:()=>{ VS.tTab=pendingFix().length?'fix':'leave'; render(); }, newReport:o=>newReport(o),
+window.S_API={ custDlvData:(c,s)=>{ try{ return custDlvData(c,s); }catch(_){ return null; } }, deliverySales:m=>{ try{ return dlvSales(m); }catch(_){ return []; } }, custMachData:(c,s)=>{ try{ return custMachData(c,s); }catch(_){ return null; } }, custMachHtml:(c,s)=>{ try{ return custMachHtml(c,s); }catch(_){ return ''; } }, openRepair:id=>rpOpenId(id), repairSales:m=>{ try{ return rpSales(m); }catch(_){ return []; } }, openPo:id=>{ VS.poRepKey=''; openSheet({kind:'porder',id}); }, knOpen:d=>knOpenDraft(d), todoInner:()=>todoInner(), todoN:()=>todoN(), wbToday:x=>wbToday(x), wbFixN:()=>pendingFix().length+pendingLv().length, wbFixOpen:()=>{ VS.tTab=pendingFix().length?'fix':'leave'; render(); }, newReport:o=>newReport(o),
   aiSaveBooking:b=>aiSaveBooking(b), aiSaveSupply:r=>aiSaveSupply(r),
   resOn:()=>resOn().map(r=>({id:r.id,name:r.name,cat:r.cat,catL:RES_CAT[r.cat]||'',qty:+r.qty||1,plate:r.plate||'',place:r.place||'',seats:r.seats||''})),
   resProblems:x=>resProblems(x,null), resCats:()=>({...RES_CAT}),
@@ -13121,7 +13129,7 @@ function cuCard(key,title,count,add,rows,emptyMsg){ const exp=(VS.cuExp||{})[key
     ${show.map(r=>r.html).join('')||`<p class="muted small" style="margin:6px 2px">${q?'当てはまるものがありません':emptyMsg||'ありません'}</p>`}
     ${!q&&hit.length>6?`<button class="cu-more" data-act="cu-exp" data-k="${key}">${exp?'たたむ':`すべて表示（${hit.length}件）`}</button>`:''}</section>`; }
 function cuList(){ const q=(VS.custQ||'').trim(), f=VS.cuF||'work', me=SHELL.meId(); const tm=ymOf(today());
-  const hasWork=new Set([...all('contracts').map(c=>c.customerId),...all('jobs').map(j=>j.customerId),...(window.OKORG==='trade'&&window.S_API?[...S_API.list('machines').map(m=>m.customerId),...S_API.list('repairs').map(r=>r.customerId)]:[])]);
+  const hasWork=new Set([...all('contracts').map(c=>c.customerId),...all('jobs').map(j=>j.customerId),...(window.OKORG==='trade'&&window.S_API?[...S_API.list('machines').map(m=>m.customerId),...S_API.list('repairs').map(r=>r.customerId)]:[]),...(window.S_API?S_API.list('deliveries').filter(d=>d.status!=='取消').map(d=>d.customerId):[])]);
   let cs=all('customers').filter(c=>!q||(c.name+(c.kana||'')).includes(q)||all('sites').some(s=>s.customerId===c.id&&siteLabel(s).includes(q)));
   if(f==='work') cs=cs.filter(c=>hasWork.has(c.id)); if(f==='mine') cs=cs.filter(c=>(c.ownerIds||[]).includes(me));
   cs.sort(by(c=>c.kana||c.name)); const sel=VS.cu?.t==='cust'?VS.cu.id:VS.cu?.t==='site'?get('sites',VS.cu.id)?.customerId:'';
@@ -13131,6 +13139,10 @@ function cuList(){ const q=(VS.custQ||'').trim(), f=VS.cuF||'work', me=SHELL.meI
     <div class="cu-chips">${[['work','契約・案件あり'],['mine','自分の担当'],['all','すべて']].map(([k,l])=>`<button data-act="cu-f" data-v="${k}" aria-pressed="${f===k}">${l}</button>`).join('')}</div>
     <div class="cu-lb">${cs.slice(0,lim).map(c=>`<button class="cu-li ${c.id===sel?'on':''}" data-act="customer" data-id="${c.id}"><span><b>${esc(c.name)}</b><small>現場 ${nS(c.id)}・定期 ${nC(c.id)}</small></span></button>`).join('')||'<p class="muted small" style="padding:12px">該当なし</p>'}
     ${cs.length>lim?`<button class="cu-more" data-act="cu-lim">さらに表示（残り${cs.length-lim}社）</button>`:''}</div></aside>`; }
+function cuDlvCard(custId,siteId){ const d=window.S_API?.custDlvData?S_API.custDlvData(custId,siteId):null; if(!d||!d.total) return '';
+  const rows=d.rows.map(r=>({text:r.no+r.items+r.site,html:cuRow('xdl',r.id,cuTag(r.status==='納品済'?(r.billed?'納品済':'未請求'):r.status,r.status==='納品待ち'?'w':r.billed?'a':'w'),`${esc(r.items)}<small>${esc([r.no,r.date?'納品 '+jd(r.date):'',siteId?'':r.site].filter(Boolean).join('・'))}</small>`,yen(r.amt)+' ›',`data-xdl="${esc(r.id)}"`)}));
+  const sum=[d.open?`納品待ち ${d.open}件`:'',d.nobill?`請求書未発行 ${d.nobill}件`:'',d.year?`直近1年 ${yen(d.year)}`:''].filter(Boolean).join('・');
+  return cuCard(siteId?'s-dlv':'dlv','物品の納品（販売）',`${d.total}件${sum?'・'+sum:''}`,'',rows,'物品の納品はありません'); }
 function cuMachCard(custId,siteId){ const d=window.OKORG==='trade'&&window.S_API?.custMachData?S_API.custMachData(custId,siteId):null; if(!d) return '';
   const rows=d.ms.map(m=>{ const money=[m.salePrice&&!m.monthly?'本体 '+yen(m.salePrice):'',m.monthly?m.saleType+' 月 '+yen(m.monthly):'',m.planName?'保守 '+m.planName+(m.planMonthly?' 月 '+yen(m.planMonthly):''):'保守なし'].filter(Boolean).join('・');
     const per=[m.ctrEnd?'契約〜'+jd(m.ctrEnd):'',m.planEnd?'保守〜'+jd(m.planEnd):'',m.warrantyUntil?'保証〜'+jd(m.warrantyUntil):''].filter(Boolean).join('・');
@@ -13151,7 +13163,7 @@ function cuCustDetail(c){ const tm=ymOf(today()), t=today();
   const reps=cuRepsFor('customer',c.id);
   const yr=ctrs.filter(x=>x.active!==false).reduce((a,x)=>a+contractRevenueIn(x,tm,12),0);
   const nVis=s=>vis.filter(v=>vSite(v)===s.id&&v.status!=='完了'&&v.status!=='中止').length, nCt=s=>ctrs.filter(x=>x.siteId===s.id&&x.active!==false).length;
-  const cards=[cuMachCard(c.id,''),
+  const cards=[cuMachCard(c.id,''),cuDlvCard(c.id,''),
     cuCard('sites','現場・店舗',sites.length,`<button class="btn sm" data-act="new-site" data-cust="${c.id}">＋ 現場</button>`,sites.map(s=>({text:siteLabel(s),html:cuRow('site',s.id,cuTag('現場'),esc(siteLabel(s)),`定期 ${nCt(s)}・予定 ${nVis(s)} ›`)}))),
     cuCard('reg','定期契約',reg.filter(x=>x.active!==false).length,`<button class="btn sm" data-act="new-contract" data-cust="${c.id}">＋ 定期</button>`,reg.map(x=>({text:(x.service||'')+siteLabel(get('sites',x.siteId)||{}),html:cuRow('contract',x.id,cuTag(x.active===false?'停止':'定期',x.active===false?'n':'a'),`${esc(x.service||'')}<small>${esc(siteLabel(get('sites',x.siteId)||{}))}</small>`,`${esc(cycleText(x.cycle))} ${yen(contractUnit(x))}${x.chk||x.needsReview?' '+cuTag('要確認','w'):''}`)})),'定期契約はありません'),
     cuCard('daily','日常清掃',dly.length,`<button class="btn sm" data-act="new-daily" data-cust="${c.id}">＋ 日常</button>`,dly.map(x=>({text:(x.service||'')+siteLabel(get('sites',x.siteId)||{}),html:cuRow('contract',x.id,cuTag('日常','g'),`${esc(x.service||'')}<small>${esc(siteLabel(get('sites',x.siteId)||{}))}</small>`,isHourly(x)?`${yen(priceAt(x,tm).price)}/h`:isDayBill(x)?`${yen(priceAt(x,tm).price)}/日`:`月額 ${yen(contractUnit(x))}`)})),'日常清掃の契約はありません'),
@@ -13169,7 +13181,7 @@ function cuSiteDetail(s){ const c=get('customers',s.customerId)||{}; const t=tod
   const jobs=all('jobs').filter(j=>j.siteId===s.id).sort(by(j=>(['完了','失注'].includes(j.stage)?'1':'0')+(j.receivedAt||''),-1));
   const reps=cuRepsFor('site',s.id);
   let stock=[]; try{ stock=(window.S_API?S_API.list('items'):[]).filter(x=>!x.inactive&&(x.siteMin||{})[s.id]).map(x=>{ const mn=+x.siteMin[s.id]; const q=S_API.list('stockmoves').reduce((a,v)=>v.itemId!==x.id?a:a+(v.kind==='adjust'?(v.to===s.id?+v.qty:0):((v.to===s.id?+v.qty:0)-(v.from===s.id?+v.qty:0))),0); return {x,mn,q}; }); }catch(_){ }
-  const cards=[cuMachCard(s.customerId,s.id),
+  const cards=[cuMachCard(s.customerId,s.id),cuDlvCard(s.customerId,s.id),
     cuCard('s-ctr','この現場の契約',ctrs.filter(x=>x.active!==false).length,`<button class="btn sm" data-act="new-contract" data-cust="${c.id||''}" data-site="${s.id}">＋ 定期</button>`,ctrs.map(x=>({text:x.service||'',html:cuRow('contract',x.id,isDaily(x)?cuTag('日常','g'):cuTag(x.active===false?'停止':'定期',x.active===false?'n':'a'),esc(x.service||''),isDaily(x)?(isHourly(x)?`${yen(priceAt(x,ymOf(t)).price)}/h`:`月額 ${yen(contractUnit(x))}`):`${esc(cycleText(x.cycle))} ${yen(contractUnit(x))}`)})),'契約はありません'),
     cuCard('s-vis','作業予定・履歴',`今後 ${up.length}`,'',[...up,...done].map(v=>({text:visitTitle(v),html:cuRow('visit',v.id,cuTag(v.date?jd(v.date):'日程未定',v.status==='完了'?'g':isLate(v)?'r':'n'),esc(visitTitle(v)),esc((v.staffIds||[]).map(staffName).join('・')))})),'作業予定はありません'),
     cuCard('s-jobs','案件',jobs.length,`<button class="btn sm" data-act="new-job" data-cust="${c.id||''}" data-site="${s.id}">＋ 案件</button>`,jobs.map(j=>({text:j.title||'',html:cuRow('job',j.id,cuTag(j.stage,j.stage==='失注'?'r':j.stage==='完了'?'n':'a'),esc(j.title||''),'›')})),'案件はありません'),
