@@ -730,7 +730,7 @@ body.kiosk-on .app,body.kiosk-on #shell-tab{display:none}
 #S .dayl{display:flex;flex-direction:column;gap:12px}
 #S .rcards{display:flex;flex-direction:column;gap:10px}
 #S .rdate{font-size:12.5px;font-weight:700;color:var(--muted);margin:10px 2px 0}
-#S .nv-li{gap:4px}#S .nv-li.nv-off .grow{opacity:.45;text-decoration:line-through}
+#S .nv-li{gap:4px;padding-top:3px;padding-bottom:3px;min-height:0}#S .nv-li .btn{white-space:nowrap}#S .nv-li label{white-space:nowrap;width:auto!important;min-width:4.2em}#S .nv-li.nv-off .grow{opacity:.45;text-decoration:line-through}
 #S .rcard{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;text-align:left;width:100%;display:block;content-visibility:auto;contain-intrinsic-size:auto 114px}
 #S .rcard:hover{border-color:var(--muted)}
 #S .rcard.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
@@ -8792,7 +8792,7 @@ function navPrefHtml(){ if(typeof SHELL==='undefined'||!SHELL.navInfo) return ''
   const row=(x,g,i,n)=>`<div class="li nv-li ${hide.has(x.k)?'nv-off':''}"><span class="grow">${esc(x.l)}${pin.has(x.k)&&g!=='★'?' <span class="pill">よく使う</span>':''}</span>
     <button class="btn ghost sm" data-act="nvMove" data-g="${esc(g)}" data-k="${esc(x.k)}" data-d="-1" ${i===0?'disabled':''} aria-label="上へ">↑</button><button class="btn ghost sm" data-act="nvMove" data-g="${esc(g)}" data-k="${esc(x.k)}" data-d="1" ${i===n-1?'disabled':''} aria-label="下へ">↓</button>
     ${g==='★'?`<button class="btn ghost sm" data-act="nvPin" data-k="${esc(x.k)}">外す</button>`:`<button class="btn ghost sm" data-act="nvPin" data-k="${esc(x.k)}" ${pin.has(x.k)?'disabled':''} title="いちばん上の「よく使う」に入れる">★</button>
-    ${lock.has(x.k)?'<span class="small muted" style="width:3.5em;text-align:center">固定</span>':`<label class="small" style="width:3.5em;text-align:center"><input type="checkbox" data-nvshow="${esc(x.k)}" ${hide.has(x.k)?'':'checked'}> 出す</label>`}`}</div>`;
+    ${lock.has(x.k)?'<span class="small muted" style="min-width:4.2em;text-align:center">固定</span>':`<label class="small" style="width:3.5em;text-align:center"><input type="checkbox" data-nvshow="${esc(x.k)}" ${hide.has(x.k)?'':'checked'}> 出す</label>`}`}</div>`;
   const pins=N.pin.map(k=>({k,l:lab[k]})).filter(x=>x.l);
   const tabsCur=(N.tabs.length?N.tabs:N.defTabs).filter(k=>lab[k]&&!hide.has(k));
   const all=N.groups.flatMap(([,l])=>l).filter(x=>!hide.has(x.k));
