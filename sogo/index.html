@@ -8658,7 +8658,7 @@ SHEETS.dlv=()=>{ const d=sheet.d, ed=d.status!=='取消', open=d.status==='納�
       <p class="small muted" style="margin:4px 0 0">請求書を印刷すると「請求書発行済」になります。登録番号・振込先は「書類の設定」で入れます。</p></section>
       ${(d.log||[]).length?`<details style="margin-top:8px"><summary class="small muted">履歴（${d.log.length}件）</summary><div class="small" style="margin-top:4px">${d.log.slice().reverse().map(x=>`<div>${esc(String(x.at).slice(0,16).replace('T',' '))}　${esc(staffName(x.by))}　${esc(x.txt)}</div>`).join('')}</div></details>`:''}
       ${open?(sheet.delAsk?`<div class="callout w"><span>この納品を取り消します（取り置きもなくなります。発注書と入荷の記録はそのまま）。</span><button class="btn danger sm" data-act="dlvCancel">はい</button></div>`:'<button class="btn danger sm" data-act="dlvCancelAsk" style="margin-top:8px">取り消す</button>'):''}`:''}`,
-    foot:`<button class="btn" data-act="close">閉じる</button>${ed?'<button class="btn pri" data-act="dlvSave">保存</button>':''}`}; };
+    foot:`<button class="btn" data-act="close">閉じる</button>${ed?`<button class="btn ${!d.id&&open?'':'pri'}" data-act="dlvSave">保存${!d.id&&open?'（あとで納品）':''}</button>`:''}${!d.id&&open?'<button class="btn pri" data-act="dlvDo">保存して納品した</button>':''}`}; };
 async function dlvSave(){ const d=sheet.d;
   if(!d.customerId&&!String(d.custName||'').trim()) return toast('お客様を入れてください'), null;
   d.lines=(d.lines||[]).filter(l=>l.itemId||String(l.name||'').trim()).map(l=>{ const x=l.itemId?get('items',l.itemId):null; const o={...l,name:x?x.name:l.name,unit:x?(x.unit||''):(l.unit||''),qty:+l.qty||0,price:l.price===''?0:+l.price||0}; delete o.pick; delete o.free; return o; });
