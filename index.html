@@ -204,6 +204,20 @@ details.more[open] summary{margin-bottom:8px}
 /* report */
 .pages{display:flex;flex-direction:column;gap:14px;align-items:center}
 .pages img{width:100%;max-width:620px;box-shadow:0 2px 10px rgba(0,0,0,.18);background:#fff}
+.pgw{width:100%;max-width:620px;display:flex;flex-direction:column;gap:8px}
+.pgbar{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.pgfix{white-space:nowrap;font-weight:700}
+.undo{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fff6dc;border:1px solid #e7c76a;color:#4a3a00;border-radius:10px;padding:10px 12px;margin:0 0 12px;font-size:13.5px;line-height:1.5}.undo[hidden]{display:none}
+.fixbar{position:sticky;bottom:calc(-1 * (env(safe-area-inset-bottom,0px) + 18px));background:var(--surface);display:flex;gap:8px;padding:10px 0 4px;margin-top:8px;border-top:1px solid var(--line)}.fixbar .btn{flex:1;min-height:46px}
+#fixBody>.card{box-shadow:none;border:1px solid var(--line);margin:10px 0}
+.cview{position:fixed;inset:0;z-index:75;background:#2a3238;display:flex;flex-direction:column}.cview[hidden]{display:none}
+.cvhead{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 10px;background:#1f4e5f;color:#fff}
+.cvhead .btn{color:#1f4e5f;background:#fff;flex:none}.cvhead b{font-size:16px}.cvhead small{display:block;font-size:12px;opacity:.9}
+.cvlist{flex:1;overflow:auto;padding:12px 10px 20px;display:flex;flex-direction:column;gap:14px;align-items:center}
+.cv-pg{width:100%;max-width:820px;overflow-x:auto;cursor:zoom-in}.cv-pg img{width:100%;display:block;background:#fff}.cv-pg.zoom{cursor:zoom-out}.cv-pg.zoom img{width:220%;max-width:none}
+.cv-no{color:#d6dee2;font-size:12px;text-align:center;margin-top:4px}
+.cvfoot{padding:12px 14px calc(env(safe-area-inset-bottom,0px) + 14px);background:#fff;display:flex;flex-direction:column;gap:8px}
+.cvfoot .bigbtn{font-size:18px}
 .stat{display:flex;gap:16px;flex-wrap:wrap;font-variant-numeric:tabular-nums;font-size:13px}
 .stat b{font-size:18px;font-family:var(--f-display)}
 
@@ -303,7 +317,7 @@ details.more[open] summary{margin-bottom:8px}
 @media print{.om-bar,.om-md{display:none!important}}
 
 
-/* ===== シンプル版（設定の「画面の表示」で切り替え。データ・機能は今までの画面と共通） ===== */
+/* ===== シンプル版（設定の「画面の表示」で切り替え。データ・機能は通常画面と共通） ===== */
 html:not(.ui-simple) .so{display:none!important}
 .ui-simple .co{display:none!important}
 #bnav{display:none}
@@ -422,7 +436,7 @@ html:not(.ui-simple) .chk .nadd{display:none}
       </div>
       <p class="autonote" data-feat="detail">開始は最初の写真を撮った時刻、終了はサインをもらった時刻が自動で入ります（空欄のときだけ）。</p>
     </div>
-    <div class="card" data-feat="detail">
+    <div class="card" data-feat="detail" id="rowsCard">
       <h2>作業箇所・作業内容</h2>
       <div id="wrows" style="display:flex;flex-direction:column;gap:10px"></div>
       <datalist id="dl-places"><option value="店内床面"><option value="バックヤード"><option value="トイレ"><option value="出入口・風除室"><option value="ガラス面"><option value="空調機"><option value="厨房"><option value="事務所"><option value="階段・通路"></datalist>
@@ -433,7 +447,7 @@ html:not(.ui-simple) .chk .nadd{display:none}
       </div>
       <div id="rowsConfirm"></div>
     </div>
-    <div class="card" data-feat="detail">
+    <div class="card" data-feat="detail" id="workCard">
       <h2>作業者 <span class="slot-cnt" id="wcount"></span></h2>
       <label class="f">作業責任者<span class="worker"><span class="mk">①</span><input id="m-inspector" autocomplete="off" list="dl-people"></span></label>
       <div class="f">作業員<div id="workers" style="display:flex;flex-direction:column;gap:8px"></div></div>
@@ -441,7 +455,7 @@ html:not(.ui-simple) .chk .nadd{display:none}
       <div id="wkChipsWrap" hidden><div class="hint">前に入れた人（押すと追加）</div><div class="chips" id="wkChips"></div></div>
       <datalist id="dl-people"></datalist>
     </div>
-    <div class="card" data-feat="detail">
+    <div class="card" data-feat="detail" id="noteCard">
       <h2>作業報告・特記事項</h2>
       <p class="hint">ワックス塗布数、剥離時期、駆除状況、設備状況、什器・備品・商品等の破損、緊急事態の有無など。下のボタンで項目名を追加できます。<span data-feat="check">チェックで「否」にした項目は「【否】項目名：備考」の形で自動で入ります（あとから書き直せます）。</span></p>
       <div class="chips" id="noteChips">
@@ -497,6 +511,11 @@ html:not(.ui-simple) .chk .nadd{display:none}
 
   <!-- 報告書 -->
   <section class="panel" id="p-report" hidden>
+    <div class="card" id="custCard" data-feat="sign">
+      <h2>お客様に確認してもらう</h2>
+      <p class="hint" id="custHint">報告書を全画面でお客様に見てもらい、そのままサインをもらいます。間違いに気づいたら、下の各ページの「このページを直す」で直せます。</p>
+      <button type="button" class="bigbtn" id="btnCust">お客様に確認してもらう（サイン）</button>
+    </div>
     <div class="card">
       <h2>出力・連携</h2>
       <div class="stat" id="repStat"></div>
@@ -537,6 +556,7 @@ html:not(.ui-simple) .chk .nadd{display:none}
         <div class="om-btns"><button type="button" class="btn pri" data-om="cust">お客様へメール</button><button type="button" class="btn pri" data-om="office">社内へメール</button></div>
       </div>
     </div>
+    <div class="undo" id="undoBar" hidden><span id="undoMsg"></span><button type="button" class="btn" id="undoBtn">元に戻す</button></div>
     <div class="pages" id="pages"><p class="hint">報告書を作成中…</p></div>
   </section>
 
@@ -565,7 +585,7 @@ html:not(.ui-simple) .chk .nadd{display:none}
     </div>
     <div class="card">
       <h2>画面の表示</h2>
-      <div class="uiseg" role="group" aria-label="画面の表示"><button type="button" data-ui="simple">シンプル版</button><button type="button" data-ui="classic">今までの画面</button></div>
+      <div class="uiseg" role="group" aria-label="画面の表示"><button type="button" data-ui="simple">シンプル版</button><button type="button" data-ui="classic">通常画面</button></div>
       <p class="hint">どちらの画面でも、写真・入力・報告書は同じです。いつでも切り替えられます（このスマホで覚えます）。</p>
     </div>
   </section>
@@ -573,7 +593,7 @@ html:not(.ui-simple) .chk .nadd{display:none}
   <section class="panel" id="p-set" hidden>
     <div class="card" id="uiCard">
       <h2>画面の表示</h2>
-      <div class="uiseg" role="group" aria-label="画面の表示"><button type="button" data-ui="simple">シンプル版</button><button type="button" data-ui="classic">今までの画面</button></div>
+      <div class="uiseg" role="group" aria-label="画面の表示"><button type="button" data-ui="simple">シンプル版</button><button type="button" data-ui="classic">通常画面</button></div>
       <p class="hint">シンプル版は、下のボタンで画面を切り替え、「次にやること」から順に進められる見やすい画面です。どちらの画面でも、写真・入力・報告書は同じで、いつでも切り替えられます（このスマホで覚えます）。</p>
     </div>
     <div class="secttl" id="roTtl">この報告書だけ</div>
@@ -780,6 +800,24 @@ html:not(.ui-simple) .chk .nadd{display:none}
   <button type="button" data-go="report"><span class="ic">📄</span>報告書</button>
   <button type="button" data-go="more"><span class="ic">⋯</span>その他</button>
 </nav>
+<div class="sheet-bg" id="fixSheet" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="fixTitle">
+  <h3><span id="fixTitle">このページを直す</span></h3>
+  <p class="hint" id="fixHint">ここで直すと、現場タブ・チェックタブの入力も同じに変わります。写真とサインは、それぞれの画面で直します。</p>
+  <div id="fixBody"></div>
+  <div class="fixbar"><button type="button" class="btn" id="fixCancel">やめる（元のまま）</button><button type="button" class="btn pri" id="fixDone">直して作り直す</button></div>
+</div></div>
+<div class="sheet-bg" id="fixAsk" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="fixAskTitle">
+  <h3><span id="fixAskTitle">サインの後に内容が変わります</span></h3>
+  <p class="hint">お客様にサインをもらった後の変更です。どうしますか？</p>
+  <button type="button" class="sopt" id="fixAskRe"><span class="i">✍️</span><span>サインをもらい直す<small>直したあと、今のサインを消します。もう一度お客様に確認してもらってください</small></span></button>
+  <button type="button" class="sopt" id="fixAskKeep"><span class="i">✏️</span><span>このまま直す<small>サインは残し、「サイン後に変更あり」と表示されます</small></span></button>
+  <button type="button" class="sopt" id="fixAskNo"><span class="i">↩️</span><span>やめる<small>何も変えません</small></span></button>
+</div></div>
+<div class="cview" id="custView" hidden role="dialog" aria-modal="true" aria-labelledby="cvTitle">
+  <div class="cvhead"><div><b id="cvTitle">報告書の内容をご確認ください</b><small>ページを押すと大きく表示されます</small></div><button type="button" class="btn" id="cvClose">戻る</button></div>
+  <div class="cvlist" id="cvPages"></div>
+  <div class="cvfoot"><button type="button" class="bigbtn" id="cvSign">内容を確認しました（サインへ）</button></div>
+</div>
 <div class="sheet-bg" id="sendSheet" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sendTitle">
   <h3><span id="sendTitle">送る・保存する</span><button type="button" class="btn" id="sendClose">閉じる</button></h3>
   <button type="button" class="sopt" data-s="office"><span class="i">✉️</span><span>社内へメール<small>PDF付き。控えアドレスにも届きます</small></span></button>
@@ -918,7 +956,7 @@ function R(){return D.reports.find(r=>r.id===D.current)||D.reports[0]}
 let dirty=true;
 function persist(){
   try{localStorage.setItem(LS,JSON.stringify(D))}catch(e){toast("端末の保存容量が足りません。不要な報告を削除してください")}
-  dirty=true;renderHeader();
+  dirty=true;renderHeader();renderCustBtn();
   const sw=document.getElementById("signWarn");if(sw)sw.hidden=!signChanged()||!FT().sign;
 }
 
@@ -1091,7 +1129,7 @@ function applyFeatures(){
 }
 
 
-/* ===== シンプル版の画面（見せ方だけを変える。データ・処理は今までの画面と共通） ===== */
+/* ===== シンプル版の画面（見せ方だけを変える。データ・処理は通常画面と共通） ===== */
 function uiSimple(){return document.documentElement.classList.contains("ui-simple")}
 let curTab="photo";
 function setUI(v){
@@ -1099,7 +1137,7 @@ function setUI(v){
   try{localStorage.setItem(LS+"-ui",s?"simple":"classic")}catch(e){}
   document.querySelectorAll(".uiseg button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.ui===(s?"simple":"classic"))));
   renderSlots();renderChecks();renderHeader();showTab(curTab,true);
-  toast(s?"シンプル版の画面にしました":"今までの画面にしました");
+  toast(s?"シンプル版の画面にしました":"通常画面にしました");
 }
 document.querySelectorAll(".uiseg button").forEach(b=>b.onclick=()=>setUI(b.dataset.ui));
 function syncUiSeg(){const s=uiSimple();document.querySelectorAll(".uiseg button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.ui===(s?"simple":"classic"))))}
@@ -1128,7 +1166,7 @@ function stepsOf(rep){
   a.push({k:"info",t:"現場・作業者を入力",ok:!!(String(m.site||"").trim()&&m.date),m:String(m.site||"").trim()?"済み":"まだ"});
   if(f.photo&&c.cells)a.push({k:"photo",t:"写真を撮る",ok:c.shot>=c.cells,m:c.shot+" / "+c.cells+"枚",left:c.cells-c.shot});
   if(f.check&&rep.cfg.items.length)a.push({k:"check",t:"チェックを付ける",ok:c.blank===0,m:(rep.cfg.items.length-c.blank)+" / "+rep.cfg.items.length+(c.ng?"　否 "+c.ng:""),left:c.blank});
-  if(f.sign)a.push({k:"sign",t:"お客様のサイン",ok:!!m.signature,m:m.signature?"済み":"まだ"});
+  if(f.sign)a.push({k:"sign",t:"お客様に確認・サイン",ok:!!m.signature,m:m.signature?"済み":"まだ"});
   a.push({k:"send",t:"報告書を送る・保存する",ok:!!rep.sentAt,m:rep.sentAt?"済み":""});
   return a;
 }
@@ -1149,7 +1187,7 @@ function goStep(k,act){
   if(k==="info"){showTab("info");const el=$("#m-site");if(el){el.scrollIntoView({block:"center"});if(act)el.focus()}return}
   if(k==="photo"){showTab("photo");if(act){const n=nextShot();if(n)openCamera(n.slot,n.stage)}return}
   if(k==="check"){showTab("check");if(act){chkFilter="blank";applyChkFilter()}return}
-  if(k==="sign"){showTab("info");const s=$("#sig");if(s){s.scrollIntoView({block:"center"});if(act)s.click()}return}
+  if(k==="sign"){showTab("report");if(act)openCust();else{const c=$("#custCard");if(c)c.scrollIntoView({block:"start"})}return}
   if(k==="send"){showTab("report");if(act)openSend()}
 }
 /* 写真（シンプル版）：1箇所1行 */
@@ -1218,6 +1256,94 @@ $("#sendSheet").addEventListener("click",e=>{
   const t={office:'[data-om="office"]',cust:'[data-om="cust"]',share:"#btnShare",folder:"#btnFolderSave",pdf:"#btnPdf"}[s];
   const el=document.querySelector(t);if(el)el.click();
 });
+/* ===== 報告書の確認画面から直す（このページを直す）・お客様に確認してもらってサイン ===== */
+const PAGE_NAME={work:"作業報告書",cover:"表紙・点検結果",checks:"チェック表",note:"特記事項",photos:"写真記録",ng:"異常箇所の写真"};
+let FIX=null,UNDO=null;
+const snapRep=r=>({meta:clone(r.meta),checks:clone(r.checks||{}),notes:clone(r.notes||{}),sentAt:r.sentAt||0,corrected:!!r.corrected});
+const fixSig=r=>contentHash(r)+"|"+JSON.stringify(r.notes||{});
+function openFix(i){
+  const info=(lastPages&&lastPages.info||[])[i];if(!info)return;
+  const m=R().meta;
+  if(FT().sign&&m.signature&&!signChanged()){FIX={ask:i};$("#fixAsk").hidden=false;return}
+  startFix(i,false);
+}
+$("#fixAskRe").onclick=()=>{const i=FIX&&FIX.ask;$("#fixAsk").hidden=true;FIX=null;if(i!=null)startFix(i,true)};
+$("#fixAskKeep").onclick=()=>{const i=FIX&&FIX.ask;$("#fixAsk").hidden=true;FIX=null;if(i!=null)startFix(i,false)};
+$("#fixAskNo").onclick=()=>{$("#fixAsk").hidden=true;FIX=null};
+$("#fixAsk").addEventListener("click",e=>{if(e.target.id==="fixAsk"){$("#fixAsk").hidden=true;FIX=null}});
+function startFix(i,reSign){
+  const info=lastPages.info[i],rep=R(),f=FT();
+  FIX={i,reSign,snap:snapRep(rep),sig:fixSig(rep),moved:[],filt:null};
+  const body=$("#fixBody");body.innerHTML="";
+  $("#fixTitle").textContent=(i+1)+"ページ目（"+(PAGE_NAME[info.t]||"報告書")+"）を直す";
+  const move=el=>{if(!el)return;FIX.moved.push({el,p:el.parentNode,n:el.nextSibling});body.appendChild(el)};
+  const addInput=(label,val,onv)=>{const l=document.createElement("label");l.className="f";l.textContent=label;const inp=document.createElement("input");inp.value=val||"";inp.oninput=()=>{onv(inp.value);persist()};l.appendChild(inp);
+    const c=document.createElement("div");c.className="card";c.appendChild(l);body.appendChild(c)};
+  const checksIn=first=>{move($("#checks"));FIX.filt=chkFilter;chkFilter="all";applyChkFilter();
+    if(first!=null)setTimeout(()=>{const r=$("#checks").querySelectorAll(".chk")[first];if(r)r.scrollIntoView({block:"center"})},60)};
+  if(info.t==="work"){
+    move($("#siteCard"));if(f.detail){move($("#rowsCard"));move($("#workCard"));move($("#noteCard"));
+      addInput("営業担当者",rep.meta.sales,v=>{R().meta.sales=v;const e=$("#m-sales");if(e)e.value=v})}
+  }else if(info.t==="cover"){move($("#siteCard"));checksIn(info.from);if(info.note&&f.detail)move($("#noteCard"))}
+  else if(info.t==="checks"){checksIn(info.from);if(info.note&&f.detail)move($("#noteCard"))}
+  else if(info.t==="note"){move($("#noteCard"))}
+  else if(info.t==="ng"){const ix=rep.cfg.items.findIndex(it=>it.id===info.items[0]);checksIn(ix<0?null:ix)}
+  else if(info.t==="photos"){
+    if(!rep.notes)rep.notes={};
+    info.slots.forEach(id=>{const si=rep.cfg.slots.findIndex(x=>x.id===id);if(si<0)return;const sl=rep.cfg.slots[si];
+      const c=document.createElement("div");c.className="card";const l=document.createElement("label");l.className="f";l.textContent=String(si+1).padStart(2,"0")+"　"+sl.name+" の備考";
+      const t=document.createElement("textarea");t.rows=3;t.value=rep.notes[id]||"";t.oninput=()=>{R().notes[id]=t.value;persist()};l.appendChild(t);c.appendChild(l);body.appendChild(c)});
+    const h=document.createElement("p");h.className="hint";h.textContent="写真そのものを撮り直す・選び直すときは、写真タブで行います。";body.appendChild(h);
+  }
+  $("#fixSheet").hidden=false;$("#fixSheet").querySelector(".sheet").scrollTop=0;
+}
+function endFix(apply){
+  if(!FIX||FIX.ask!=null)return;
+  const rep=R(),F=FIX;FIX=null;
+  for(let k=F.moved.length-1;k>=0;k--){const x=F.moved[k];x.p.insertBefore(x.el,x.n)}
+  if(F.filt!==null){chkFilter=F.filt;applyChkFilter()}
+  $("#fixSheet").hidden=true;
+  if(!apply){if(fixSig(rep)!==F.sig){Object.assign(rep,{meta:F.snap.meta,checks:F.snap.checks,notes:F.snap.notes});persist();renderAll();padW=0;renderSignState()}return}
+  if(fixSig(rep)===F.sig){toast("変更はありませんでした");return}
+  const msg=[(F.i+1)+"ページ目を直しました。"];
+  if(F.reSign&&rep.meta.signature){rep.meta.signature="";rep.meta.signedAt=0;rep.meta.signHash="";padW=0;msg.push("サインを消したので、もう一度「お客様に確認してもらう」からサインをもらってください。")}
+  if(rep.sentAt){rep.sentAt=0;rep.corrected=true;msg.push("送った後の訂正です。もう一度送ってください（ファイル名に「訂正」が付きます）。")}
+  UNDO={snap:F.snap,rid:rep.id};
+  persist();renderAll();renderSignState();
+  $("#undoMsg").textContent=msg.join("");$("#undoBar").hidden=false;
+  buildReport();
+}
+$("#fixDone").onclick=()=>endFix(true);
+$("#fixCancel").onclick=()=>endFix(false);
+$("#undoBtn").onclick=()=>{
+  const rep=R();if(!UNDO||UNDO.rid!==rep.id){$("#undoBar").hidden=true;return}
+  const s0=UNDO.snap;Object.assign(rep,{meta:s0.meta,checks:s0.checks,notes:s0.notes,sentAt:s0.sentAt,corrected:s0.corrected});UNDO=null;
+  persist();renderAll();padW=0;renderSignState();$("#undoBar").hidden=true;buildReport();toast("元に戻しました");
+};
+/* お客様に見せる画面（直すボタンは出さない）→ そのままサイン */
+async function openCust(){
+  const rep=R(),list=$("#cvPages");list.innerHTML="";
+  const msg=document.createElement("p");msg.style.color="#fff";msg.textContent="報告書を作成中…";list.appendChild(msg);
+  $("#custView").hidden=false;
+  const signed=!!rep.meta.signature&&!signChanged(rep);
+  $("#cvSign").textContent=signed?"サインはもらっています（もう一度もらう）":"内容を確認しました（サインへ）";
+  $("#cvSign").hidden=!FT().sign;
+  try{
+    const pages=await getPages((n,t)=>{msg.textContent="報告書を作成中… "+n+" / "+t+"ページ"});
+    if($("#custView").hidden)return;
+    list.innerHTML="";
+    pages.forEach((u,i)=>{const w=document.createElement("div");w.className="cv-pg";const im=document.createElement("img");im.src=u;im.alt="報告書 "+(i+1)+"ページ";w.appendChild(im);
+      w.onclick=()=>w.classList.toggle("zoom");list.appendChild(w);
+      const n=document.createElement("div");n.className="cv-no";n.textContent=(i+1)+" / "+pages.length+" ページ";list.appendChild(n)});
+    list.scrollTop=0;
+  }catch(e){msg.textContent="報告書を作成できませんでした。戻ってもう一度開いてください。"}
+}
+function renderCustBtn(){const b=$("#btnCust");if(!b)return;const m=R().meta;
+  b.textContent=m.signature&&!signChanged()?"サイン済み（もう一度見てもらう）":"お客様に確認してもらう（サイン）"}
+$("#btnCust").onclick=openCust;
+$("#cvClose").onclick=()=>{$("#custView").hidden=true};
+$("#cvSign").onclick=()=>{$("#custView").hidden=true;openSig()};
+
 /* ---------- header / tabs ---------- */
 function counts(rep){
   rep=rep||R();const st=rep.cfg.stages;
@@ -1247,6 +1373,7 @@ function showTab(name,force){
   if(name==="report"){fillSaveFolder();buildReport()}
   if(name==="folder")renderFolders();
   if(name==="set"){if(prevTab!=="set")SM=homeSM();fillSettings()}
+  if(name!=="report"){const ub=$("#undoBar");if(ub)ub.hidden=true}else if(typeof renderCustBtn==="function")renderCustBtn();
   if(name==="info"){renderReports();requestAnimationFrame(()=>{padW=0;sizePad()})}
   try{localStorage.setItem(LS+"-tab",name)}catch(e){}
   window.scrollTo(0,0);
@@ -1415,7 +1542,7 @@ const SF=(()=>{
 })();
 function drawSigPreview(ctx,url,w,h){const im=new Image();im.onload=()=>{const k=Math.min(w/im.naturalWidth,(h-16)/im.naturalHeight);
   const dw=im.naturalWidth*k,dh=im.naturalHeight*k;ctx.drawImage(im,(w-dw)/2,(h-dh)/2,dw,dh)};im.src=url}
-const openSig=()=>SF.open(sig=>{const m=R().meta;const endSet=autoTime("end");m.signature=sig;m.signedAt=Date.now();m.signHash=contentHash();if(endSet)toast("終了時刻に "+m.end+" を入れました");persist();padW=0;sizePad();renderSignState()});
+const openSig=()=>SF.open(sig=>{const m=R().meta;const endSet=autoTime("end");m.signature=sig;m.signedAt=Date.now();m.signHash=contentHash();if(endSet)toast("終了時刻に "+m.end+" を入れました");else toast("サインをもらいました");persist();padW=0;sizePad();renderSignState();if(curTab==="report")buildReport()});
 pad.addEventListener("click",openSig);pad.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openSig()}});
 $("#sigClear").onclick=()=>{const m=R().meta;m.signature="";m.signedAt=0;m.signHash="";persist();padW=0;sizePad();if(pctx)pctx.clearRect(0,0,pad.width,pad.height);renderSignState()};
 window.addEventListener("resize",()=>{if(!$("#p-info").hidden){padW=0;sizePad()}});
@@ -2409,6 +2536,7 @@ async function renderPages(onProgress,sel){
     out.push(pageURL(cv,pg&&pg.big));
     if(onProgress)onProgress(p+1,total);
   }
+  out.info=plan.map(pg=>({t:pg.t,from:pg.from,to:pg.to,note:!!pg.noteY,slots:(pg.units||[]).map(u=>u.s.id),items:(pg.list||[]).map(x=>x.it.id)}));
   return out;
 }
 /* 写真の大きさ（標準／大きく＝1ページ2箇所／最大＝1ページ1箇所）。施工中もあるときは2×2や縦並び、縦向きの写真は縦長の枠で並べる */
@@ -2513,19 +2641,26 @@ async function buildReport(){
   ["btnFolderSave","btnPdf","btnShare"].forEach(id=>$("#"+id).disabled=!any);
   if(!any){$("#pages").innerHTML="";const e=document.createElement("p");e.className="hint";e.textContent="出力するものが選ばれていません。";$("#pages").appendChild(e);return}
   if(!dirty&&lastPages&&lastMode===selKey())return;
-  const pg=$("#pages");pg.innerHTML="";const msg=document.createElement("p");msg.className="hint";msg.textContent="報告書を作成中…";pg.appendChild(msg);
+  const pg=$("#pages"),keep=!!pg.querySelector(".pgw");const msg=document.createElement("p");msg.className="hint";msg.textContent="報告書を作成中…";
+  if(keep)pg.prepend(msg);else{pg.innerHTML="";pg.appendChild(msg)}
   try{
     const mode=selKey();
     const pages=await getPages((n,t)=>{msg.textContent="報告書を作成中… "+n+" / "+t+"ページ"});
     if(mode!==selKey())return;
     if(!pages.length){pg.innerHTML="";const e=document.createElement("p");e.className="hint";e.textContent="選んだ項目に入れる内容がありません（チェック項目や写真がない場合など）。";pg.appendChild(e);return}
     pg.innerHTML="";
-    pages.forEach((u,i)=>{const im=document.createElement("img");im.alt="報告書 "+(i+1)+"ページ";im.src=u;pg.appendChild(im)});
+    const info=pages.info||[];
+    pages.forEach((u,i)=>{const w=document.createElement("div");w.className="pgw";
+      const im=document.createElement("img");im.alt="報告書 "+(i+1)+"ページ";im.src=u;w.appendChild(im);
+      const bar=document.createElement("div");bar.className="pgbar";const l=document.createElement("span");
+      l.textContent=(i+1)+"ページ目"+(info[i]&&PAGE_NAME[info[i].t]?"　"+PAGE_NAME[info[i].t]:"");bar.appendChild(l);
+      if(info[i]){const b=document.createElement("button");b.type="button";b.className="btn pgfix";b.textContent="✏ このページを直す";b.onclick=()=>openFix(i);bar.appendChild(b)}
+      w.appendChild(bar);pg.appendChild(w)});
   }catch(e){msg.textContent="報告書を作成できませんでした。もう一度開き直してください。"}
 }
 
 /* ---------- export ---------- */
-function fname(ext,suffix){const r=R();return (r.meta.date||today())+"_"+(r.meta.site||"点検").replace(/[\\/:*?"<>|（）()]/g,"").slice(0,30)+"_"+(r.cfg.title||"点検報告書")+(suffix?"_"+suffix:"")+"."+ext}
+function fname(ext,suffix){const r=R();return (r.meta.date||today())+"_"+(r.meta.site||"点検").replace(/[\\/:*?"<>|（）()]/g,"").slice(0,30)+"_"+(r.cfg.title||"点検報告書")+(suffix?"_"+suffix:"")+(r.corrected?"_訂正":"")+"."+ext}
 async function saveFile(blob,filename){
   try{
     if(window.claude&&window.claude.use){const d=await window.claude.use("downloads");if(d){await d.save({filename,data:blob});toast("保存しました");return}}
@@ -2688,6 +2823,7 @@ async function saveDocTo(folder,blob){
 }
 /* 送った（共有・メール・端末に保存）PDFを、同じ内容がまだ入っていなければ報告書フォルダにも入れる */
 async function autoFolder(blob){
+  try{const r0=R();if(blob&&!r0.sentAt){r0.sentAt=Date.now();persist()}}catch(e){}
   try{
     const rep=R();if(!blob||!featsOf(rep.cfg).folder||D.autoFolder===false||rep.savedSig===repSig(rep))return;
     const sv=$("#saveFolder").value,folder=(sv&&sv!=="__auto"&&sv!=="__new"&&D.folders.find(f=>f.id===sv))||ensureFolder(autoFolderName(rep));

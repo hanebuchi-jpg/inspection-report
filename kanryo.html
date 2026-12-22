@@ -294,7 +294,7 @@ textarea.list{width:100%;border:1px solid var(--line);border-radius:6px;padding:
 @supports (background:color-mix(in srgb,red 50%,blue)){:root{--om-soft:color-mix(in srgb,var(--brand) 13%,var(--surface))}}
 @media print{.om-bar,.om-md{display:none!important}}
 
-/* ===== シンプル版（設定の「画面の表示」で切り替え。データ・機能は今までの画面と共通） ===== */
+/* ===== シンプル版（設定の「画面の表示」で切り替え。データ・機能は通常画面と共通） ===== */
 html:not(.ui-simple) .so{display:none!important}
 .ui-simple .co{display:none!important}
 #bnav{display:none}
@@ -574,7 +574,7 @@ details.admin>summary small{display:block;font-weight:400;color:var(--muted);fon
     </div>
     <div class="card">
       <h2>画面の表示</h2>
-      <div class="uiseg" role="group" aria-label="画面の表示"><button type="button" data-ui="simple">シンプル版</button><button type="button" data-ui="classic">今までの画面</button></div>
+      <div class="uiseg" role="group" aria-label="画面の表示"><button type="button" data-ui="simple">シンプル版</button><button type="button" data-ui="classic">通常画面</button></div>
       <p class="hint">どちらの画面でも、写真・入力・報告書は同じです。いつでも切り替えられます（このスマホで覚えます）。</p>
     </div>
   </section>
@@ -583,7 +583,7 @@ details.admin>summary small{display:block;font-weight:400;color:var(--muted);fon
   <section class="panel" id="p-set" hidden>
     <div class="card" id="uiCard">
       <h2>画面の表示</h2>
-      <div class="uiseg" role="group" aria-label="画面の表示"><button type="button" data-ui="simple">シンプル版</button><button type="button" data-ui="classic">今までの画面</button></div>
+      <div class="uiseg" role="group" aria-label="画面の表示"><button type="button" data-ui="simple">シンプル版</button><button type="button" data-ui="classic">通常画面</button></div>
       <p class="hint">シンプル版は、下のボタンで画面を切り替え、「次にやること」から順に進められる見やすい画面です。どちらの画面でも、写真・入力・報告書は同じで、いつでも切り替えられます（このスマホで覚えます）。</p>
     </div>
     <div class="secttl" id="roTtl">この報告書だけ</div>
@@ -1020,7 +1020,7 @@ function drawBoard(g,W,H,rows,pos,size,color){
 let tt;function toast(m){const t=$("#toast");t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2800)}
 
 
-/* ===== シンプル版の画面（見せ方だけを変える。データ・処理は今までの画面と共通） ===== */
+/* ===== シンプル版の画面（見せ方だけを変える。データ・処理は通常画面と共通） ===== */
 function uiSimple(){return document.documentElement.classList.contains("ui-simple")}
 let curTab="photo";
 function setUI(v){
@@ -1028,7 +1028,7 @@ function setUI(v){
   try{localStorage.setItem(LS+"-ui",s?"simple":"classic")}catch(e){}
   syncUiSeg();
   renderSlots();renderChecks();renderHeader();showTab(curTab,true);
-  toast(s?"シンプル版の画面にしました":"今までの画面にしました");
+  toast(s?"シンプル版の画面にしました":"通常画面にしました");
 }
 document.querySelectorAll(".uiseg button").forEach(b=>b.onclick=()=>setUI(b.dataset.ui));
 function syncUiSeg(){const s=uiSimple();document.querySelectorAll(".uiseg button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.ui===(s?"simple":"classic"))))}
