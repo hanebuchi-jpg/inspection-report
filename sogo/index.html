@@ -11094,7 +11094,7 @@ docOn('click',async e=>{
     case 'more': VS.more=!VS.more; renderOverlay(); break;
     case 'close-more': VS.more=false; renderOverlay(); break;
     case 'alert': { const r=el.dataset.r,f=el.dataset.f; VS.route=r; if(r==='jobs') VS.jobView=f==='check'?'check':f==='rec'?'rec':f==='done'?'board':'follow'; if(r==='schedule'&&f==='next'){VS.weekStart=weekMonday(ymAdd(ymOf(today()),1)+'-01');} render(); break; }
-    case 'close-sheet': closeSheet(); break;
+    case 'close': case 'close-sheet': closeSheet(); break;
     case 'job': if(VS.route==='jobs'&&wbWide()&&VS.wbJob!==id){ VS.wbJob=id; render(); break; } openSheet({kind:'job',id}); break;
     case 'jobOpen': openSheet({kind:'job',id}); break;
     case 'customer': openSheet({kind:'customer',id}); break;
