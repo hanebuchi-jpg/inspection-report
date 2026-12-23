@@ -1784,6 +1784,8 @@ const SHELL=(()=>{
   function openVisit(id){ // 事務所の人は差配の画面、現場の人・協力会社は簡単な画面で開く
     if(window.G_API&&!G_API.isOffice()&&window.S_API){ show('S'); S_API.openFieldVisit(id); renderNav(); return; }
     show('G'); G_API.openVisit(id); renderNav(); }
+  /* 日報側の画面から、業務側の画面（開いたシート）を重ねて使い、閉じたら元の画面に戻る */
+  function overG(open,back){ show('G'); open(); renderNav(); const ov=document.querySelector('#G #overlay'); const mo=new MutationObserver(()=>{ if(ov.querySelector('.sheet')) return; mo.disconnect(); if(cur!=='G') return; const t=document.querySelector('#G .toast')?.textContent||''; show('S'); renderNav(); back&&back(t); }); mo.observe(ov,{childList:true,subtree:true}); }
   function krLink(id){ show('G'); G_API.krLink(id); renderNav(); }
   const apResults=me=>window.G_API?G_API.apResults(me):0;
   const canMakeVisits=()=>!!window.G_API&&G_API.isOffice();
@@ -2120,7 +2122,7 @@ const SHELL=(()=>{
     try{ Object.assign(st,JSON.parse(localStorage.getItem('shin-sogo-route')||'{}')); }catch(_){}
     go(st.m,st.r);
   }
-  return {navInfo:()=>{ const M=navModel(); return {groups:M.groups.map(([g,l])=>[g,l.map(x=>({k:nkey(x),l:x[2]}))]),pin:M.pin.map(nkey),hide:[...M.hide],tabs:navPrefs().navTabs||[],defTabs:TAB_FULL.map(([m,r])=>m+':'+r),lock:NAV_LOCK}; },navRefresh:()=>renderNav(),pushApi,krLink,aiInvoice,aiLogs,curMod:()=>cur,subTabs,wbShow,wbPaint,setTabsHtml,goSet,setTabOk,setKeyOf,fileBlob,loginStaffId,sPut,sList,sDel,loginApi,reportApi,aiApi,plaudApi,punchApi,bundleApi,bizlibApi,use,sync,seed,start,go,openVisit,canMakeVisits,apResults,poRepOk,visitInfo,visitDone,visitAttach,visitPatch,openEvent,flowMine,noticesFor,ackNotice,openJob,meId,canApproveFor,apCount,openApprovals,poState,poOpenQ,poMine,openOrder,moveEvent,eventToVisit,demoCountS,delDemoS,openMaster,visitsAsEvents,eventsAsVisits,get preview(){return preview;}};
+  return {navInfo:()=>{ const M=navModel(); return {groups:M.groups.map(([g,l])=>[g,l.map(x=>({k:nkey(x),l:x[2]}))]),pin:M.pin.map(nkey),hide:[...M.hide],tabs:navPrefs().navTabs||[],defTabs:TAB_FULL.map(([m,r])=>m+':'+r),lock:NAV_LOCK}; },navRefresh:()=>renderNav(),pushApi,krLink,aiInvoice,aiLogs,curMod:()=>cur,subTabs,wbShow,wbPaint,setTabsHtml,goSet,setTabOk,setKeyOf,fileBlob,loginStaffId,sPut,sList,sDel,loginApi,reportApi,aiApi,plaudApi,punchApi,bundleApi,overG,bizlibApi,use,sync,seed,start,go,openVisit,canMakeVisits,apResults,poRepOk,visitInfo,visitDone,visitAttach,visitPatch,openEvent,flowMine,noticesFor,ackNotice,openJob,meId,canApproveFor,apCount,openApprovals,poState,poOpenQ,poMine,openOrder,moveEvent,eventToVisit,demoCountS,delDemoS,openMaster,visitsAsEvents,eventsAsVisits,get preview(){return preview;}};
 })();
 /* BizLib同期（毎朝の定期タスクがこの画面から呼ぶ。管理者だけ）：OKBZ.begin() → 合言葉 → BizLibのタブで bizlib-sync.js を動かす */
 window.OKBZ={ begin:(o={})=>SHELL.bizlibApi({...o,action:'begin'}), status:()=>SHELL.bizlibApi({action:'status'}) };
@@ -9256,6 +9258,7 @@ async function pkGo(into){
       for(const r of rs){ i++; await put('rbrows',`${id}~${String(i).padStart(3,'0')}`,{bundleId:id,partnerIds:P,ord:i,...r,checks:[],note:'',by:'',byName:''}); }
     }catch(e){ PK.busy=''; render(); return toast('表を作れませんでした（'+(e?.message||'エラー')+'）'); } PK.busy=''; PK.sel=null; }
   RB_ST.view=id; RB_ST.q=''; RB_ST.only=false; render(); window.scrollTo(0,0); toast(into?`${pick.length}件を足しました`:`表を作りました（${pick.length}件）`); }
+const pkBack=t=>{ PK.sel=null; render(); if(t) toast(t); };
 const pkReset=o=>{ Object.assign(PK,{sel:null,q:'',done:false,oth:false,err:''},o); render(); };
 docOn('change',e=>{ const t=e.target; if(t.id==='pk-ym'){ if(t.value) pkReset({ym:t.value,site:'',kind:''}); return; } if(t.id==='pk-site') return pkReset({site:t.value,kind:''});
   if(t.dataset?.pkf){ PK[t.dataset.pkf]=t.checked; render(); return; }
@@ -9265,7 +9268,7 @@ Object.assign(ACT_S,{
   pkM(el){ pkReset({ym:pkYmAdd(PK.ym,+el.dataset.d),site:'',kind:''}); },
   pkSite(el){ pkReset({site:el.dataset.id,kind:''}); }, pkK(el){ pkReset({kind:el.dataset.v}); },
   pkAll(el){ const v=el.dataset.v; pkVis().forEach(x=>{ if(v==='done') (x.done&&!x.taken&&!x.sent&&!x.cal)?PK.sel.add(x.vid):PK.sel.delete(x.vid); else if(v){ if(!x.taken&&!x.dup&&!x.sent&&!x.cal) PK.sel.add(x.vid); } else PK.sel.delete(x.vid); }); render(); },
-  pkGo(el){ pkGo(el.dataset.into||''); }, pkCtr(){ PK.sel=null; G_API.rbCtr(PK.site); }, pkDup(){ PK.sel=null; G_API.dupOpen(); },
+  pkGo(el){ pkGo(el.dataset.into||''); }, pkCtr(){ PK.sel=null; SHELL.overG(()=>G_API.rbCtr(PK.site),pkBack); }, pkDup(){ PK.sel=null; SHELL.overG(()=>G_API.dupOpen(),pkBack); },
   pkRe(){ PK.sk=''; PK.key=''; PK.err=''; render(); },
   rbMore(){ const b=get('rbundles',RB_ST.view); if(!b) return; RB_ST.view=''; RB_ST.sort=false; PK.key=''; pkReset({ym:b.period.slice(0,7),site:b.siteId,kind:b.kind||'filter'}); window.scrollTo(0,0); },
   async rbRowDel(el){ const r=get('rbrows',el.dataset.id); if(!r) return; if(el.dataset.ok!=='1'){ el.dataset.ok='1'; el.textContent='本当に外す'; return; } PK.key='';
