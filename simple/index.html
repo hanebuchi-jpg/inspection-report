@@ -980,13 +980,43 @@ function noteHeight(g,note,below,minH,maxH){
   return Math.min(maxH,Math.max(minH,need));
 }
 /* 写真の大きさ（標準／大きく＝1ページ2箇所／最大＝1ページ1箇所）。施工中もあるときは2×2や縦並び、縦向きの写真は縦長の枠で並べる */
-/* 「大きく」「最大」の写真ページは写真が大きい分PDFが重くなるので、少し縮めて書き出す（メール・共有で壊れないように） */
-function pageURL(cv,big){
-  if(!big)return cv.toDataURL("image/jpeg",.9);
+/* ページを画像にする。PDFを軽くするため、文字と線だけのページは色数を絞ったPNG（細かさはそのまま）、写真のあるページは少し縮めたJPEGにする */
+async function pageURL(cv){
+  try{const u=await textPageURL(cv);if(u)return u}catch(e){}
   const c=document.createElement("canvas");c.width=Math.round(cv.width*.75);c.height=Math.round(cv.height*.75);
   const x=c.getContext("2d");x.imageSmoothingQuality="high";x.drawImage(cv,0,0,c.width,c.height);
   const u=c.toDataURL("image/jpeg",.82);c.width=c.height=0;return u;
 }
+/* 色の種類が多い（＝写真がある）ページや、対応していない端末では null を返す（JPEGにする） */
+async function textPageURL(cv){
+  if(typeof CompressionStream!=="function")return null;
+  const W=cv.width,H=cv.height,g=cv.getContext("2d"),ST=128,LIM=12000,cnt=new Map();
+  const strip=y=>new Uint32Array(g.getImageData(0,y,W,Math.min(ST,H-y)).data.buffer);
+  for(let y=0;y<H;y+=ST){const d=strip(y);let i=0;const n=d.length;
+    while(i<n){const v=d[i];let k=i+1;while(k<n&&d[k]===v)k++;cnt.set(v,(cnt.get(v)||0)+k-i);i=k}
+    if(cnt.size>LIM)return null}
+  // よく使う色はそのまま、残りは近い色どうしをまとめて、全部で256色まで
+  const cols=[...cnt].sort((a,b)=>b[1]-a[1]),pal=[],idx=new Map(),ch=v=>[v&255,v>>>8&255,v>>>16&255];
+  const keep=cols.length<=64?64:32;
+  cols.slice(0,keep).forEach(([v])=>{idx.set(v,pal.length);pal.push(ch(v))});
+  const rest=cols.slice(keep);
+  if(rest.length){const bk=new Map();
+    rest.forEach(([v,n])=>{const c=ch(v),k=(c[0]>>4)<<8|(c[1]>>4)<<4|c[2]>>4;let b=bk.get(k);if(!b)bk.set(k,b=[0,0,0,0]);b[0]+=c[0]*n;b[1]+=c[1]*n;b[2]+=c[2]*n;b[3]+=n});
+    [...bk.values()].sort((a,b)=>b[3]-a[3]).slice(0,256-pal.length).forEach(b=>pal.push([b[0],b[1],b[2]].map(x=>Math.round(x/b[3]))));
+    rest.forEach(([v])=>{const c=ch(v);let m=0,md=1e9;for(let q=0;q<pal.length;q++){const P=pal[q],a=P[0]-c[0],b=P[1]-c[1],e=P[2]-c[2],dd=a*a+b*b+e*e;if(dd<md){md=dd;m=q}}idx.set(v,m)})}
+  const raw=new Uint8Array((W+1)*H);let o=0;
+  for(let y=0;y<H;y+=ST){const d=strip(y),n=d.length;let lv=-1,li=0;
+    for(let i=0;i<n;i++){if(i%W===0)raw[o++]=0;const v=d[i];if(v!==lv){lv=v;li=idx.get(v)}raw[o++]=li}}
+  const z=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream("deflate"))).arrayBuffer());
+  if(z.length>900000)return null;
+  const T=textPageURL.T||(textPageURL.T=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xEDB88320^n>>>1:n>>>1;return n>>>0}));
+  const be=n=>[n>>>24,n>>>16&255,n>>>8&255,n&255];
+  const chunk=(t,d)=>{const b=new Uint8Array(12+d.length);b.set(be(d.length));for(let i=0;i<4;i++)b[4+i]=t.charCodeAt(i);b.set(d,8);
+    let c=0xFFFFFFFF;for(let i=4;i<8+d.length;i++)c=T[(c^b[i])&255]^c>>>8;b.set(be((c^0xFFFFFFFF)>>>0),8+d.length);return b};
+  const bl=new Blob([new Uint8Array([137,80,78,71,13,10,26,10]),chunk("IHDR",new Uint8Array([...be(W),...be(H),8,3,0,0,0])),chunk("PLTE",new Uint8Array(pal.flat())),chunk("IDAT",z),chunk("IEND",new Uint8Array(0))],{type:"image/png"});
+  return await new Promise((ok,ng)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=ng;r.readAsDataURL(bl)});
+}
+const pageFmt=u=>u.startsWith("data:image/png")?"PNG":"JPEG";
 function normPS(v){return v==="large"||v==="max"?v:"std"}
 function bigPlan(plan,slots,PS,top){
   const k=PS==="max"?1:2,h=(BOT-top)/k;
@@ -1099,7 +1129,7 @@ async function renderPages(onProgress){
     g.strokeStyle="#c9d1d6";g.lineWidth=1;g.beginPath();g.moveTo(M,PH-70);g.lineTo(PW-M,PH-70);g.stroke();
     txt(g,[cfg.company,meta.site].filter(Boolean).join("　"),M,PH-48,18,{color:"#5b6872"});
     txt(g,(p+1)+" / "+total,PW-M,PH-48,18,{color:"#5b6872",align:"right"});
-    out.push(pageURL(cv,pg&&pg.big));
+    out.push(await pageURL(cv));
     if(onProgress)onProgress(p+1,total);
   }
   return out;
@@ -1129,7 +1159,7 @@ async function makePdfFile(onProgress){
   if(!window.jspdf){toast("PDFの部品を読み込めませんでした。電波のある場所で開き直してください");return null}
   const pages=await getPages(onProgress);
   const pdf=new window.jspdf.jsPDF({unit:"mm",format:"a4",compress:true});
-  pages.forEach((u,i)=>{if(i)pdf.addPage();pdf.addImage(u,"JPEG",0,0,210,297)});
+  pages.forEach((u,i)=>{if(i)pdf.addPage();pdf.addImage(u,pageFmt(u),0,0,210,297)});
   const f=new File([pdf.output("blob")],repBase()+".pdf",{type:"application/pdf"});f.__pages=pages;return f;
 }
 $("#btnPdf").onclick=async e=>{
@@ -1167,7 +1197,7 @@ $("#btnImg").onclick=async()=>{
   try{
     const pages=await getPages((n,t)=>{msg.textContent="画像を作成しています… "+n+" / "+t+"ページ"});
     imgFiles=await Promise.all(pages.map(async(u,i)=>{const bl=await (await fetch(u)).blob();
-      return new File([bl],repBase()+(pages.length>1?"_"+(i+1):"")+".jpg",{type:"image/jpeg"})}));
+      const png=pageFmt(u)==="PNG";return new File([bl],repBase()+(pages.length>1?"_"+(i+1):"")+(png?".png":".jpg"),{type:png?"image/png":"image/jpeg"})}));
     pages.forEach((u,i)=>{const im=document.createElement("img");im.src=u;im.alt="報告書 "+(i+1)+"ページの画像";list.appendChild(im)});
     msg.textContent="画像を長押し（パソコンは右クリック）して保存・共有してください"+(pages.length>1?"（全"+pages.length+"ページ）":"");
     $("#imgOvAll").textContent=pages.length>1?"画像をまとめて保存（"+pages.length+"枚）":"画像を保存";$("#imgOvAll").hidden=false;
