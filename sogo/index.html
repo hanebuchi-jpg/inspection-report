@@ -13690,10 +13690,6 @@ Object.assign(ACT_G,{
   async 'rbc-save'(el){ if(!can('contract.edit')) return toast('権限がありません'); const it=[]; sheet.m.forEach((m,id)=>{ const c=get('contracts',id); if(!c) return; const rb=m.on?m.k:''; if(c.rb===rb) return; it.push({col:'contracts',id,data:{...c,rb}}); });
     if(!it.length){ closeSheet(); return toast('変わったところはありません'); } el.disabled=true; el.textContent='保存しています…'; try{ await putMany(it); closeSheet(); toast('定期契約のチェックを保存しました'); }catch(e){ el.disabled=false; el.textContent='保存'; toast('保存できませんでした（'+(e?.message||'エラー')+'）'); } },
 });
-/* 定期契約の画面のチェック欄 */
-{ const c0=SHEETS.contract; SHEETS.contract=(st)=>{ const r=c0(st); if(!r||!r.body||!st.draft||isDaily(st.draft)) return r; const c=st.draft, i=r.body.indexOf('<section class="sec"><h3>単価の改定'); 
-    const h=`<section class="sec"><h3>まとめ報告</h3><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><label style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" data-rbdon ${c.rb?'checked':''} style="width:20px;height:20px"> まとめ報告に入れる</label>${c.rb?rbSelH(c.rb,'data-rbdk aria-label="報告書の種類"'):''}</div><p class="small muted" style="margin:6px 0 0">入れると、「まとめ報告」で月と店舗を選んだときに、選んだ状態で一覧に出ます。</p></section>`;
-    r.body=i>=0?r.body.slice(0,i)+h+r.body.slice(i):r.body+h; return r; }; }
 async function rbComplete({list,att,bundleId,primary}){
   const now=nowIso(), me=SHELL.meId(), items=[]; let n=0;
   for(const x of list){ const v=get('visits',x.vid); if(!v) continue;
@@ -14013,6 +14009,10 @@ function aiFindVisits(f){ const out=[]; all('visits').forEach(v=>{ if(!visibleVi
     const i=visitInfo(v.id); if(!i) return; if(f.site&&!nz(i.site+' '+i.cust).includes(nz(f.site))) return; if(f.text&&!nz(i.title+' '+(i.jobTitle||'')).includes(nz(f.text))) return;
     out.push({...i,month:mo}); }); return out.sort((a,b)=>((a.date||a.month+'-99')+a.start).localeCompare((b.date||b.month+'-99')+b.start)); }
 const G_BDG={k:'',v:null};
+/* 定期契約の画面のチェック欄（周期の欄の差し替えより後に入れる） */
+{ const c0=SHEETS.contract; SHEETS.contract=(st)=>{ const r=c0(st); if(!r||!r.body||!st.draft||isDaily(st.draft)) return r; const c=st.draft, i=r.body.indexOf('<section class="sec"><h3>単価の改定'); 
+    const h=`<section class="sec"><h3>まとめ報告</h3><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><label style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" data-rbdon ${c.rb?'checked':''} style="width:20px;height:20px"> まとめ報告に入れる</label>${c.rb?rbSelH(c.rb,'data-rbdk aria-label="報告書の種類"'):''}</div><p class="small muted" style="margin:6px 0 0">入れると、「まとめ報告」で月と店舗を選んだときに、選んだ状態で一覧に出ます。</p></section>`;
+    r.body=i>=0?r.body.slice(0,i)+h+r.body.slice(i):r.body+h; return r; }; }
 window.G_API={krLink:id=>openSheet({kind:'krLink',id}),clRegen:id=>clRegen(id),canPl:()=>{ try{ return canPl(); }catch(_){ return false; } },sheetKind:()=>sheet?sheet.kind:'',aiSaveJob:d=>aiSaveJob(d),aiSaveCust:d=>aiSaveCust(d),aiPatchVisits:r=>aiPatchVisits(r),aiFindVisits:f=>aiFindVisits(f),can:a=>can(a),newJobDraft:d=>{ openSheet({kind:'newJob',live:false,draft:{customerId:'',siteId:'',type:'スポット',ownerId:isOfficeMe()?SHELL.meId():'',...d}}); return true; },aiSales:a=>aiSales(a||{}),rkOpenVisit:(id,m)=>rkOpenVisit(id,m),rbItems:(s,m)=>rbItems(s,m),rbMonth:m=>rbMonth(m),rbForm:(s,m,k)=>rbForm(s,m,k),rbSet:s=>rbSet(s),rbCtr:s=>openSheet({kind:'rbCtr',siteId:s}),dupOpen:()=>openSheet({kind:'dupvis'}),rbComplete:o=>rbComplete(o),rbSaveOrder:(s,l)=>rbSaveOrder(s,l),pdfLib:()=>loadPdfLib(),upload:(f,prefix)=>assets?assets.upload(f,prefix):Promise.reject(new Error('この画面ではファイルを保存できません')),openRsend:id=>{ if(get('visits',id)) openSheet({kind:'rsend',id}); },rkOpenPorder:(p,k,m)=>rkOpenPorder(p,k,m),
   go(r){ if(r!=='schedule') VS.multi=null; VS.route=r; VS.more=false; VS.placing=null; VS.picker=null; sheet=null; gStale=false; render(); },
   wake(){ if(gStale){ gStale=false; requestRender(); } },
