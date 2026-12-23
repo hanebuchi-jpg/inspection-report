@@ -1288,17 +1288,20 @@ const RBC=(()=>{
     const set=o.contracts.some(c=>c.rb!==undefined), B=new Map(o.bundles.map(b=>[b.id,b])), T=new Map();
     o.rows.forEach(r=>{ const b=B.get(r.bundleId); if(b) (r.vids||[]).forEach(v=>T.set(v,b)); });
     const vs=o.visits.filter(v=>{ if(v.status==='中止'||monthOf(v)!==o.ym) return false; const c=o.contract(v.contractId), j=o.job(v.jobId); return (c?.siteId||j?.siteId||v.siteId)===o.siteId; });
-    const dated=new Set(vs.filter(v=>v.date&&v.contractId).map(v=>v.contractId));
+    /* カレンダーから取り込んだ館全体の作業日が、1つのテナントの契約に結び付いていることがある → テナントの施工として数えない */
+    const isCal=(v,sv)=>v.src==='gcal'&&!!v.calTitle&&/テナント|コンセ/.test(sv)&&!String(v.calTitle).normalize('NFKC').includes(tenant(sv).normalize('NFKC'));
+    const dated=new Set(vs.filter(v=>v.date&&v.contractId&&!isCal(v,o.contract(v.contractId)?.service||'')).map(v=>v.contractId));
     return vs.map(v=>{ const c=o.contract(v.contractId), j=o.job(v.jobId), sv=c?.service||j?.service||o.title(v)||'作業', b=T.get(v.id);
-      const kind=c?.rb||auto(sv), flag=!!c?.rb, taken=b?{id:b.id,st:b.status||'open'}:null, sent=!taken&&!!v.reportSent, dup=!v.date&&v.status!=='完了'&&dated.has(v.contractId)&&c?.cycle?.kind!=='rule';
+      const cal=isCal(v,sv), kind=cal?auto(v.calTitle):c?.rb||auto(sv), flag=!!c?.rb&&!cal, taken=b?{id:b.id,st:b.status||'open'}:null, sent=!taken&&!!v.reportSent, dup=!v.date&&v.status!=='完了'&&dated.has(v.contractId)&&c?.cycle?.kind!=='rule';
       const eq=(String(sv).match(/（([^（）]*)）\s*$/)||[])[1]||'', ku=(String(c?.note||'').match(/区画[:：]\s*([^\s\n]+)/)||[])[1]||'';
-      return {vid:v.id,cid:v.contractId||'',name:tenant(sv),service:sv,eq,ku,kind,flag,qty:+(v.qty??c?.qty??1)||0,doneQty:v.doneQty??'',date:v.date||'',done:v.status==='完了',taken,sent,dup,
-        pre:!taken&&!sent&&!dup&&(set?flag:kind!=='other'),staffIds:(v.staffIds||[]).length?v.staffIds:(c?.staffIds||[])}; })
+      return {vid:v.id,cid:cal?'':v.contractId||'',name:cal?String(v.calTitle):tenant(sv),service:cal?String(v.calTitle):sv,eq:cal?'':eq,ku:cal?'':ku,cal,kind,flag,qty:+(v.qty??c?.qty??1)||0,doneQty:v.doneQty??'',date:v.date||'',done:v.status==='完了',taken,sent,dup,
+        pre:!taken&&!sent&&!dup&&!cal&&(set?flag:kind!=='other'),staffIds:(v.staffIds||[]).length?v.staffIds:(c?.staffIds||[])}; })
       .sort((a,b)=>String(a.cid||a.vid).replace(/\d+/g,d=>d.padStart(6,'0')).localeCompare(String(b.cid||b.vid).replace(/\d+/g,d=>d.padStart(6,'0')))); }
   /* 選んだ施工 → 表の行（同じテナントは1行に）。終わっている施工だけの行は、台数と日付を入れておく（チェックは人が入れる） */
   function rows(list,order){ const od=Array.isArray(order)?order:[], oi=new Map(od.map((x,i)=>[x.t,i])), fl=new Map(od.map(x=>[x.t,x.f||''])), m=new Map();
-    list.forEach((x,i)=>{ const r=m.get(x.name)||{tenant:x.name,total:0,vids:[],d:0,all:true,date:'',i}; r.total+=x.qty; r.vids.push(x.vid); if(x.done){ r.d+=x.doneQty!==''&&x.doneQty!=null?+x.doneQty||0:x.qty; if(x.date>r.date) r.date=x.date; } else r.all=false; m.set(x.name,r); });
-    return [...m.values()].sort((a,b)=>(oi.has(a.tenant)?oi.get(a.tenant):1e6+a.i)-(oi.has(b.tenant)?oi.get(b.tenant):1e6+b.i)).map(r=>({tenant:r.tenant,floor:fl.get(r.tenant)||'',total:r.total,vids:r.vids,done:r.all?r.d:'',date:r.all?r.date:''})); }
+    list.forEach((x,i)=>{ const r=m.get(x.name)||{tenant:x.name,q:new Map(),vids:[],all:true,date:'',i}, k=x.cid||x.vid, c=r.q.get(k)||[0,0]; /* 台数は契約ごとに1回だけ数える（同じ契約が月に何日もあるとき、足して増やさない） */
+      c[0]=Math.max(c[0],x.qty); if(x.done){ c[1]=Math.max(c[1],x.doneQty!==''&&x.doneQty!=null?+x.doneQty||0:x.qty); if(x.date>r.date) r.date=x.date; } else r.all=false; r.q.set(k,c); r.vids.push(x.vid); m.set(x.name,r); });
+    return [...m.values()].sort((a,b)=>(oi.has(a.tenant)?oi.get(a.tenant):1e6+a.i)-(oi.has(b.tenant)?oi.get(b.tenant):1e6+b.i)).map(r=>({tenant:r.tenant,floor:fl.get(r.tenant)||'',total:[...r.q.values()].reduce((t,c)=>t+c[0],0),vids:r.vids,done:r.all?[...r.q.values()].reduce((t,c)=>t+c[1],0):'',date:r.all?r.date:''})); }
   /* 書式：現場 → 顧客の順。期間の初日に有効な版。報告書の種類に合わせて、台数を入れる行を切り替える */
   function form({site,cust,forms,company,kind,ym,label}){ const L=kindL(kind), g=site?.rform||cust?.rform||''; const fs=(forms||[]).filter(f=>f.group===g).sort((a,b)=>String(a.from||'').localeCompare(String(b.from||''))), ok=fs.filter(f=>(f.from||'')<=ym+'-01'); const f0=g&&fs.length?(ok.length?ok[ok.length-1]:fs[0]):null;
     if(!f0) return {name:`標準のまとめ報告（${L}）`,title1:'作業実施報告書',title2:'作業実施チェック表',shopName:label||site?.name||'',storeNo:site?.storeNo||'',partner:company?.companyName||'',tel:company?.companyTel||'',workLabel:kind==='other'?'':L,checks:['作業完了'],work:[{cat:kind==='other'?'作業':L,place:'',detail:'',count:true}],unitLabel:'台'};
@@ -9233,11 +9236,11 @@ function pkPanel(){
   if(dup) h+=`<div class="callout w" style="margin-bottom:10px"><span>同じ契約で「日付あり」と「日付なし」が両方ある施工が${dup}件あります。二重の可能性があるため、日付なしの方は選んでいません。${rbOffice()&&G_API.can('contract.edit')?'<button class="btn sm" data-act="pkDup">確かめて片付ける</button>':''}</span></div>`;
   h+=`<div class="toolbar" style="flex-wrap:wrap;margin:0 0 8px"><input class="inp search" id="pk-q" placeholder="テナントをさがす" value="${esc(PK.q)}" style="flex:1 1 150px;max-width:240px"><button class="btn sm" data-act="pkAll" data-v="1">全部選ぶ</button><button class="btn sm" data-act="pkAll" data-v="done">完了だけ選ぶ</button><button class="btn sm" data-act="pkAll" data-v="">選択を外す</button>
     <label class="small"><input type="checkbox" data-pkf="done" ${PK.done?'checked':''}> 完了だけ表示</label><label class="small"><input type="checkbox" data-pkf="oth" ${PK.oth?'checked':''}> ほかの施工も出す</label></div>
-    <div style="max-height:52vh;overflow:auto;border:1px solid var(--line);border-radius:10px"><table class="t pkt"><thead><tr><th></th><th>テナント・作業</th><th class="r">台数</th><th>作業日</th><th>状態</th></tr></thead><tbody>${V.map(x=>`<tr class="${x.taken?'past':''}"><td><input type="checkbox" style="width:22px;height:22px" data-pkv="${esc(x.vid)}" ${PK.sel.has(x.vid)?'checked':''} ${x.taken?'disabled':''} aria-label="${esc(x.name)}を選ぶ"></td>
+    <div style="max-height:52vh;overflow:auto;border:1px solid var(--line);border-radius:10px"><table class="t pkt"><thead><tr><th style="width:44px"></th><th>テナント・作業</th><th class="r">台数</th><th>作業日</th><th>状態</th></tr></thead><tbody>${V.map(x=>`<tr class="${x.taken?'past':''}"><td><input type="checkbox" style="width:22px;height:22px" data-pkv="${esc(x.vid)}" ${PK.sel.has(x.vid)?'checked':''} ${x.taken?'disabled':''} aria-label="${esc(x.name)}を選ぶ"></td>
       <td><b>${esc(x.name)}</b><div class="small muted">${[x.kind!==PK.kind?RBC.kindL(x.kind)+(x.kind==='other'?'：'+x.service:''):'',x.eq,x.ku?'区画'+x.ku:''].filter(Boolean).map(esc).join('　')}</div></td><td class="r num">${esc(x.qty)}</td><td class="num">${x.date?esc(jd(x.date)):'<span class="muted">日付なし</span>'}</td>
-      <td>${x.taken?`<button class="btn sm ghost" data-act="rbOpen" data-id="${esc(x.taken.id)}">${x.taken.st==='open'?'入力中の表':'報告済み'}</button>`:`<span class="pill ${x.done?'g':''}">${x.done?'完了':'予定'}</span>${x.sent?' <span class="pill">個別に報告済み</span>':''}${x.dup?' <span class="pill w">二重かも</span>':''}`}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">表示する施工はありません</td></tr>'}</tbody></table></div>`;
+      <td>${x.taken?`<button class="btn sm ghost" data-act="rbOpen" data-id="${esc(x.taken.id)}">${x.taken.st==='open'?'入力中の表':'報告済み'}</button>`:`<span class="pill ${x.done?'g':''}">${x.done?'完了':'予定'}</span>${x.sent?' <span class="pill">個別に報告済み</span>':''}${x.dup?' <span class="pill w">二重かも</span>':''}${x.cal?' <span class="pill">カレンダーの予定</span>':''}`}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">表示する施工はありません</td></tr>'}</tbody></table></div>`;
   const op=pkOpenOf(), nD=S.filter(x=>x.done).length;
-  h+=`<div class="toolbar" style="flex-wrap:wrap;margin:12px 0 0;justify-content:space-between"><span><b>${S.length}件</b>　${S.reduce((a,x)=>a+x.qty,0)}台を選択中${S.length?`（完了 ${nD}件・予定 ${S.length-nD}件）`:''}${left?`<br><span class="small muted">まとめ報告の対象で、選んでいないものが${left}件あります</span>`:''}</span>
+  h+=`<div class="toolbar" style="flex-wrap:wrap;margin:12px 0 0;justify-content:space-between"><span><b>${S.length}件</b>　${RBC.rows(S).reduce((a,r)=>a+r.total,0)}台を選択中${S.length?`（完了 ${nD}件・予定 ${S.length-nD}件）`:''}${left?`<br><span class="small muted">まとめ報告の対象で、選んでいないものが${left}件あります</span>`:''}</span>
     <span style="display:inline-flex;gap:8px;flex-wrap:wrap">${op.length?`<button class="btn pri" data-act="pkGo" data-into="${esc(op[0].id)}" ${PK.busy?'disabled':''}>入力中の表に足す</button><button class="btn" data-act="pkGo" ${PK.busy?'disabled':''}>別の報告書にする</button>`:`<button class="btn pri" data-act="pkGo" ${PK.busy?'disabled':''}>${PK.busy==='c'?'作っています…':`${RBC.kindL(PK.kind)==='その他'?'':RBC.kindL(PK.kind)+'の'}報告書の表を作る`}</button>`}</span></div>`;
   return h+'</div></div>'; }
 async function pkGo(into){
@@ -9261,7 +9264,7 @@ docOn('input',e=>{ if(e.target.id!=='pk-q') return; PK.q=e.target.value; clearTi
 Object.assign(ACT_S,{
   pkM(el){ pkReset({ym:pkYmAdd(PK.ym,+el.dataset.d),site:'',kind:''}); },
   pkSite(el){ pkReset({site:el.dataset.id,kind:''}); }, pkK(el){ pkReset({kind:el.dataset.v}); },
-  pkAll(el){ const v=el.dataset.v; pkVis().forEach(x=>{ if(v==='done') (x.done&&!x.taken&&!x.sent)?PK.sel.add(x.vid):PK.sel.delete(x.vid); else if(v){ if(!x.taken&&!x.dup&&!x.sent) PK.sel.add(x.vid); } else PK.sel.delete(x.vid); }); render(); },
+  pkAll(el){ const v=el.dataset.v; pkVis().forEach(x=>{ if(v==='done') (x.done&&!x.taken&&!x.sent&&!x.cal)?PK.sel.add(x.vid):PK.sel.delete(x.vid); else if(v){ if(!x.taken&&!x.dup&&!x.sent&&!x.cal) PK.sel.add(x.vid); } else PK.sel.delete(x.vid); }); render(); },
   pkGo(el){ pkGo(el.dataset.into||''); }, pkCtr(){ PK.sel=null; G_API.rbCtr(PK.site); }, pkDup(){ PK.sel=null; G_API.dupOpen(); },
   pkRe(){ PK.sk=''; PK.key=''; PK.err=''; render(); },
   rbMore(){ const b=get('rbundles',RB_ST.view); if(!b) return; RB_ST.view=''; RB_ST.sort=false; PK.key=''; pkReset({ym:b.period.slice(0,7),site:b.siteId,kind:b.kind||'filter'}); window.scrollTo(0,0); },
