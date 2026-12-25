@@ -1100,6 +1100,17 @@ body.nav-mini .snav .org-row{display:none}
 .smore .smore-org{border-bottom:1px solid var(--line);font-weight:700}.smore .smore-org small{margin-left:auto;font-weight:400;color:var(--muted);font-size:11px}html.org-trade .smore .smore-org{color:#0E8A6B}
 </style>
 <style>.wg-box{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:0 0 10px;background:var(--surface)}.wg-box summary{cursor:pointer}</style>
+<style>/* 画面内メニュー・切り替えの見た目をそろえる（見本＝完了報告書の丸いボタン）。.tabs＝画面内のページ、.seg＝表示や絞り込みの切り替え */
+html #S .tabs,html #G .tabs,html #S .seg,html #G .seg,html .sp-seg,html .wb .wb-tabs{gap:6px;flex-wrap:wrap;border:0;border-radius:0;background:none;overflow:visible;max-width:100%}
+html #S .tabs,html #G .tabs{margin-bottom:12px}
+html #S .tabs button,html #G .tabs button,html #S .seg button,html #G .seg button,html .sp-seg button,html .wb .wb-tabs button,html #S .chips button,html #G .chips button,html #G .cu-chips button,html #G .sgchip,html #S .tgl{border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:999px;font-weight:400}
+html #S .tabs button,html #G .tabs button{padding:6px 14px;font-size:14px;min-height:36px;display:inline-flex;align-items:center;gap:6px}
+html #S .seg button,html #G .seg button,html .sp-seg button{padding:5px 12px;font-size:13px;min-height:32px}
+html .wb .wb-tabs button{padding:5px 6px}
+html #S .tabs button[aria-selected="true"],html #G .tabs button[aria-selected="true"],html #S .seg button[aria-pressed="true"],html #G .seg button[aria-pressed="true"],html .sp-seg button[aria-pressed="true"],html .wb .wb-tabs button[aria-selected="true"],html #S .chips button[aria-pressed="true"],html #G .chips button[aria-pressed="true"],html #G .cu-chips button[aria-pressed="true"],html #G .sgchip.on,html #S .tgl[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:700}
+html #S .tabs button:hover,html #G .tabs button:hover,html #S .seg button:hover,html #G .seg button:hover,html .sp-seg button:hover,html #S .kr-c:hover{border-color:var(--accent)}
+@media (min-width:761px){html #S .seg+.seg,html #G .seg+.seg{margin-left:4px;padding-left:12px;border-left:1px solid var(--line)}html #S .toolbar select.inp,html #G .toolbar select.inp,html #S .fbar select.inp{width:auto;max-width:300px}}
+</style>
 <style>/* 携帯：絞り込み・︙メニューを下から出す1枚にまとめる（PCは今まで通り） */
 m-b,m-t{display:block}
 .mfb,.mfh,.spo,#mfbg,.mtipb,.spb,.spi{display:none!important}
@@ -14391,10 +14402,10 @@ VIEWS.pl={
    <select class="inp filt" id="plCust"><option value="">すべての顧客</option>${all('customers').filter(c=>all('contracts').some(k=>k.customerId===c.id)).sort(by(c=>c.kana||c.name)).map(c=>opt(c.id,c.name,VS.plCust||'')).join('')}</select>
    <label class="small" style="display:flex;gap:4px;align-items:center"><input type="checkbox" id="plNeg" ${VS.plNeg?'checked':''}>赤字がある現場だけ</label></div>
    <div class="toolbar" id="tools"></div>`,
-  tools(){ const fs=plFy(), L=fyLabel(fs), mt=plMt(); const ms=plMets(); const b=(v,l)=>`<button class="btn sm${ms.includes(v)?' pri':''}" data-act="plMt" data-v="${v}" aria-pressed="${ms.includes(v)}">${ms.includes(v)&&ms.length>1?'✓ ':''}${l}</button>`;
+  tools(){ const fs=plFy(), L=fyLabel(fs), mt=plMt(); const ms=plMets(); const b=(v,l)=>`<button data-act="plMt" data-v="${v}" aria-pressed="${ms.includes(v)}">${ms.includes(v)&&ms.length>1?'✓ ':''}${l}</button>`;
     return `<span class="mnav"><button class="btn sm" data-act="plFy" data-d="-1">‹ 前期</button><button class="btn sm" data-act="plFy" data-d="0">今期</button><button class="btn sm" data-act="plFy" data-d="1">次期 ›</button></span><b style="margin:0 6px">${esc(L.name)}</b><span class="small muted">${esc(L.range)}</span>
-    <span style="display:inline-flex;gap:4px;margin-left:8px"><span class="small muted" style="align-self:center">表示：</span>${b('s','売上')}${b('e','支出')}${b('p','利益')}${b('r','利益率')}</span>
-    <span style="display:inline-flex;gap:4px;margin-left:8px" role="group" aria-label="予測か実績か"><button class="btn sm${plAct()?'':' pri'}" data-act="plMode" data-v="fc" title="作業予定・周期・シフトからの予定も入れる">予測</button><button class="btn sm${plAct()?' pri':''}" data-act="plMode" data-v="act" title="完了した作業・終わった月・打刻の実績だけ">実績</button></span>
+    <span class="small muted" style="margin-left:8px">表示：</span><span class="seg" role="group" aria-label="表示する金額（いくつでも選べる）">${b('s','売上')}${b('e','支出')}${b('p','利益')}${b('r','利益率')}</span>
+    <span class="seg" role="group" aria-label="予測か実績か"><button aria-pressed="${!plAct()}" data-act="plMode" data-v="fc" title="作業予定・周期・シフトからの予定も入れる">予測</button><button aria-pressed="${!!plAct()}" data-act="plMode" data-v="act" title="完了した作業・終わった月・打刻の実績だけ">実績</button></span>
     <label class="small" style="display:inline-flex;gap:4px;align-items:center;margin-left:8px"><input type="checkbox" data-act="plDt" ${VS.plDt?'checked':''}>協力会社・周期・単価</label>
     <button class="btn sm" data-act="plAll">${VS.plOpenAll?'すべてたたむ':'すべて開く'}</button>${!VS.plOpenAll&&!VS.plAllClosed?'<button class="btn sm" data-act="plFold">顧客までたたむ</button>':''}
     <span style="margin-left:auto;display:inline-flex;gap:6px"><button class="btn sm" data-act="plXlsx">Excelに書き出す</button><button class="btn sm" data-act="plImp">収支表を取り込む</button><button class="btn sm" data-act="calImp">Googleカレンダーを取り込む</button></span>`; },
