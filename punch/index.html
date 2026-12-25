@@ -40,7 +40,7 @@ button:focus-visible{outline:4px solid #2b6fd6;outline-offset:2px}
 </style></head><body><main id="m"><p>読み込んでいます…</p></main>
 <script>
 (()=>{
-const API='https://lebibpyvyjondqzxakgk.supabase.co/functions/v1/punch-qr', $=document.getElementById('m');
+const API='https://lebibpyvyjondqzxakgk.supabase.co/functions/v1/punch-qr', CAL=API.replace('punch-qr','cal-feed'), $=document.getElementById('m');
 const mem={}, LS={get:k=>{try{return localStorage.getItem(k)??mem[k]??''}catch(_){return mem[k]||''}},set:(k,v)=>{mem[k]=v;try{localStorage.setItem(k,v)}catch(_){}},del:k=>{delete mem[k];try{localStorage.removeItem(k)}catch(_){}}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const S=new URLSearchParams(location.search).get('s')||'';
@@ -48,8 +48,8 @@ let dev=LS.get('okq-dev'); if(!dev){ dev=([...crypto.getRandomValues(new Uint8Ar
 let site='', me=null, no='', busy=false, pos=null, posT=0, posErr=false, off=0, clk=0, tab='shift', ym='', day='';
 const WD='日月火水木金土', wd=d=>new Date(d+'T00:00:00Z').getUTCDay(), jd=d=>`${+d.slice(5,7)}月${+d.slice(8)}日（${WD[wd(d)]}）`, t0=t=>String(t||'').replace(/^0/,'');
 const hhmm=m=>`${Math.floor(m/60)}時間${m%60?m%60+'分':''}`;
-async function api(b){ const c=new AbortController(), t=setTimeout(()=>c.abort(),25000);
-  try{ const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...b,dev,tok:LS.get('okq-tok')||undefined}),signal:c.signal}); const j=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(j.error||'うまくいきませんでした。もう一度押してください'),j,{srv:1}); return j; }
+async function api(b,to){ const c=new AbortController(), t=setTimeout(()=>c.abort(),25000);
+  try{ const r=await fetch(to||API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...b,dev,tok:LS.get('okq-tok')||undefined}),signal:c.signal}); const j=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(j.error||'うまくいきませんでした。もう一度押してください'),j,{srv:1}); return j; }
   catch(e){ if(e.srv) throw e; throw new Error('電波が届いていないようです。電波の良い所でもう一度押してください'); } finally{ clearTimeout(t); } }
 const nowS=()=>new Date(Date.now()+off+9*3600e3).toISOString(), setOff=v=>{ if(v?.date&&v?.hm){ const d=Date.parse(`${v.date}T${v.hm}:00+09:00`)-Date.now(); if(Math.abs(d)>90e3) off=d; else off=0; } };
 function draw(h){ clearInterval(clk); $.innerHTML=h; window.scrollTo(0,0); const c=$.querySelector('.clock'); if(c){ const f=()=>{ c.textContent=t0(nowS().slice(11,16)); }; f(); clk=setInterval(f,1000); } }
@@ -99,7 +99,15 @@ async function vMonth(){ const q=++seq; const cur=nowS().slice(0,7); ym=ym||cur;
     b+=`<div class="card tot"><div>出勤日数<b>${n}日</b></div><div>働いた時間<b>${T?hhmm(T):'0時間'}</b></div>${D.leaves.length?`<div style="grid-column:1/-1">有給　${D.leaves.map(x=>`${+x.date.slice(8)}日${x.unit==='am'?'午前':x.unit==='pm'?'午後':''}`).join('、')}</div>`:''}</div>`;
     b+=D.punches.length?`<div class="card">${D.punches.map(x=>`<div class="row"><span class="d ${cls(x.date)}">${+x.date.slice(8)}日（${WD[wd(x.date)]}）</span><span class="v">${x.in?t0(x.in):'<span class="ng">出勤なし</span>'}〜${x.out?t0(x.out):x.date===D.today?'勤務中':'<span class="ng">退勤なし</span>'}${x.min!=null?`<small>働いた時間 ${hhmm(x.min)}</small>`:''}</span></div>`).join('')}</div>`:'<p class="card">この月の記録はありません。</p>';
     b+='<p class="sub">休憩を引いた時間です。まちがいがあるときは、担当者に連絡してください。</p>'; }
+  if(tab==='shift') b+='<button class="b2" data-a="cal">スマホのカレンダーに入れる</button>';
   draw(fr(b)); }
+let cu='';
+async function vCal(){ const back='<button class="b2" data-a="shift">← シフトにもどる</button>'; draw(`${back}<h1>スマホのカレンダーに入れる</h1><p>用意しています…</p>`);
+  try{ cu=(await api({action:'punch'},CAL)).url; }catch(e){ if(e.rejoin) return rejoin(); return draw(`${back}<p class="msg bad">${esc(e.message)}</p>`); }
+  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+  const i=`<div class="card"><p><b>iPhoneの人</b></p><p>下のボタンを押して、「追加」や「照会」を押してください。</p><a class="b2" style="display:flex;align-items:center;justify-content:center;color:inherit;text-decoration:none;margin-top:10px" href="${esc(cu.replace(/^https:/,'webcal:'))}">カレンダーに追加</a></div>`;
+  const g=`<div class="card"><p><b>Googleカレンダーの人</b></p><p>最初の1回だけ、パソコンが必要です。URLをコピーして自分のパソコンに送り、Googleカレンダーの「他のカレンダー」の「＋」→「URLで追加」に貼ってください。</p><button class="b2" data-a="copy" style="margin-top:10px">URLをコピー</button></div>`;
+  draw(`${back}<h1>スマホのカレンダーに入れる</h1><p>自分のシフトと休みが、スマホのカレンダーに出ます。シフトが変わると、カレンダーも変わります（1日ほどかかることがあります）。</p>${ios?i+g:g+i}<p class="sub">急な変更は、このページで確かめてください。URLはほかの人に送らないでください。</p>`); }
 const rejoin=()=>{ LS.del('okq-tok'); me=null; D=null; S?vNum():vErr('現場のQRコードを読んでください',0); };
 async function load(){ draw('<p>読み込んでいます…</p>'); if(!S&&!LS.get('okq-tok')) return vErr('現場に貼ってあるQRコードを読んでください',0);
   try{ const r=await api({action:'open',s:S||undefined}); site=r.site; day=r.date; setOff(r); me=r.me; if(!me) return rejoin(); if(!S) return vMonth(); vHome(); locStart(); locP.then(loNote); }catch(e){ vErr(e.message,!e.badSite); } }
@@ -111,6 +119,7 @@ $.addEventListener('click',async e=>{ const b=e.target.closest('button'); if(!b|
   if(t){ tab=t; return vMonth(); } if(m){ const n=ymAdd(ym,+m), c=nowS().slice(0,7); if(n>ymAdd(c,2)||n<ymAdd(c,-12)) return; ym=n; return vMonth(); }
   if(a==='who'){ if(!no) return msg('社員番号を入れてください'); busy=true; b.textContent='調べています…'; try{ const r=await api({action:'who',s:S,no}); vConfirm(r.name); }catch(x){ b.textContent='次へ'; msg(x.message); } finally{ busy=false; } return; }
   if(a==='join'){ busy=true; try{ const r=await api({action:'join',s:S,no}); LS.set('okq-tok',r.tok); me=r.me; vHome(); locStart(); locP.then(loNote); }catch(x){ msg(x.message); } finally{ busy=false; } return; }
+  if(a==='cal') return vCal(); if(a==='shift') return vMonth(); if(a==='copy'){ try{ await navigator.clipboard.writeText(cu); b.textContent='コピーしました'; }catch(_){ b.textContent='コピーできませんでした'; } return; }
   if(a==='num') return vNum(); if(a==='load') return load(); if(a==='home'){ vHome(); return; } if(a==='month'){ ym=''; tab='shift'; D=null; return vMonth(); }
   if(a==='in') return punch('in'); if(a==='again') return vAsk('今日はもう退勤しています。もう一度、出勤しますか？','出勤する','again!'); if(a==='again!') return punch('in',1);
   if(a==='out'){ const mi=(new Date(nowS())-new Date(`${me.prev?'2000-01-01':me.date}T${me.inAt}:00Z`))/60000; if(!me.prev&&mi<5) return vAsk(`出勤（${t0(me.inAt)}）から、まだ${Math.max(0,Math.floor(mi))}分です。退勤しますか？`,'退勤する','out!'); return punch('out'); } if(a==='out!') return punch('out');
