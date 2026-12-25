@@ -7703,7 +7703,7 @@ function puListHtml(ps){ const B=puBase(), st=VS.puSt||'open', all_=all('purchas
   return `<div class="toolbar" style="margin-top:12px"><b>物品の発注書</b><div class="seg" role="group" aria-label="状態">${PU_ST.map(([k,l,f])=>{ const c=['open','ap','urg'].includes(k)?B.filter(f).length:0; return `<button data-act="puSt" data-v="${k}" aria-pressed="${st===k}">${l}${c?' '+c:''}</button>`; }).join('')}</div>${canStock()?'<button class="btn sm pri" data-act="puNew" style="margin-left:auto">＋ 発注書</button>':''}</div>
   <div class="toolbar">${fSearch('pu_q','番号・品名・備考で検索')}${fSel('pu_who',[['','作成者：全員'],...[...mk].sort((a,b)=>a[1].localeCompare(b[1],'ja')),...(none?[['-','記録なし']]:[])],'作成者')}${fSel('pu_sup',[['','発注先：すべて'],...sup.map(x=>[x,x])],'発注先')}${fSel('pu_ym',[['','発行月：すべて'],...yms.map(x=>[x,ymLabel(x)])],'発行月')}${act?'<button class="btn sm ghost" data-act="puFClear">絞り込みを解除</button>':''}<span class="small muted" style="margin-left:auto">${ps.length}件・${yenC(ps.reduce((a,p)=>a+puTotal(p),0))}（税抜）</span></div>
   <div class="panel scroll"><table class="t"><thead><tr><th>番号</th><th>発注先</th><th>納品先</th><th>品目</th><th class="r">金額</th><th>作成者</th><th>状態</th></tr></thead><tbody>
-  ${ps.slice(0,n).map(p=>`<tr class="click" data-act="puOpen" data-id="${p.id}"><td class="num">${esc(p.no||'')}<div class="small muted">${esc(p.issuedAt||'')}</div></td><td>${esc(p.supplier||'')}</td><td class="small">${esc(locName(p.to||WH))}</td><td class="small">${(p.lines||[]).slice(0,3).map(l=>esc(l.name||itemName(l.itemId))).join('、')}${(p.lines||[]).length>3?' ほか':''}</td><td class="r num">${yenC(puTotal(p))}</td><td class="small">${esc(puMaker(p).name)||'<span class="muted">—</span>'}</td><td><span class="pill ${PU_TONE[p.status]||''}">${esc(p.status)}</span>${p.urgent?` <span class="pill ${puStampsView(p)?.ap?'':'r'}">緊急${puStampsView(p)?.ap?'・承認済':p.urgentNg?'・差し戻し':'・承認待ち'}</span>`:''}</td></tr>`).join('')||`<tr><td colspan="7" class="empty">当てはまる発注書はありません</td></tr>`}
+  ${ps.slice(0,n).map(p=>`<tr class="click" data-act="puOpen" data-id="${p.id}"><td class="num" style="white-space:nowrap">${esc(p.no||'')}<div class="small muted">${esc(p.issuedAt||'')}</div></td><td>${esc(p.supplier||'')}</td><td class="small">${esc(locName(p.to||WH))}</td><td class="small">${(p.lines||[]).slice(0,3).map(l=>esc(l.name||itemName(l.itemId))).join('、')}${(p.lines||[]).length>3?' ほか':''}</td><td class="r num">${yenC(puTotal(p))}</td><td class="small" style="white-space:nowrap">${esc(puMaker(p).name)||'<span class="muted">—</span>'}</td><td><span class="pill ${PU_TONE[p.status]||''}">${esc(p.status)}</span>${p.urgent?` <span class="pill ${puStampsView(p)?.ap?'':'r'}">緊急${puStampsView(p)?.ap?'・承認済':p.urgentNg?'・差し戻し':'・承認待ち'}</span>`:''}</td></tr>`).join('')||`<tr><td colspan="7" class="empty">当てはまる発注書はありません</td></tr>`}
   </tbody></table></div>${ps.length>n?`<button class="btn sm" data-act="puMore">残り${ps.length-n}件も出す</button>`:''}`; }
 /* ---- 承認：発注の前に必ず承認。急ぎは理由を書いて先に発注し、あとで承認 ---- */
 async function puAsk(p,how){ const tot=puTotal(p), L=(p.lines||[]).slice(0,8).map(l=>`・${l.name||itemName(l.itemId)}　${l.qty}${l.unit||''}　${yenC((+l.qty||0)*(+l.price||0))}`).join('\n');
@@ -7716,7 +7716,7 @@ async function puDecide(id,ok){ const p=get('purchases',id); if(!p) return '発�
 function puApHtml(p){ const urg=sheet.urg?`<div class="callout w" style="display:block;margin-bottom:10px"><b>緊急で発注する</b><p class="small" style="margin:4px 0 8px">承認を待たずに発注済にします。承認の申請も同時に出て、あとで承認者が確かめます。</p><label class="fld"><span>急ぐ理由（承認者に届きます）</span><input class="inp" id="pu-urg" placeholder="例：今日中に洗剤が切れるため"></label><div style="display:flex;gap:6px;margin-top:8px"><button class="btn" data-act="puUrg">やめる</button><button class="btn pri" data-act="puUrgDo">緊急で発注する</button></div></div>`:'';
   if(!p.id) return urg; let a=null; try{ a=G_API.apOf('purchase',p.id); }catch(_){ } let h='';
   if(a&&a.status==='申請中'){ const can=G_API.canDecide(a), mine=a.requestedBy===meId();
-    h=`<div class="callout w" style="display:block;margin-bottom:10px"><b>承認待ち</b>${p.urgent?'（緊急で発注済み）':''}　申請 ${esc(staffName(a.requestedBy))} ${esc(poWhenS(a.requestedAt))}　承認者：${esc(G_API.approverLabel(a.requestedBy))}${p.urgent?`<div class="small">理由：${esc(p.urgent.reason||'')}</div>`:''}${can?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><input class="inp" id="pu-apc" placeholder="コメント（差し戻しの理由など・任意）" style="flex:1 1 200px"><button class="btn sm" data-act="puAp" data-v="0">差し戻す</button><button class="btn sm pri" data-act="puAp" data-v="1">承認する</button></div>`:''}${(mine||puSelfAp())&&p.status==='承認待ち'?'<div style="margin-top:8px"><button class="btn sm" data-act="puBackDraft">申請を取り下げる（作成中に戻す）</button></div>':''}</div>`; }
+    h=`<div class="callout w" style="display:block;margin-bottom:10px"><b>承認待ち</b>${p.urgent?'（緊急で発注済み）':''}　申請 ${esc(staffName(a.requestedBy))} ${esc(poWhenS(a.requestedAt))}　承認者：${esc(G_API.approverLabel(a.requestedBy))}${p.urgent?`<div class="small">理由：${esc(p.urgent.reason||'')}</div>`:''}${can?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><input class="inp" id="pu-apc" placeholder="コメント（差し戻すときは理由を入れる）" style="flex:1 1 200px"><button class="btn sm" data-act="puAp" data-v="0">差し戻す</button><button class="btn sm pri" data-act="puAp" data-v="1">承認する</button></div>`:''}${(mine||puSelfAp())&&p.status==='承認待ち'?'<div style="margin-top:8px"><button class="btn sm" data-act="puBackDraft">申請を取り下げる（作成中に戻す）</button></div>':''}</div>`; }
   else if(a&&a.status==='差戻し') h=`<div class="callout w" style="margin-bottom:10px"><span><b>差し戻し</b>：${esc(staffName(a.decidedBy))} ${esc(poWhenS(a.decidedAt))}${a.comment?`「${esc(a.comment)}」`:''}${p.urgent&&p.status!=='作成中'?'　発注済みのため、取り消すかどうかを発注先と確かめてください':''}</span></div>`;
   else if(a&&a.status==='承認') h=`<div class="callout g" style="margin-bottom:10px"><span>承認済み：${esc(staffName(a.decidedBy))} ${esc(poWhenS(a.decidedAt))}${a.comment?`「${esc(a.comment)}」`:''}${p.status==='発注済'?'　発注書を発注先に送ってください':''}</span></div>`;
   return urg+h; }
@@ -7988,7 +7988,7 @@ Object.assign(ACT_S,{
   puUrg(){ sheet.urg=!sheet.urg; renderOverlay(); byId('pu-urg')?.focus(); },
   async puUrgDo(){ const t=(byId('pu-urg')?.value||'').trim(); if(!t) return toast('急ぐ理由を入れてください'); sheet.urg=false; await puSave('発注済',t); },
   async puBackDraft(){ const p=get('purchases',sheet.p.id); if(!p||p.status!=='承認待ち') return; const {stamps,...q}=p; await put('purchases',p.id,{...q,id:undefined,status:'作成中',stamps:{}}); await G_API.closeAp('purchase',p.id,'取下げ'); sheet.p=structuredClone(get('purchases',p.id)); toast('申請を取り下げました'); renderOverlay(); },
-  async puAp(el){ const a=puApDoc(sheet.p); if(!a) return toast('承認待ちの申請が見つかりません'); const ok=el.dataset.v==='1', c=(byId('pu-apc')?.value||'').trim(); if(ok&&puHash(sheet.p)!==puHash(get('purchases',sheet.p.id))) return toast('変更が保存されていません。先に保存してください');
+  async puAp(el){ const a=puApDoc(sheet.p); if(!a) return toast('承認待ちの申請が見つかりません'); const ok=el.dataset.v==='1', c=(byId('pu-apc')?.value||'').trim(); if(!ok&&!c) return toast('差し戻しの理由をコメントに入れてください'); if(ok&&puHash(sheet.p)!==puHash(get('purchases',sheet.p.id))) return toast('変更が保存されていません。先に保存してください');
     el.disabled=true; await G_API.decideAp(a.id,ok,c); sheet.p=structuredClone(get('purchases',sheet.p.id)); renderOverlay(); },
   async puCancel(){ const p=sheet.p; if(!p.id) return closeSheet(); await put('purchases',p.id,{...p,id:undefined,status:'取消'}); closeSheet(); toast('取消にしました'); },
   puRecv(){ sheet.recv=true; renderOverlay(); },
@@ -9651,6 +9651,8 @@ const STAGE_TONE={依頼受付:'',現地調査:'',見積:'w',受注:'a',施工:'
 const Q_STATUS=['作成中','仮発行','承認待ち','提出済','受注','失注'];
 /* 仮発行＝承認なし・社印なし（書類に「仮発行」と入る）。本発行（見積は提出済・発注書は発行済）＝全件承認・社印つき */
 const DRAFT_ST=['作成中','仮発行'], isDraftD=d=>!d||DRAFT_ST.includes(d.status||'作成中'), notIssued=d=>isDraftD(d)||d.status==='承認待ち';
+/* 発注書の仮発行は status='作成中' と kari=true で保存する（前の版のまま開いている画面が、発行済みと間違えて協力会社へ書き出さないように） */
+const oSt=o=>o?.kari&&o.status==='作成中'?'仮発行':(o?.status||'作成中');
 const Q_TONE={作成中:'',仮発行:'w',承認待ち:'a',提出済:'w',受注:'g',失注:'r'};
 const LOST_REASONS=['価格','時期尚早','対応不可','競合に敗退','連絡途絶','その他'];
 const SOURCES=['既存顧客','紹介','Web問合せ','電話','飛び込み','その他'];
@@ -10554,7 +10556,7 @@ SHEETS.job=({id})=>{
     <p class="small muted" style="margin:8px 0 0">${m.wonCount?`受注した見積 ${m.wonCount}件の合計（税抜）：<b class="num">${yen(m.sales)}</b>。受注した見積はすべて合計して案件の売上にします。`:'受注した見積はまだありません。売上の見込みには、最後に作った見積（失注を除く）を使っています。'}</p>`:'<p class="empty">見積はまだありません。テンプレートや過去の見積から作れます。</p>'}
   </section>
   <section class="sec"><h3>発注書 <span class="num muted">${jobOrders(id).length}</span><span class="sp"><button class="btn sm" data-act="new-order" data-id="${id}">＋ 発注書を作成</button></span></h3>
-    ${jobOrders(id).length?`<div class="list">${jobOrders(id).map(o=>{const c=qcalc(o);return `<div class="li" data-act="order" data-id="${o.id}"><span class="pill ${O_TONE[o.status]}">${esc(o.status)}</span>${poPill(o.id)}<div class="grow"><div>${esc(staffName(o.supplierId)||'発注先未設定')}　${esc(o.title||'')}</div><div class="small muted">${esc(o.no||'')}　${o.workDate?'作業日 '+esc(o.workDate):''}</div></div><span class="num">${yen(c.total)}</span></div>`;}).join('')}</div>`:'<p class="empty">発注書はまだありません。施工担当（協力会社や自社の班）への発注内容を、受注見積の原価から作れます。</p>'}
+    ${jobOrders(id).length?`<div class="list">${jobOrders(id).map(o=>{const c=qcalc(o);return `<div class="li" data-act="order" data-id="${o.id}"><span class="pill ${O_TONE[oSt(o)]}">${esc(oSt(o))}</span>${poPill(o.id)}<div class="grow"><div>${esc(staffName(o.supplierId)||'発注先未設定')}　${esc(o.title||'')}</div><div class="small muted">${esc(o.no||'')}　${o.workDate?'作業日 '+esc(o.workDate):''}</div></div><span class="num">${yen(c.total)}</span></div>`;}).join('')}</div>`:'<p class="empty">発注書はまだありません。施工担当（協力会社や自社の班）への発注内容を、受注見積の原価から作れます。</p>'}
   </section>
   <section class="sec"><h3>収支${m.fixed?' <span class="pill g">受注見積で確定</span>':' <span class="pill">見込み</span>'}</h3>
     ${j.type==='定期'?`<div class="callout w" style="margin-bottom:8px"><span>種別が「定期」の案件は、売上を定期契約で計上します。ここの金額は参考で、売上の集計には入りません。</span>${m.fixed&&!j.contractId?'<button class="btn sm" data-act="to-contract" data-id="'+id+'">定期契約を登録</button>':''}</div>`:''}
@@ -10741,7 +10743,7 @@ function pickerHtml(st){
   const qs=all('quotes').filter(q=>q.id!==st.draft.id).filter(q=>{const j=get('jobs',q.jobId);return !pq||[q.title,j?.title,custName(j?.customerId),siteName(j?.siteId)].join(' ').includes(pq);}).sort(by(q=>q.createdAt||'',-1)).slice(0,40);
   return `<div class="picker"><input class="inp" id="pq" placeholder="件名・顧客・現場で検索（例：トイレ、ワックス）" value="${esc(pq)}"><div class="opts">${qs.map(q=>{const j=get('jobs',q.jobId);return `<label><input type="radio" name="tp" value="${q.id}" data-pick><span>${esc(q.title||'見積')}<br><span class="small muted">${esc(custName(j?.customerId))}／${esc(siteName(j?.siteId))}</span></span><span class="p num muted">${yen(qcalc(q).sub)}</span></label>`;}).join('')||'<p class="empty">該当なし</p>'}</div><div class="toolbar" style="margin:0"><button class="btn pri sm" data-act="pick-add">明細をコピー</button><button class="btn sm" data-act="pick" data-v="">閉じる</button></div></div>`;
 }
-const stOpts=(L,d,col)=>{ const db=get(col,d.id)?.status; return L.filter(x=>x!=='承認待ち'||db===x||d.status===x).map(x=>opt(x,x==='仮発行'?'仮発行（承認なし・社印なし）':x==='提出済'?'提出済（本発行・社印あり）':x==='発行済'?'発行済（本発行・社印あり）':x,d.status)).join(''); };
+const stOpts=(L,d0,col)=>{ const d={...d0,status:oSt(d0)}, db=get(col,d.id)?.status; return L.filter(x=>x!=='承認待ち'||db===x||d.status===x).map(x=>opt(x,x==='仮発行'?'仮発行（承認なし・社印なし）':x==='提出済'?'提出済（本発行・社印あり）':x==='発行済'?'発行済（本発行・社印あり）':x,d.status)).join(''); };
 /* 本発行した書類か（保存してある状態で決める。入力途中・承認前は仮発行の書類として出す） */
 function isOfficial(kind,d){ const b=get(kind==='order'?'orders':'quotes',d?.id); if(!b) return roleOf(meStaff())==='partner'; return !notIssued(b)&&stampHash(kind,b)===stampHash(kind,d); }
 const kariMark=(kind,d)=>isOfficial(kind,d)?'':`<div style="border:2px solid #b0281f;color:#b0281f;text-align:center;font-weight:700;padding:5px 8px;margin:6px 0 10px;font-size:14px">仮発行　<span style="font-weight:400;font-size:12px">${kind==='order'?'正式な発注ではありません。正式な発注書が届いてから作業を始めてください。':'正式な見積書ではありません。'}</span></div>`;
@@ -10814,7 +10816,7 @@ SHEETS.worker=({id})=>{
   const os=all('orders').filter(o=>(o.supplierId||'')===id).sort(by(o=>o.workDate||o.createdAt||'',-1));
   const vs=all('visits').filter(v=>(id?(v.staffIds||[]).includes(id):!(v.staffIds||[]).length)&&vMonth(v)>=tm&&vMonth(v)<=ymAdd(tm,1)&&v.status!=='中止').sort(by(v=>(v.date||'9')+vMonth(v)));
   return {title:esc(staffName(id)||'担当未定'),body:`<div class="money"><div><div class="l">今月の発注額</div><div class="v num">${yen(r.cost?.[0]||0)}</div></div><div><div class="l">翌月の発注額</div><div class="v num">${yen(r.cost?.[1]||0)}</div></div><div><div class="l">今後12か月 発注額</div><div class="v num">${man(r.costT||0)}</div></div><div><div class="l">今後12か月 売上</div><div class="v num">${man(r.salesT||0)}</div></div></div>
-  <section class="sec"><h3>発注書 <span class="num muted">${os.length}</span></h3>${os.length?`<div class="list">${os.map(o=>`<div class="li" data-act="order" data-id="${o.id}"><span class="pill ${O_TONE[o.status]}">${esc(o.status)}</span>${poPill(o.id)}<div class="grow">${esc(o.title||'')}<div class="small muted">${esc(o.no||'')}　${esc(o.workDate||'')}</div></div><span class="num">${yen(qcalc(o).total)}</span></div>`).join('')}</div>`:'<p class="empty">発注書はありません。</p>'}</section>
+  <section class="sec"><h3>発注書 <span class="num muted">${os.length}</span></h3>${os.length?`<div class="list">${os.map(o=>`<div class="li" data-act="order" data-id="${o.id}"><span class="pill ${O_TONE[oSt(o)]}">${esc(oSt(o))}</span>${poPill(o.id)}<div class="grow">${esc(o.title||'')}<div class="small muted">${esc(o.no||'')}　${esc(o.workDate||'')}</div></div><span class="num">${yen(qcalc(o).total)}</span></div>`).join('')}</div>`:'<p class="empty">発注書はありません。</p>'}</section>
   <section class="sec"><h3>今月・翌月の定期作業 <span class="num muted">${vs.length}</span></h3>${vs.length?`<div class="list">${vs.map(visitLi).join('')}</div>`:'<p class="empty">定期作業はありません。</p>'}</section>`};
 };
 SHEETS.quotePreview=(st)=>({title:'見積書',body:quotePaperHtml(st.draft)+`<p class="small muted">「ファイルに保存」でHTMLとして保存できます。ブラウザで開いて印刷すれば紙やPDFになります。</p>`,
@@ -11477,7 +11479,7 @@ async function saveQuote(){
   if(apQ){ await requestAp('quote',q.id,q.title||get('jobs',q.jobId)?.title||'見積',{amount:qc.sub,gpr:qc.sub?qc.gpr:null,note:[again?'承認後に内容が変わりました':'',(q.lines||[]).some(l=>num(l.price)<0)?'値引きの行があります':''].filter(Boolean).join('。'),payload:q0?.status==='仮発行'?{prev:'仮発行'}:null}); closeSheet(); return; }
   const j=get('jobs',q.jobId);
   if(j){ await flowAfterQuote(q,j); }
-  else if(isKari(q)&&(q.status==='作成中'||q.status==='仮発行'&&!q.kariSent||quoteUnsent(get('quotes',q.id)))){ toast('見積を保存しました'); openSheet({kind:'qsend',id:q.id}); }
+  else if(isKari(q)&&(q.status==='作成中'||q.status==='仮発行'&&!q.kariSent||quoteUnsent(get('quotes',q.id)))){ toast('見積を保存しました'); openSheet({kind:'qsend',id:q.id,mode:q.status==='仮発行'?'kari':''}); }
   else { toast('見積を保存しました'); closeSheet(); render(); }
 }
 function jobAllDone(j){ if(!['受注','施工'].includes(j.stage)) return false; const vs=all('visits').filter(v=>v.jobId===j.id); return vs.length>0&&vs.every(v=>['完了','中止'].includes(v.status)); }
@@ -11510,7 +11512,7 @@ async function saveOrder(){
   if(o.status==='承認待ち'&&o0?.status!=='承認待ち') o.status='発行済';
   if(o.status==='完了'&&notIssued(o0)&&need) return toast('完了にする前に、本発行（承認）が必要です');
   if(!notIssued(o)&&o.status!=='中止'&&notIssued(o0)){ o.kakuin=true; if(need){ o.status='承認待ち'; apO=true; } }
-  if(o.status==='仮発行'&&!o.kariAt) o.kariAt=today();
+  if(o.status==='仮発行'){ o.kariAt=o.kariAt||today(); o.status='作成中'; o.kari=true; } else if(o.status==='作成中') o.kari=false;
   if(!notIssued(o)&&o.status!=='中止'&&!o.issuedAt) o.issuedAt=today();
   if(o.status==='中止'&&!o.stoppedAt) o.stoppedAt=today();
   o.schedule=(o.schedule||[]).filter(r=>r.date).map(r=>({id:r.id||uid(),date:r.date,start:r.start||'',end:r.end||'',staffId:r.staffId||o.supplierId})).sort(by(r=>r.date+(r.start||'')));
@@ -11520,7 +11522,7 @@ async function saveOrder(){
   await put('orders',o.id,o);
   await syncPartnerOrders();
   if(!apO&&o0?.status==='承認待ち'&&o.status!=='承認待ち') await closeAp('order',o.id,notIssued(o)||o.status==='中止'?'取下げ':'承認');
-  if(apO) await requestAp('order',o.id,o.title||'発注書',{amount:qcalc(o).total,note:'発注先：'+staffName(o.supplierId)+(again?'\n承認後に内容が変わりました':''),payload:o0?.status==='仮発行'?{prev:'仮発行'}:null});
+  if(apO) await requestAp('order',o.id,o.title||'発注書',{amount:qcalc(o).total,note:'発注先：'+staffName(o.supplierId)+(again?'\n承認後に内容が変わりました':''),payload:null});
   if(o.status==='中止') for(const v of all('visits').filter(v=>v.orderId===o.id&&v.status!=='完了'&&v.status!=='中止')) await patch('visits',v.id,{status:'中止'});
   const j=get('jobs',o.jobId);
   const moved=[];
@@ -12076,7 +12078,7 @@ SHEETS.approvals=()=>{
   return {title:'承認',body:`
   <section class="sec"><h3>あなたの承認待ち <span class="num muted">${mine.length}</span></h3>${mine.length?mine.map(a=>`<div class="panel" style="padding:10px;margin-bottom:8px"><div><span class="pill w">${esc(AP_L[a.kind])}</span> <b>${esc(a.title)}</b></div>
     <div class="small muted" style="margin:4px 0">申請：${esc(staffName(a.requestedBy))}　${esc(poWhen(a.requestedAt))}</div><div class="small">${info(a)}</div>
-    <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><input class="inp" id="apc_${a.id}" placeholder="コメント（差し戻しの理由など・任意）" style="flex:1 1 200px">${open(a)}<button class="btn sm" data-act="ap-ng" data-id="${a.id}">差し戻す</button><button class="btn sm pri" data-act="ap-ok" data-id="${a.id}">承認する</button></div></div>`).join(''):'<p class="empty">承認待ちはありません。</p>'}</section>
+    <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><input class="inp" id="apc_${a.id}" placeholder="コメント（差し戻すときは理由を入れる）" style="flex:1 1 200px">${open(a)}<button class="btn sm" data-act="ap-ng" data-id="${a.id}">差し戻す</button><button class="btn sm pri" data-act="ap-ok" data-id="${a.id}">承認する</button></div></div>`).join(''):'<p class="empty">承認待ちはありません。</p>'}</section>
   <section class="sec"><h3>自分の申請</h3>${own.length?`<div class="list">${own.map(a=>`<div class="li" style="cursor:default"><span class="pill ${a.status==='承認'?'g':a.status==='差戻し'?'r':'w'}">${esc(a.status)}</span><div class="grow">${esc(AP_L[a.kind])}：${esc(a.title)}<div class="small muted">${esc(poWhen(a.requestedAt))}　承認者：${esc(a.status==='申請中'?approverLabel(a.requestedBy):staffName(a.decidedBy))}${a.comment?`　「${esc(a.comment)}」`:''}</div></div>${open(a)}${a.kind==='order'&&a.status==='承認'&&get('orders',a.refId)&&orderUnsent(get('orders',a.refId))?`<button class="btn sm pri" data-act="osend" data-id="${a.refId}">担当者に送る</button>`:''}${a.kind==='quote'&&a.status==='承認'&&quoteUnsent(get('quotes',a.refId))?`<button class="btn sm pri" data-act="qsend" data-id="${a.refId}">お客様に送る</button>`:''}</div>`).join('')}</div>`:'<p class="empty">まだありません。</p>'}</section>`,
   foot:`<button class="btn" data-act="close-sheet">閉じる</button>`, after(){ [...apReturned(),...apApproved()].forEach(a=>put('approvals',a.id,{...a,seen:true})); }};
 };
@@ -12126,7 +12128,8 @@ async function flowAfterQuote(q,j){
   else if(['依頼受付','現地調査'].includes(j.stage)) await moveStage(j.id,'見積',q.status==='提出済'?'見積を提出した':'見積を作った');
   else toast('見積を保存しました');
   const jj=get('jobs',j.id);
-  if(q.status==='作成中'||quoteUnsent(get('quotes',q.id))) openSheet({kind:'qsend',id:q.id});
+  if(q.status==='仮発行'&&!q.kariSent) openSheet({kind:'qsend',id:q.id,mode:'kari'});
+  else if(q.status==='作成中'||quoteUnsent(get('quotes',q.id))) openSheet({kind:'qsend',id:q.id});
   else if(q.status==='受注'&&!jobOrders(j.id).length&&!all('visits').some(v=>v.jobId===j.id)) openSheet({kind:'wonNext',id:jj.id});
   else openSheet({kind:'job',id:jj.id});
 }
@@ -12167,6 +12170,7 @@ function nextStep(j){
   if(stg==='見積'){
     if(!q) return {txt:'見積を作る',stale:age>=draft,why:`${age}日動きなし`,btns:[['new-quote','見積を作る',j.id]]};
     if(q.status==='作成中'){ const a=daysSince(q.updatedAt||q.createdAt); return {txt:'見積がまだ提出されていません',stale:a>=draft,why:`見積未提出 ${a}日`,btns:[['qsend','お客様に送る',q.id]]}; }
+    if(q.status==='仮発行'&&!q.kariSent) return {txt:'仮発行の見積がまだ送られていません',stale:true,why:'見積未送付',btns:[['qs-kari','送る',q.id]]};
     if(q.status==='仮発行'){ const a=daysSince(q.kariAt||q.updatedAt), c=daysSince(j.lastContact||'2000-01-01'); return {txt:`仮発行の見積の返事待ち（${a}日）。決まったら本発行`,stale:a>=fol&&c>=fol,why:`仮発行のまま ${a}日`,btns:[['qa-submit','本発行',q.id],['qa-lost','失注',j.id]]}; }
     if(quoteUnsent(q)) return {txt:'見積がまだお客様に送られていません',stale:true,why:'見積未送付',btns:[['qsend','送る',q.id]]};
     if(q.status==='承認待ち') return {txt:'見積の承認待ち',stale:false};
@@ -12615,8 +12619,8 @@ function orderProg(o){ // 今の段階（0〜4）・次にやること・色
   const j=get('jobs',o.jobId)||{}, rows=orderRows(o), last=lastDate(rows), t=today(), part=isPartnerSup(o);
   if(o.status==='中止') return {i:-1,k:'',l:'中止',next:'',stop:true};
   if(o.status==='完了') return {i:4,k:'g',l:'完了',next:''};
+  if(oSt(o)==='仮発行') return {i:0,k:'w',l:'仮発行',next:'決まったら「本発行」する（承認）'};
   if(o.status==='作成中') return {i:0,k:'',l:'作成中',next:'内容を仕上げて「本発行」する（承認）'};
-  if(o.status==='仮発行') return {i:0,k:'w',l:'仮発行',next:'決まったら「本発行」する（承認）'};
   if(o.status==='承認待ち') return {i:1,k:'a',l:'承認待ち',next:'承認されるのを待つ（承認の画面）'};
   if(orderUnsent(o)) return {i:2,k:'w',l:'未送付',next:'発注先に送る',send:true};
   if(part){ const st=poState(get('porders',o.id));
@@ -12967,7 +12971,7 @@ function kakuinFld(kind,d){ const off=!notIssued(get(kind==='order'?'orders':'qu
 /* 作成中・仮発行のときの下のボタン */
 function issueBtns(kind,d,foot){ const db=get(kind==='order'?'orders':'quotes',d.id); if(!isDraftD(db)) return foot; const need=needAp(kind), a=kind==='order'?'order-save':'quote-save';
   return foot.replace(`<button class="btn pri" data-act="${a}">保存</button>`,`<button class="btn" data-act="${a}">保存</button><button class="btn" data-act="doc-issue" data-k="${kind}" data-id="${d.id}" data-v="仮発行">仮発行</button><button class="btn pri" data-act="doc-issue" data-k="${kind}" data-v="${kind==='order'?'発行済':'提出済'}">${need?'本発行を申請':'本発行'}</button>`); }
-Object.assign(ACT_G,{ async 'doc-issue'(el){ const k=el.dataset.k, e=ROOT.querySelector(k==='order'?'#o_status':'#q_status'); if(!e) return; const old=e.value; e.value=el.dataset.v; el.disabled=true; if(k==='order') await saveOrder(); else await saveQuote(); if(k==='order'&&el.dataset.v==='仮発行'&&!el.isConnected){ const o=get('orders',el.dataset.id); if(o?.status==='仮発行'){ const d=JSON.parse(JSON.stringify(o)); d.schedule=orderRows(d).map(r=>({...r})); openSheet({kind:'orderPreview',live:false,draft:d}); } } if(el.isConnected){ el.disabled=false; if(sheet?.draft&&notIssued(get(k==='order'?'orders':'quotes',sheet.draft.id))){ e.value=old; sheet.draft.status=old; } } } });
+Object.assign(ACT_G,{ async 'doc-issue'(el){ const k=el.dataset.k, e=ROOT.querySelector(k==='order'?'#o_status':'#q_status'); if(!e) return; const old=e.value; e.value=el.dataset.v; el.disabled=true; if(k==='order') await saveOrder(); else await saveQuote(); if(k==='order'&&el.dataset.v==='仮発行'&&!el.isConnected){ const o=get('orders',el.dataset.id); if(oSt(o)==='仮発行'){ const d=JSON.parse(JSON.stringify(o)); d.schedule=orderRows(d).map(r=>({...r})); openSheet({kind:'orderPreview',live:false,draft:d}); } } if(el.isConnected){ el.disabled=false; if(sheet?.draft&&notIssued(get(k==='order'?'orders':'quotes',sheet.draft.id))){ e.value=old; sheet.draft.status=old; } } } });
 { const q0=SHEETS.quote; SHEETS.quote=st=>{ const r=q0(st); if(!r||!r.body||!st.draft) return r; const d=st.draft;
     r.body=r.body.replace(/(<select class="inp" id="q_status">[\s\S]*?<\/select><\/label>)/,`$1${kakuinFld('quote',d)}`); r.body=stampInfo('quote',d)+r.body; r.foot=issueBtns('quote',d,r.foot); return r; }; }
 { const o0=SHEETS.order; SHEETS.order=st=>{ const r=o0(st); if(!r||!r.body||!st.draft) return r; const d=st.draft;
