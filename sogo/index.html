@@ -1187,17 +1187,40 @@ window.KS={ sel:'.unsched, aside.wb, aside.wb .wb-b, #vb .scroll, .mboard, .sche
   save(){ const m=new Map(); document.querySelectorAll(this.sel).forEach((el,i)=>{ if(el.scrollTop||el.scrollLeft) m.set(this.key(el,i),[el.scrollTop,el.scrollLeft]); }); return {m,x:scrollX,y:scrollY}; },
   key(el,i){ return (el.id||el.className||el.tagName)+'#'+i; },
   restore(st){ if(!st) return; document.querySelectorAll(this.sel).forEach((el,i)=>{ const v=st.m.get(this.key(el,i)); if(v){ el.scrollTop=v[0]; el.scrollLeft=v[1]; } }); if(Math.abs(scrollY-st.y)>2||Math.abs(scrollX-st.x)>2) scrollTo(st.x,st.y); } };
-/* PKH：日付・時刻の欄を選んでいる途中は、画面を描き直さない。
-   iPhone は時刻を回すたびに change が来るので、そこで描き直すと欄ごと作り直されて選択が閉じてしまう。
-   描き直しは欄から離れたあとに1回だけ行う（続けて別の日付・時刻の欄に移ったら、それも終わってから）。Android は決定してから change が来るので対象外 */
+/* PKH：選んでいる途中・打っている途中は、画面を描き直さない。
+   ・iPhone は時刻を回すたびに change が来る。そこで描き直すと欄ごと作り直されて選択が閉じる
+   ・ほかの人の保存や、遅れて届いたデータでも描き直しが来る（選択が閉じる・打った文字が消える・選んだのに入らない）
+   ためた描き直しは、欄から離れて指（マウス）を離したあとに1回だけ行う。ボタンを押したときの描き直しは止めない。
+   pick＝日付・時刻・選択欄・検索つきの選択画面・変換中の文字　／　text＝まだ保存していない文字（裏からの描き直しだけ待つ） */
 window.PKH=(function(){
-  const T=['time','date','month','datetime-local'], android=/Android/i.test(navigator.userAgent), isP=e=>!!e&&e.tagName==='INPUT'&&T.includes(e.type);
-  let cur=null; const wait=new Map();
-  const mark=e=>{ if(!android&&isP(e.target)&&document.activeElement===e.target){ cur=e.target; setTimeout(()=>{ cur=null; },0); } };
-  ['input','change'].forEach(t=>document.addEventListener(t,mark,true));
-  const flush=()=>{ if(!wait.size||isP(document.activeElement)) return; const f=[...wait.values()]; wait.clear(); f.forEach(x=>{ try{ x(); }catch(e){ console.error(e); } }); };
-  document.addEventListener('focusout',e=>{ if(isP(e.target)) setTimeout(flush,250); });
-  return {hold(k,fn){ if(cur&&cur.isConnected){ wait.set(k,fn); return true; } wait.delete(k); return false; }, free(){ cur=null; }};
+  const T=['time','date','month','week','datetime-local'], isD=e=>!!e&&e.tagName==='INPUT'&&T.includes(e.type), isS=e=>!!e&&e.tagName==='SELECT';
+  const isT=e=>!!e&&(e.tagName==='TEXTAREA'||(e.tagName==='INPUT'&&!isD(e)&&!['checkbox','radio','button','submit','file','range','color','hidden'].includes(e.type)));
+  const android=/Android/i.test(navigator.userAgent), touch=matchMedia('(pointer:coarse)').matches;
+  let act=null, at=0, idle=0, comp=null, down=false, upAt=0, tm=0; const wait=new Map(), now=()=>Date.now();
+  const on=(t,f)=>document.addEventListener(t,f,{capture:true,passive:true});
+  const start=(e,ms)=>{ act=e; at=now(); idle=ms||60000; };
+  on('focusin',e=>{ if(isD(e.target)||isS(e.target)) start(e.target); else act=null; });
+  on('focusout',e=>{ if(act===e.target) act=null; if(comp===e.target) comp=null; });
+  const out=e=>{ if(act&&e.target!==act&&!act.contains(e.target)&&!(e.target.contains&&e.target.contains(act)&&e.target.tagName==='LABEL')) act=null; };
+  on('pointerdown',e=>{ down=true; out(e); if((isD(e.target)||isS(e.target))&&document.activeElement===e.target) start(e.target); });
+  ['pointerup','pointercancel'].forEach(t=>on(t,()=>{ down=false; upAt=now(); }));
+  on('click',out);
+  on('keydown',e=>{ if(e.isComposing) return; if(act&&['Enter','Escape'].includes(e.key)) act=null; else if(act===e.target) at=now(); if(e.key==='Enter'&&e.target.tagName!=='TEXTAREA') entered=e.target; else entered=null; });
+  let entered=null;
+  const ch=e=>{ const t=e.target; if(isS(t)){ if(act===t) act=null; return; }
+    if(isD(t)&&document.activeElement===t){ if(android) act=null; else start(t,!touch&&t.type!=='time'&&t.type!=='datetime-local'?1200:60000); } };
+  on('input',ch); on('change',ch);
+  window.addEventListener('compositionstart',e=>{ comp=e.target; },true);
+  window.addEventListener('compositionend',()=>{ comp=null; },true);
+  const pick=()=>{ if(document.getElementById('pk-ov')) return true; const f=document.activeElement;
+    if(act&&(!act.isConnected||f!==act||now()-at>idle)) act=null; if(comp&&(!comp.isConnected||f!==comp)) comp=null; return !!(act||comp); };
+  const text=()=>{ const f=document.activeElement; return isT(f)&&f!==entered&&!f.readOnly&&!f.closest('#pk-ov')&&f.value!==f.defaultValue; };
+  const tick=()=>{ if(!wait.size){ clearInterval(tm); tm=0; return; } if(down||now()-upAt<250||pick()) return; const txt=text();
+    [...wait].forEach(([k,x])=>{ if(txt&&x.bg) return; if(wait.get(k)!==x) return; wait.delete(k); try{ x.fn(); }catch(e){ console.error(e); } }); };
+  const put=(k,fn,bg)=>{ wait.set(k,{fn,bg}); if(!tm) tm=setInterval(tick,150); return true; };
+  return { hold(k,fn){ if(pick()) return put(k,fn,false); wait.delete(k); return false; },
+    bg(k,fn){ if(pick()||text()) return put(k,fn,true); wait.delete(k); return false; },
+    free(){ act=null; comp=null; }, get waiting(){ return [...wait.keys()]; } };
 })();
 /* MF：携帯の画面整理の共通部品 */
 window.MF=(function(){
@@ -2222,8 +2245,8 @@ function archLoad(p){ // p:{from,to,q,staff,tags,limit} → 状態 {state,total,
   if(!archOn()) return null;
   const key=JSON.stringify(p); let s=ARCH_Q.get(key); if(s&&!(s.state==='err'&&Date.now()-s.at>30000)) return s;
   s={state:'loading',total:0,n:0,key}; ARCH_Q.set(key,s);
-  db.archive.query(p).then(({rows,total})=>{ rows.forEach(r=>ARCH.set(r.id,r)); s.state='done'; s.total=total; s.n=rows.length; dataVer++; requestRender(); if(sheet) renderOverlay(); })
-    .catch(e=>{ s.state='err'; s.at=Date.now(); s.err=e&&(e.code||e.message)||'通信エラー'; requestRender(); if(sheet) renderOverlay(); });
+  db.archive.query(p).then(({rows,total})=>{ rows.forEach(r=>ARCH.set(r.id,r)); s.state='done'; s.total=total; s.n=rows.length; dataVer++; requestRender(); if(sheet) bgOverlay(); })
+    .catch(e=>{ s.state='err'; s.at=Date.now(); s.err=e&&(e.code||e.message)||'通信エラー'; requestRender(); if(sheet) bgOverlay(); });
   return s;
 }
 let archQd='', archQt=null;
@@ -2372,7 +2395,7 @@ let renderQueued=false;
 function applyChanges(M,ch){ let n=0; (ch||[]).forEach(({id,data})=>{ if(data==null){ if(M.delete(id)) n++; return; } const cur=M.get(id); if(cur&&cur.updatedAt&&cur.updatedAt===data.updatedAt&&(cur.updatedBy||'')===(data.updatedBy||'')) return; M.set(id,{id,...data}); n++; }); return n; }
 let stale=false; // 見えていない間は描かない（見えたときにまとめて描く）
 const hiddenNow=()=>!sheet&&window.SHELL&&SHELL.curMod&&SHELL.curMod()!=='S';
-function requestRender(){ if(renderQueued) return; renderQueued=true; requestAnimationFrame(()=>{renderQueued=false; if(hiddenNow()){ stale=true; SHELL.sync(); return; } stale=false; render();}); }
+function requestRender(){ if(renderQueued) return; renderQueued=true; requestAnimationFrame(()=>{renderQueued=false; if(hiddenNow()){ stale=true; SHELL.sync(); return; } if(PKH.bg('Sq',requestRender)) return; stale=false; render();}); }
 
 /* ---------- render shell ---------- */
 function counts(){
@@ -2789,11 +2812,12 @@ docOn('change',async e=>{ const t=e.target; if(!t.dataset||t.dataset.pushk==null
   const m=get('meta','push')||{}; const on={...(m.on||{}),[t.dataset.pushk]:t.checked}; try{ await put('meta','push',{...m,on}); toast('通知の種類を保存しました'); }catch(err){ toast('保存できませんでした'); } });
 
 /* ================= シート ================= */
+const bgOverlay=()=>{ if(!sheet||PKH.bg('Sb',bgOverlay)) return; renderOverlay(); };
 function openSheet(s){ PKH.free(); sheet=s; renderOverlay(); }
 function closeSheet(){ sheet=null; $('#overlay').innerHTML=''; }
 let shLast=null;
 function renderOverlay(){
-  if(PKH.hold('So',()=>renderOverlay())) return;
+  if(sheet&&PKH.hold('So',()=>renderOverlay())) return;
   if(!sheet){ $('#overlay').innerHTML=''; return; }
   const sc0=shLast===sheet?($('#overlay .sheet .sb')?.scrollTop||0):0; shLast=sheet; // 同じ画面の描き直しでは、見ていた位置を保つ
   const f=SHEETS[sheet.kind]; const o=f();
@@ -3195,7 +3219,7 @@ SHEETS.staff=()=>{
     <label class="fld wide"><span>略称・呼び名（報告の自動タグ用、カンマ区切り）</span><input class="inp" data-mf="aliases" value="${esc(s.aliases||'')}"></label></div>
     <div class="fld"><span>利用モード</span><div class="chips">${Object.entries(MODES).map(([k,l])=>`<button type="button" data-act="staffMode" data-v="${k}" aria-pressed="${(s.mode||'full')===k}">${l}</button>`).join('')}</div>
     <div class="hint">${esc(MODE_DESC[s.mode||'full'])}</div></div>
-    <div class="fld"><span>担当している現場（シフト表・出退勤などの絞り込みの初期値になります）</span><div class="chips">${sitesOf().map(x=>`<button type="button" data-act="mySite" data-v="${x.id}" aria-pressed="${(s.mySites||[]).includes(x.id)}">${esc(x.name)}</button>`).join('')}</div></div>
+    <div class="fld"><span>担当している現場（シフト表・出退勤などの絞り込みの初期値になります）</span>${SP.html({key:'mysiteS:'+(s.id||''),unit:'件',ph:'現場名で探す',items:sitesOf().map(x=>({id:x.id,name:x.name||'',sub:get('customers',x.customerId)?.name||''})),sel:s.mySites||[],attrs:x=>`data-mysites="${esc(x.id)}"`})}</div>
     <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-mf="shift" ${s.shift?'checked':''}> シフトで管理する（パート・アルバイトなど）</label>
     ${s.shift?`<div class="hint">持ち場・入れる勤務パターン・曜日などは「シフト設定 → スタッフ条件」で現場ごとに設定します。</div>`:''}
   </div>`;
@@ -5399,8 +5423,8 @@ function aiSettingsHtml(){ const c=get('meta','ai')||{}; const roles=Array.isArr
      <div class="fld"><span>会話ログの容量</span><span id="ai_logSize" class="small muted">（読み込み中）</span></div></div>
     <span class="hint">「AIに聞く」の会話は、本人だけが見られる記録として残ります（管理者も他人の記録は読めません）。古い記録は、残す日数を過ぎると自動で消えます。</span>
     <div class="fld"><span>Plaudから日報（録音の要約からAIが日報の下書きを作る）</span>
-      <select class="inp auto" id="ai_plMode" onchange="document.getElementById('ai_plUsers').style.display=this.value==='list'?'flex':'none'">${[['','管理者だけ（試作）'],['ai','AIを使える人全員（上でチェックした段階）'],['list','選んだ人だけ']].map(([k,l])=>`<option value="${k}" ${(c.plaudMode||'')===k?'selected':''}>${l}</option>`).join('')}</select>
-      <div class="chips" id="ai_plUsers" style="display:${c.plaudMode==='list'?'flex':'none'};flex-wrap:wrap;gap:6px;margin-top:8px">${staffList().filter(x=>!x.inactive&&x.kind!=='協力会社').map(x=>`<label class="pill" style="cursor:pointer;padding:4px 10px;font-weight:400"><input type="checkbox" class="ai_plu" value="${x.id}" ${(c.plaudUsers||[]).includes(x.id)?'checked':''}> ${esc(x.name)}</label>`).join('')}</div>
+      <select class="inp auto" id="ai_plMode" onchange="document.getElementById('ai_plUsers').style.display=this.value==='list'?'block':'none'">${[['','管理者だけ（試作）'],['ai','AIを使える人全員（上でチェックした段階）'],['list','選んだ人だけ']].map(([k,l])=>`<option value="${k}" ${(c.plaudMode||'')===k?'selected':''}>${l}</option>`).join('')}</select>
+      <div id="ai_plUsers" style="display:${c.plaudMode==='list'?'block':'none'};margin-top:8px">${SP.html({key:'aiplu',items:SP.staff(staffList().filter(x=>!x.inactive&&x.kind!=='協力会社')),sel:c.plaudUsers||[],attrs:x=>`class="ai_plu" value="${esc(x.id)}"`})}</div>
       <span class="hint">使える人には「AIに聞く」の中に「Plaudから」が出ます。最初の1回だけ、本人がPlaudのログイン画面で連携を許可します（Plaudのアカウントは各自のもの）。日報を作るときのAIの使用量は、上の「1人の上限」に含まれます。協力会社には出しません。</span></div>
     <div class="hint">変えたあと、ほかの人の画面では、アプリを開き直したときに反映されます。</div>
     <div><button class="btn pri" data-act="aiCfgSave">保存</button></div></div></div>`; }
@@ -5698,6 +5722,7 @@ docOn('change',async ev=>{ const t=ev.target;
 });
 /* 予定の時間・日付を変えたら、使うものの空きを出し直す */
 function resBoxRefresh(){ const box=byId('overlay')?.querySelector('[data-resbox]'); if(!box||sheet?.kind!=='event') return; const tmp=document.createElement('div'); tmp.innerHTML=resEvBox(sheet.e); const nb=tmp.querySelector('[data-resbox]'); if(!nb) return; box.querySelector('.in').innerHTML=nb.querySelector('.in').innerHTML; box.querySelector('summary').innerHTML=nb.querySelector('summary').innerHTML; }
+docOn('change',e=>{ const t=e.target; if(!t.dataset?.mysites||!sheet?.s) return; const a=sheet.s.mySites||[], v=t.dataset.mysites; sheet.s.mySites=t.checked?[...a.filter(x=>x!==v),v]:a.filter(x=>x!==v); });
 docOn('change',ev=>{ const t=ev.target; if(sheet?.kind==='event'&&['date','start','end'].includes(t.dataset.sf)) setTimeout(()=>{ sheet.resErr=null; resBoxRefresh(); },0); });
 
 (function(){ const css=`
@@ -8547,7 +8572,7 @@ SHEETS.repair=()=>{ const r=sheet.r, isNew=!r.id, mc=rpMc(r), pl=rpPlan(r), t=rp
       ${ta('symptom','症状・ご依頼の内容','例：電源が入らない／吸わない／異音がする')}
       ${!rpOnsite(r)?ta('accs','お預かりした物（付属品など）','例：本体、バッテリー2個、充電器、ホース'):''}</div>
       ${mc?`<p class="small muted" style="margin:4px 0 0">${esc(mcWhere(mc))}・${mc.planName?`保守 ${esc(mc.planName)}${mc.status==='保守切れ'?'（保守切れ）':''}${mc.planEnd?`（〜${jd(mc.planEnd)}）`:''}`:'保守なし'}。部品・工賃・出張費は、保守プランの設定どおりに「込み／別途」が入ります。</p>`:''}</section>
-    <section class="sec"><h3>担当</h3><div style="display:flex;flex-wrap:wrap;gap:6px 12px">${emps.map(s=>`<label class="small"><input type="checkbox" data-rpstaff="${s.id}" ${(r.staffIds||[]).includes(s.id)?'checked':''}> ${esc(s.name)}</label>`).join('')}</div></section>
+    <section class="sec"><h3>担当</h3>${SP.html({key:'rp:'+(r.id||''),items:SP.staff(emps),sel:r.staffIds||[],attrs:x=>`data-rpstaff="${esc(x.id)}"`})}</section>
     ${rpNeed(r)||vis.length||(r.cands||[]).length||['出張','引取'].includes(r.kind)||r.ret==='届け'?(()=>{ const mode=r.schedMode||'希望', cs=r.cands||[], pur=nv.pur||rpNeed(r)||(r.ret==='届け'?'お届け':r.kind==='引取'?'引き取り':'訪問修理');
       return `<section class="sec"><h3>日程（決めると担当のカレンダーに入ります）</h3>
       ${vis.length?`<div class="list">${vis.map(e=>`<div class="li"><span class="pill">${esc(e.rpPurpose||'訪問修理')}</span><span class="num">${jd(e.date)}${e.start?' '+esc(e.start):''}${e.end?'〜'+esc(e.end):''}</span><span class="grow small">${esc((e.staffIds||[]).map(staffName).join('・')||'担当なし')}</span><button class="btn sm" data-act="rpEvOpen" data-id="${e.id}">カレンダーで開く</button><button class="btn ghost sm" data-act="rpEvDel" data-id="${e.id}">${sheet.evDel===e.id?'消す':'削除'}</button></div>`).join('')}</div>`:''}
@@ -9967,7 +9992,7 @@ let forceSheet=false;
 let renderQueued=false, shellRoute=null;
 let gStale=false; // 見えていない間は描かない（見えたときにまとめて描く）
 const gHiddenNow=()=>!sheet&&window.SHELL&&SHELL.curMod&&SHELL.curMod()!=='G';
-function requestRender(){ if(renderQueued) return; renderQueued=true; requestAnimationFrame(()=>{renderQueued=false; if(gHiddenNow()){ gStale=true; SHELL.sync(); schedulePartnerSync(); return; } gStale=false; render();}); }
+function requestRender(){ if(renderQueued) return; renderQueued=true; requestAnimationFrame(()=>{renderQueued=false; if(gHiddenNow()){ gStale=true; SHELL.sync(); schedulePartnerSync(); return; } if(PKH.bg('Gq',requestRender)) return; gStale=false; render();}); }
 
 function weekMonday(s){const ws=window.S_API&&S_API.weekStartDay?S_API.weekStartDay():null;const d=parseD(s);const k=(d.getDay()-(ws??1)+7)%7;d.setDate(d.getDate()-k);return ymd(d);}
 
@@ -10024,7 +10049,7 @@ function wbOwnG(){ const r=VS.route;
       <div style="display:flex;gap:6px;margin-top:10px"><button class="btn pri" data-act="jobOpen" data-id="${j.id}">詳細を開く</button><button class="btn" data-act="new-visit-job" data-id="${j.id}">＋ 作業予定</button></div></div>`}]; }
   return []; }
 function renderOverlay(){
-  if(!forceSheet&&PKH.hold('Go',()=>renderOverlay())) return;
+  if(!forceSheet&&sheet&&PKH.hold('Go',()=>renderOverlay())) return;
   const ov=$('#overlay');
   let h='';
   if(VS.more) h+=`<div class="scrim" data-act="close-more" style="background:transparent"></div><div class="more">${NAV.slice(4).map(([k,l,d])=>`<button data-act="go" data-r="${k}">${icon(d)}${l}</button>`).join('')}</div>`;
@@ -10047,9 +10072,9 @@ function renderOverlay(){
   }
   ov.innerHTML=h;
 }
-function openSheet(s){ sheet=s; forceSheet=true; try{renderOverlay();}finally{forceSheet=false;} const sb=$('#overlay .sheet .sb'); if(sb) sb.scrollTop=0; }
+function openSheet(s){ PKH.free(); sheet=s; forceSheet=true; try{renderOverlay();}finally{forceSheet=false;} const sb=$('#overlay .sheet .sb'); if(sb) sb.scrollTop=0; }
 function closeSheet(){ sheet=null; renderOverlay(); }
-function refreshSheet(){ if(PKH.hold('Gr',()=>refreshSheet())) return; if(sheet){ forceSheet=true; try{renderOverlay();}finally{forceSheet=false;} } }
+function refreshSheet(){ if(sheet&&PKH.hold('Gr',()=>refreshSheet())) return; if(sheet){ forceSheet=true; try{renderOverlay();}finally{forceSheet=false;} } }
 let toastT; function toast(m){ let t=$('.toast'); if(!t){t=document.createElement('div');t.className='toast';t.setAttribute('role','status');ROOT.appendChild(t);} t.textContent=m; clearTimeout(toastT); toastT=setTimeout(()=>t.remove(),2800); }
 
 const opt=(v,l,sel)=>`<option value="${esc(v)}" ${String(v)===String(sel??'')?'selected':''}>${esc(l)}</option>`;
