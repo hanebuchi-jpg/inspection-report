@@ -1003,10 +1003,10 @@ body.kiosk-on .app,body.kiosk-on #shell-tab{display:none}
 #S #hn-q{flex:1;min-width:0;height:52px;border:0;outline:0;background:transparent;color:var(--fg);font:inherit;font-size:16px;padding:0 8px;box-shadow:none}
 #S #hn-x{width:44px;height:44px;border:0;background:none;color:var(--muted);font-size:16px;cursor:pointer} #S #hn-x[hidden],#S #hn-mic[hidden],#S #hn-main[hidden],#S #hn-res[hidden]{display:none}
 #S #hn-mic .ai-mic{min-width:44px;min-height:44px;border:0;background:none;color:var(--accent);display:grid;place-items:center} #S #hn-mic .ai-mic.on{color:var(--bad,#c0392b)}
-#S .hn-icons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 4px;width:100%;margin:0 auto 20px}
+#S .hn-icons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 4px;width:100%;margin:0 auto 20px}
 #S .hn-icons>button{border:0;background:none;color:var(--fg);font:inherit;font-size:12px;line-height:1.35;padding:0;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;min-width:0} #S .hn-icons>button>span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #S .hn-t{--h:#0b84c6;width:56px;height:56px;box-sizing:border-box;display:grid;place-items:center;border-radius:12px;background:color-mix(in srgb,var(--h) 17%,var(--surface));border:1.5px solid color-mix(in srgb,var(--h) 45%,var(--surface));color:color-mix(in srgb,var(--h) 60%,var(--fg))}
-#S .hn-t.hn-g{--h:#2f8a52} #S .hn-t.hn-a{--h:#d08a1e} #S .hn-t.hn-n{--h:#6b8494}
+#S .hn-t.hn-f{width:62px;height:62px;border:0;border-radius:14px;background:var(--h);color:#fff;box-shadow:0 3px 8px rgba(18,50,71,.22)} #S .hn-t.hn-f svg{stroke-width:2} #S .hn-icons>button:has(.hn-f){font-weight:700;gap:7px} #S .hn-icons>button:hover .hn-f{filter:brightness(1.1)} #S .hn-icons>button:active .hn-f{transform:scale(.95)}
 #S .hn-rec{margin:0 0 20px} #S .hn-rec>b{display:block;font-size:12px;font-weight:400;color:var(--muted);margin:0 0 8px} #S .hn-rec .hn-icons{margin-bottom:0} #S .hn-rec .hn-t{width:44px;height:44px;border-radius:10px}
 #S .hn-icons>button:hover .hn-t{border-color:var(--accent)}
 #S .hn-res{max-width:760px;margin:0 auto 20px;overflow:hidden;padding:0}
@@ -1017,7 +1017,7 @@ body.kiosk-on .app,body.kiosk-on #shell-tab{display:none}
 #S .hn-n1{width:100%;min-height:56px;padding:6px 0;border:0;border-bottom:1px solid var(--line);background:none;color:var(--fg);font:inherit;text-align:left;display:flex;align-items:center;gap:12px} #S button.hn-n1{cursor:pointer} #S .hn-nw .pbody>.hn-n1:last-child{border-bottom:0} #S .hn-n1 i{font-style:normal;color:var(--muted)} #S .hn-n1 .btn{flex:none}
 #S .hn-todo{padding:10px 0;border-bottom:1px solid var(--line)} #S .hn-todo .panel{border:0!important;box-shadow:none!important;margin:0 0 8px!important;background:none} #S .hn-todo .panel>h2{font-size:13px;padding:6px 0 2px;color:var(--muted)} #S .hn-todo .pbody{padding:4px 0}
 #S .hn-foot{text-align:center;margin:18px 0 0}
-@media (min-width:761px){ #S .hn-s{margin:8px auto 26px} #S #hn-q{height:58px;font-size:17px} #S #hn-main>.hn-icons{display:flex;flex-wrap:wrap;justify-content:center;gap:18px 12px;max-width:900px;margin-bottom:28px} #S #hn-main>.hn-icons>button{width:94px;font-size:13px} #S .hn-rec{display:flex;align-items:center;justify-content:center;gap:16px;margin:-6px 0 26px} #S .hn-rec>b{margin:0} #S .hn-rec .hn-icons{display:flex;width:auto;margin:0;gap:12px} #S .hn-rec .hn-icons>button{width:84px} #S .hn-icons .hn-t{width:60px;height:60px} #S .hn-rec .hn-icons .hn-t{width:44px;height:44px} }
+@media (min-width:761px){ #S .hn-s{margin:8px auto 26px} #S #hn-q{height:58px;font-size:17px} #S #hn-main>.hn-icons{display:flex;flex-wrap:wrap;justify-content:center;gap:18px 12px;max-width:900px;margin-bottom:28px} #S #hn-main>.hn-icons>button{width:94px;font-size:13px} #S .hn-rec{display:flex;align-items:center;justify-content:center;gap:16px;margin:-6px 0 26px} #S .hn-rec>b{margin:0} #S .hn-rec .hn-icons{display:flex;width:auto;margin:0;gap:12px} #S .hn-rec .hn-icons>button{width:84px} #S .hn-icons .hn-f{width:66px;height:66px} #S .hn-rec .hn-icons .hn-t{width:44px;height:44px} }
 @media (min-width:900px){ #S div.hn-g{grid-template-columns:minmax(0,3fr) minmax(0,2fr);align-items:start} #S div.hn-evf{grid-template-columns:minmax(0,1fr) minmax(0,1fr)} }
 </style>
 <style>/* ===== 追加の色のテーマ（明るい表示のときだけ）。OKとTRADEで別々に選べる（端末に okcore-pop／okcore-pop-trade で保存） ===== */
@@ -9127,9 +9127,11 @@ function hnItems(){ let g=[]; try{ g=SHELL.navInfo().groups; }catch(_){ }
     ...g.flatMap(([n,l])=>l.filter(x=>x.k!=='S:home').map(x=>({k:x.k,l:x.l,s:n||'',kw:HN_KW[x.k]||'',d:HN_D[x.k]||x.d,t:tone(n),g:n||'機能',at:`data-sgo="go" data-m="${x.k.split(':')[0]}" data-r="${x.k.split(':')[1]}"`})))]; }
 const hnSvg=(d,n=24)=>`<svg aria-hidden="true" width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
 const hnKeys=()=>{ const a=(get('prefs',meId())||{}).hnIcons; return Array.isArray(a)&&a.length?a:HN_DEF; };
-const hnTile=(x,n)=>`<span class="hn-t hn-${x.t}">${hnSvg(x.d,n||26)}</span>`;
+/* 機能ごとの色（どこに出しても同じ色。色で覚えられるように） */
+const HN_C={'a:report':'#0b74b8','a:event':'#5a55c8','a:book':'#0a6c86','a:leave':'#b8456b','S:calendar':'#4a4fb5','S:reports':'#2a6496','S:kanryo':'#1b8054','S:time':'#8a4fb0','S:shift':'#a8480f','G:schedule':'#2b5fc4','S:genba':'#c8433a','S:bundles':'#4b7a1c','S:reserve':'#0f7f8c','S:stock':'#a05c08','G:home':'#35506b','G:jobs':'#7a5230','G:quotes':'#a13f83','G:contracts':'#1f7a6c','S:machines':'#5b6470','S:repairs':'#b0521c','G:customers':'#3a6ea8','G:orders':'#86602a','S:porders':'#7a4a9c','S:pbills':'#2f7440','G:approvals':'#b03a5b','G:pl':'#1f6b8f','G:analytics':'#6a4fc0','S:knowledge':'#8c5a14','S:settings':'#566d7b'};
+const hnTile=(x,n,solid=true)=>`<span class="hn-t${solid?' hn-f':''}" style="--h:${HN_C[x.k]||'#566d7b'}">${hnSvg(x.d,n||30)}</span>`;
 function hnIcons(){ const by_=new Map(hnItems().map(x=>[x.k,x]));
-  return `<div class="hn-icons">${hnKeys().map(k=>by_.get(k)).filter(Boolean).slice(0,HN_MAX).map(x=>`<button type="button" ${x.at}>${hnTile(x)}<span>${esc(HN_SHORT[x.k]||x.l)}</span></button>`).join('')}<button type="button" data-act="hnAll"><span class="hn-t hn-n">${hnSvg('M6 6h.01M12 6h.01M18 6h.01M6 12h.01M12 12h.01M18 12h.01M6 18h.01M12 18h.01M18 18h.01',26)}</span><span>すべて</span></button></div>`; }
+  return `<div class="hn-icons">${hnKeys().map(k=>by_.get(k)).filter(Boolean).slice(0,HN_MAX).map(x=>`<button type="button" ${x.at}>${hnTile(x)}<span>${esc(HN_SHORT[x.k]||x.l)}</span></button>`).join('')}<button type="button" data-act="hnAll"><span class="hn-t hn-f" style="--h:#566d7b">${hnSvg('M6 6h.01M12 6h.01M18 6h.01M6 12h.01M12 12h.01M18 12h.01M6 18h.01M12 18h.01M18 18h.01',30)}</span><span>すべて</span></button></div>`; }
 /* 最近使った機能：アイコンに出していないものだけ、新しい順に4つ（この端末・人ごとに覚える） */
 const hnRecKey=()=>'okcore-hnrec-'+(window.OKORG||'ok')+'-'+meId();
 function hnRecGet(){ try{ const a=JSON.parse(localStorage.getItem(hnRecKey())||'[]'); return Array.isArray(a)?a:[]; }catch(_){ return []; } }
@@ -9139,7 +9141,7 @@ document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closes
   if(b.dataset.act==='go') return hnRecAdd('S:'+b.dataset.r);
   const a=HN_ACT.find(x=>x[5]===`data-act="${b.dataset.act}"`); if(a) hnRecAdd(a[0]); },true);
 function hnRecent(){ const by_=new Map(hnItems().map(x=>[x.k,x])), on=new Set(hnKeys().slice(0,HN_MAX)); if(matchMedia('(max-width:760px)').matches) try{ const N=SHELL.navInfo(); (N.tabs.length?N.tabs:N.defTabs).forEach(k=>on.add(k)); }catch(_){ } /* 携帯は下のメニューにあるものを除く */ const l=hnRecGet().filter(k=>by_.has(k)&&!on.has(k)).slice(0,4).map(k=>by_.get(k));
-  return l.length?`<div class="hn-rec"><b>最近使った機能</b><div class="hn-icons">${l.map(x=>`<button type="button" ${x.at}>${hnTile(x,22)}<span>${esc(HN_SHORT[x.k]||x.l)}</span></button>`).join('')}</div></div>`:''; }
+  return l.length?`<div class="hn-rec"><b>最近使った機能</b><div class="hn-icons">${l.map(x=>`<button type="button" ${x.at}>${hnTile(x,22,false)}<span>${esc(HN_SHORT[x.k]||x.l)}</span></button>`).join('')}</div></div>`:''; }
 /* 検索：機能 → 使い方 → AI の順。文字を打つたびに、ここだけ書き換える（画面は描き直さない） */
 function hnHits(q){ const n=hnHira(q); if(!n) return []; return hnItems().map(x=>{ const l=hnHira(x.l+(HN_SHORT[x.k]||'')), o=hnHira(x.kw+x.s); return {x,p:l.startsWith(n)?3:l.includes(n)?2:o.includes(n)?1:0}; }).filter(r=>r.p).sort((a,b)=>b.p-a.p).slice(0,6).map(r=>r.x); }
 const hnAiOk=()=>!!(window.AI_API&&AI_API.send);
