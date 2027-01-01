@@ -1406,11 +1406,11 @@ const SHELL=(()=>{
     dash:'M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z',
     jobs:'M4 5h4v14H4zM10 5h4v9h-4zM16 5h4v6h-4z',
     sched:'M4 6h16v14H4zM4 10h16M9 3v4M15 3v4M8 14h3M13 14h3M8 17h3',
-    ctr:'M17 2l3 3-3 3M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3M20 13v2a4 4 0 0 1-4 4H4',
+    ctr:'M5 3h14v18H5zM8.5 7h7M15.3 15.5a3.3 3.3 0 1 1-1.2-2.5M14.6 10.6v2.7h-2.7',
     cust:'M3 21V8l9-5 9 5v13M9 21v-6h6v6',
     rel:'M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 20c0-3 3-5 6-5s6 2 6 5M14 15c3 0 8 1 8 5',
     ana:'M4 20V10M10 20V4M16 20v-7M22 20H2',
-    gear:'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',
+    gear:'M10.3 5.6L10.4 2.7L13.6 2.7L13.7 5.6L15.3 6.3L17.4 4.3L19.7 6.6L17.7 8.7L18.4 10.3L21.3 10.4L21.3 13.6L18.4 13.7L17.7 15.3L19.7 17.4L17.4 19.7L15.3 17.7L13.7 18.4L13.6 21.3L10.4 21.3L10.3 18.4L8.7 17.7L6.6 19.7L4.3 17.4L6.3 15.3L5.6 13.7L2.7 13.6L2.7 10.4L5.6 10.3L6.3 8.7L4.3 6.6L6.6 4.3L8.7 6.3zM12 14.8a2.8 2.8 0 1 0 0-5.6 2.8 2.8 0 0 0 0 5.6z',
     users:'M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M16 4v4M10 10v4M18 16v4',
     more:'M5 12h.01M12 12h.01M19 12h.01',
     po:'M6 3h9l4 4v14H6zM14 3v5h5M9 14l2 2 4-4',
@@ -2032,7 +2032,7 @@ const SHELL=(()=>{
       ${SB&&sbRole!=='admin'?`<div class="who"><span>ログイン中</span><b>${esc(S_API.staff().find(s=>s.id===me)?.name||'')}</b></div>`:`<label class="who"><span>${SB?'表示の確認（管理者のみ）':'利用者（試作用の切替）'}</span><select class="sinp" data-sgo-chg="me">${opts||'<option>（未登録）</option>'}</select></label>`}`+
       itemsC().map(([gname,list])=>{ if(!gname) return list.map(btn).join(''); const shut=grpShut(gname)&&!navMini()&&!list.some(([m,r])=>isCur(m,r)); const bn=list.reduce((a,[m,r])=>a+(+b[m+':'+r]||0),0);
         return `<button class="grp grpb" data-sgo="grp" data-g="${esc(gname)}" aria-expanded="${!shut}"><span>${esc(gname)}${shut&&!bn?`<small class="grpn">${list.length}件</small>`:''}</span>${shut&&bn?`<span class="badge">${bn}</span>`:''}<i aria-hidden="true">${shut?'▸':'▾'}</i></button>`+(shut?'':list.map(btn).join('')); }).join('')+
-      `<div class="foot"><a class="sbl-link" href="manual.html" target="_blank" rel="noopener">マニュアル（使い方）</a><br><button class="sbl-link" data-inst>ホーム画面に追加・QRコード</button><br><button class="sbl-link" data-sgo="settab" data-k="view">表示の設定</button><br>${SB?`${esc(sbUser?.email||'')}<br><button class="sbl-link" data-sbl="logout">ログアウト</button>`:preview?'プレビュー（保存されません）':'共有データに保存中'}</div>`;
+      `<div class="foot"><a class="sbl-link" href="manual.html" target="_blank" rel="noopener">マニュアル（使い方）</a><br><a class="sbl-link" href="licenses.html" target="_blank" rel="noopener">使用しているソフトウェア</a><br><button class="sbl-link" data-inst>ホーム画面に追加・QRコード</button><br><button class="sbl-link" data-sgo="settab" data-k="view">表示の設定</button><br>${SB?`${esc(sbUser?.email||'')}<br><button class="sbl-link" data-sbl="logout">ログアウト</button>`:preview?'プレビュー（保存されません）':'共有データに保存中'}</div>`;
     // スマホの下タブ
     const all=itemsC().flatMap(g=>g[1]);
     let tabs; const myTabs=(navPrefs().navTabs||[]).map(k=>all.find(x=>nkey(x)===k)).filter(Boolean).slice(0,4);
@@ -10123,10 +10123,10 @@ const NAV=[
   ['home','ホーム','M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z'],
   ['jobs','案件','M4 5h4v14H4zM10 5h4v9h-4zM16 5h4v6h-4z'],
   ['schedule','日程・差配','M4 6h16v14H4zM4 10h16M9 3v4M15 3v4'],
-  ['contracts','定期契約','M17 2l3 3-3 3M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3M20 13v2a4 4 0 0 1-4 4H4'],
+  ['contracts','定期契約','M5 3h14v18H5zM8.5 7h7M15.3 15.5a3.3 3.3 0 1 1-1.2-2.5M14.6 10.6v2.7h-2.7'],
   ['customers','顧客・現場','M3 21V8l9-5 9 5v13M9 21v-6h6v6'],
   ['analytics','分析','M4 20V10M10 20V4M16 20v-7M22 20H2'],
-  ['master','マスタ・設定','M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z'],
+  ['master','マスタ・設定','M10.3 5.6L10.4 2.7L13.6 2.7L13.7 5.6L15.3 6.3L17.4 4.3L19.7 6.6L17.7 8.7L18.4 10.3L21.3 10.4L21.3 13.6L18.4 13.7L17.7 15.3L19.7 17.4L17.4 19.7L15.3 17.7L13.7 18.4L13.6 21.3L10.4 21.3L10.3 18.4L8.7 17.7L6.6 19.7L4.3 17.4L6.3 15.3L5.6 13.7L2.7 13.6L2.7 10.4L5.6 10.3L6.3 8.7L4.3 6.6L6.6 4.3L8.7 6.3zM12 14.8a2.8 2.8 0 1 0 0-5.6 2.8 2.8 0 0 0 0 5.6z'],
 ];
 const icon=(d)=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const VS={route:'home',jobQ:'',jobOwner:'',jobType:'',jobView:'board',weekStart:null,schedView:'week',placing:null,
